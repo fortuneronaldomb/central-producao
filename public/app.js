@@ -27,8 +27,8 @@ let PER = LS.get('painel.per') || '7';
 const listAri = (bk, id) => 'ari:cloud:trello::list/workspace/' + BOARDS[bk].ws + '/' + id;
 const cardAri = (bk, id) => 'ari:cloud:trello::card/workspace/' + BOARDS[bk].ws + '/' + id;
 const ERRMSG = {
-  needs_reauth: 'A conexão do Trello expirou. Reconecte o Trello em claude.ai, Configurações, Conectores.',
-  server_not_connected: 'O conector Trello não está adicionado para você. Adicione em claude.ai, Configurações, Conectores.',
+  needs_reauth: 'A chave de acesso do Trello no servidor expirou ou foi revogada. Avise o administrador para gerar um token novo.',
+  server_not_connected: 'O servidor ainda não tem a chave do Trello configurada (TRELLO_KEY e TRELLO_TOKEN). Avise o administrador.',
   selection_required: 'Há mais de um conector Trello; escolha qual usar no aviso do claude.ai.',
   not_in_manifest: 'O acesso ao Trello foi recusado para esta página.',
   approval_required: 'O Trello precisa da sua autorização para esta página. Clique em "Atualizar agora" e permita.',
@@ -190,6 +190,7 @@ async function saveSnapshot() {
 const BK_FOLDER = 'Backup Central de Produção';
 function bkStatus(t, folder) { const el = $('#stBackup'); if (!el) return; el.textContent = t; if (folder && /^[\w-]+$/.test(folder)) { const a = document.createElement('a'); a.href = 'https://drive.google.com/drive/folders/' + folder; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' abrir pasta'; el.appendChild(a); } }
 async function backupDrive() {
+  if (window.PLATAFORMA) { bkStatus('Backup no Drive: na plataforma, a cópia diária será feita pelo servidor.'); return; }
   if (!mcp || !db || !MODEL || !RAW || RAW.fonte !== 'conexão Trello') return;
   const dia = M.fmtDY(MODEL.now).split('/').reverse().join('-');
   try {
@@ -950,7 +951,7 @@ function vQualidade(el) {
   const evC = m.counts.events;
   el.innerHTML = '<h2>Qualidade dos dados</h2>' +
     '<div class="panel"><dl class="kv"><dt>Quadros consultados</dt><dd>FORTUNE GERAL e PRODUCAO EVOLUTE (escopo definido pelo Ronaldo em 09/12/2026). O quadro "Produção Setores Fortune" está visível, mas sem atividade desde 2024 e fora do escopo.</dd>' +
-    '<dt>Fonte</dt><dd>' + esc(m.fonte === 'cópia' ? 'Cópia salva da última leitura (esta visualização não tem conexão com o Trello).' : 'Conexão ao vivo com o Trello pela conta conectada no claude.ai de quem abre a página.') + '</dd>' +
+    '<dt>Fonte</dt><dd>' + esc(m.fonte === 'cópia' ? 'Cópia salva da última leitura (esta visualização não tem conexão com o Trello).' : 'Conexão ao vivo com o Trello pelo servidor da Central de Produção.') + '</dd>' +
     '<dt>Atualização</dt><dd>' + esc(fmtDY(m.now) + ' ' + fmtDT(m.now).split(' ')[1]) + ' (Brasília). Recarrega ao abrir, no botão "Atualizar agora" e a cada 10 minutos com a página aberta e visível.</dd>' +
     '<dt>Cartões ativos lidos</dt><dd>' + m.counts.open + ' cartões abertos nas listas de fluxo (todas as páginas). Listas de índice (Painel de controle, Gravações hoje/semana) foram ignoradas: seus cartões são títulos de setor, não pedidos.</dd>' +
     '<dt>Cartões arquivados lidos</dt><dd>' + m.counts.archivedRead + ' cartões concluídos ou arquivados no período, lidos um a um para obter etiquetas e setor (de ' + conc.length + ' identificados no histórico).</dd>' +
@@ -986,7 +987,7 @@ function vComo(el) {
     '<h3>Listas e etapas</h3><div class="scroll"><table><thead><tr><th>Lista no FORTUNE GERAL</th><th>Etapa no painel</th><th>Grupo</th></tr></thead><tbody>' + rows('FG') + '</tbody></table></div>' +
     '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Lista no PRODUCAO EVOLUTE</th><th>Etapa no painel</th><th>Grupo</th></tr></thead><tbody>' + rows('EV') + '</tbody></table></div>' +
     '<h3>Definições</h3><ul><li><b>Em aberto</b>: produção não concluída (grupos antes do material, material na empresa, em produção e pendente).</li><li><b>Atrasado</b>: prazo do cartão já passou e não está marcado como concluído.</li><li><b>Material recebido</b>: o cartão passou pela lista "material chegou" ou está numa lista posterior, ou tem campo Material = Chegou/Estoque/Do cliente, ou etiqueta equivalente.</li><li><b>Liberado para produção</b>: entrada na lista "aguardando produção".</li><li><b>Produção iniciada</b>: entrada na lista "em produção". <b>Concluída</b>: entrada numa lista de pronto. <b>Entregue</b>: movido para Finalizados.</li><li><b>Dias úteis (du)</b>: segunda a sexta, sem descontar feriados.</li><li><b>Tempo na etapa</b>: desde a última entrada na lista atual; com "&gt;" quando a entrada foi antes do histórico lido.</li></ul>' +
-    '<h3>Atualização e acesso</h3><p>Cada pessoa que abre a página usa a própria conexão com o Trello no claude.ai. Quem não tiver o Trello conectado vê a última cópia salva por alguém que abriu com conexão, com a data dessa cópia no topo. As análises recalculam a cada leitura; não há notificações automáticas.</p></div>';
+    '<h3>Atualização e acesso</h3><p>Cada pessoa entra com o próprio usuário e senha. O servidor lê o Trello com uma chave única e guarda a última leitura; se o Trello estiver fora do ar, o painel mostra essa cópia com a data no topo. As análises recalculam a cada leitura; não há notificações automáticas.</p></div>';
 }
 
 /* ---------------- início ---------------- */
@@ -1007,7 +1008,7 @@ window.addEventListener('hashchange', () => { const h = location.hash.replace('#
   if (!mcp) {
     const snap = await loadSnapshot();
     if (snap) { RAW = snap; rebuild(''); showBanner('Sem conexão com o Trello nesta visualização: mostrando a cópia salva em ' + fmtDY(snap.fetchedAt) + ' ' + fmtDT(snap.fetchedAt).split(' ')[1] + '. Conecte o Trello no claude.ai para ver ao vivo.'); }
-    else if (!RAW) $('#main').innerHTML = '<div class="banner">Sem conexão com o Trello e sem cópia salva. Conecte o Trello em claude.ai, Configurações, Conectores, e abra a página de novo.</div>';
+    else if (!RAW) $('#main').innerHTML = '<div class="banner">Sem conexão com o servidor e sem cópia salva. Recarregue a página em alguns minutos.</div>';
     return;
   }
   await loadAll(false);

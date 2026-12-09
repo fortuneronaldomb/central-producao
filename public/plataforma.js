@@ -1,0 +1,55 @@
+/*
+ * Ponte entre o painel (escrito para rodar como artifact no claude.ai) e o servidor próprio.
+ * Recria window.claude.use('mcp' | 'db' | 'downloads') falando com /api/*,
+ * para que app.js, model.js e plano.js continuem praticamente iguais ao artifact.
+ */
+(function () {
+  'use strict';
+  window.PLATAFORMA = true;
+
+  async function api(method, url, data) {
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: data !== undefined ? { 'Content-Type': 'application/json' } : {}, body: data !== undefined ? JSON.stringify(data) : undefined });
+    if (r.status === 401) { location.href = '/login'; throw Object.assign(new Error('Sessão expirada'), { code: 'sessao' }); }
+    let j = null; try { j = await r.json(); } catch (e) { }
+    return { status: r.status, ok: r.ok, body: j };
+  }
+
+  const mcp = {
+    async callTool(server, tool, input) {
+      const r = await api('POST', '/api/mcp', { server, tool, input });
+      if (r.ok && r.body && 'payload' in r.body) return { payload: r.body.payload };
+      const e = (r.body && r.body.error) || { code: 'tool_error', message: 'HTTP ' + r.status };
+      const err = new Error((e.code === 'rate_limited' ? '429 ' : '') + (e.message || e.code));
+      err.code = e.code; err.retryable = !!e.retryable; err.retryAfterMs = e.retryAfterMs || 0;
+      throw err;
+    }
+  };
+
+  const db = {
+    doc(p) {
+      return {
+        async get() { const r = await api('GET', '/api/db/' + p); if (!r.ok) throw new Error('db ' + r.status); const d = r.body || {}; return { exists: !!d.exists, data: () => d.data }; },
+        async set(v) { const r = await api('PUT', '/api/db/' + p, v); if (!r.ok) throw new Error('db ' + r.status); }
+      };
+    }
+  };
+
+  const downloads = {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: /\.csv$/i.test(filename) ? 'text/csv;charset=utf-8' : 'application/octet-stream' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename || 'arquivo';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+  };
+
+  const svc = { mcp, db, downloads };
+  window.claude = { use: name => svc[name] ? Promise.resolve(svc[name]) : Promise.reject(new Error('indisponível: ' + name)) };
+
+  // nome do usuário e botão de sair no rodapé do menu
+  document.addEventListener('DOMContentLoaded', async () => {
+    const foot = document.getElementById('status'); if (!foot) return;
+    const box = document.createElement('span'); box.className = 'quem';
+    foot.appendChild(box);
+    try { const r = await api('GET', '/api/eu'); if (r.ok) box.innerHTML = 'Logado como <b></b> · <a href="/sair">Sair</a>'; box.querySelector('b').textContent = r.body.nome || r.body.login; } catch (e) { }
+  });
+})();

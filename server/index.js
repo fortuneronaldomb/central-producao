@@ -1,0 +1,145 @@
+'use strict';
+/*
+ * Central de Produção · servidor
+ * - serve o painel (pasta public/) só para usuários logados
+ * - /api/mcp: lê o Trello pela API REST no lugar do conector do claude.ai
+ * - /api/db: guarda a cópia compartilhada da última leitura
+ * Sem dependências externas: só Node 20+.
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { createTrello } = require('./trello');
+const { createAuth } = require('./auth');
+const { createStore } = require('./store');
+
+function loadEnvFile(f) {
+  try { for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && process.env[m[1]] == null) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); } } catch (e) { }
+}
+
+function createServer(cfg) {
+  const PUB = path.join(__dirname, '..', 'public');
+  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays });
+  const store = createStore(cfg.dataDir);
+  const trello = cfg.trello || createTrello({ key: cfg.trelloKey, token: cfg.trelloToken, boards: cfg.boards });
+
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+  const SEC = {
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+  };
+  const send = (res, code, body, headers) => { res.writeHead(code, Object.assign({}, SEC, headers || {})); res.end(body); };
+  const json = (res, code, obj) => send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+  const secure = req => cfg.cookieSecure || req.headers['x-forwarded-proto'] === 'https';
+  const COOKIE = 'cp_sessao';
+  const setCookie = (req, val, maxAge) => COOKIE + '=' + val + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + maxAge + (secure(req) ? '; Secure' : '');
+
+  function body(req, limit) {
+    return new Promise((resolve, reject) => {
+      let n = 0; const parts = [];
+      req.on('data', c => { n += c.length; if (n > limit) { reject(Object.assign(new Error('grande demais'), { status: 413 })); req.destroy(); } else parts.push(c); });
+      req.on('end', () => resolve(Buffer.concat(parts).toString('utf8'))); req.on('error', reject);
+    });
+  }
+
+  // limite simples de tentativas de login por IP
+  const tries = new Map();
+  const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  function tooMany(ip) { const t = tries.get(ip); if (!t) return false; if (Date.now() - t.at > 15 * 60e3) { tries.delete(ip); return false; } return t.n >= 10; }
+  function failed(ip) { const t = tries.get(ip) || { n: 0, at: Date.now() }; t.n++; tries.set(ip, t); }
+
+  function serveFile(res, file, extra) {
+    fs.readFile(file, (err, data) => {
+      if (err) return send(res, 404, 'Não encontrado', { 'Content-Type': 'text/plain; charset=utf-8' });
+      send(res, 200, data, Object.assign({ 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, extra || {}));
+    });
+  }
+
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://x');
+      const p = url.pathname;
+      if (p === '/saude') return json(res, 200, { ok: true });
+      if (p === '/favicon.ico') return send(res, 204, '');
+      if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
+      if (p === '/login.css') return serveFile(res, path.join(PUB, 'login.css'));
+      if (p === '/api/login' && req.method === 'POST') {
+        const ip = ipOf(req);
+        if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
+        let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        const u = auth.check(d.login, d.senha);
+        if (!u) { failed(ip); return json(res, 401, { erro: 'Login ou senha incorretos' }); }
+        tries.delete(ip);
+        res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
+        return json(res, 200, { ok: true, nome: u.nome });
+      }
+      if (p === '/sair') { res.setHeader('Set-Cookie', setCookie(req, '', 0)); return send(res, 302, '', { Location: '/login' }); }
+
+      const user = auth.verify(cookies(req)[COOKIE]);
+      if (!user) {
+        if (p.startsWith('/api/')) return json(res, 401, { erro: 'Sessão expirada', code: 'sessao' });
+        return send(res, 302, '', { Location: '/login' });
+      }
+
+      if (p === '/api/eu') return json(res, 200, user);
+      if (p.startsWith('/api/') && req.method !== 'GET' && !String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use JSON' });
+
+      if (p === '/api/mcp' && req.method === 'POST') {
+        let d; try { d = JSON.parse(await body(req, 50e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        if (d.server !== 'Trello') return json(res, 400, { error: { code: 'server_not_connected', message: 'Conector não disponível na plataforma: ' + d.server } });
+        try { return json(res, 200, { payload: await trello.callTool(d.tool, d.input) }); }
+        catch (e) {
+          const code = e.code || 'tool_error';
+          if (!e.code) console.error('trello', e);
+          return json(res, code === 'rate_limited' ? 429 : 502, { error: { code, message: e.message, retryable: !!e.retryable, retryAfterMs: e.retryAfterMs || 0 } });
+        }
+      }
+      if (p.startsWith('/api/db/')) {
+        const dp = p.slice('/api/db/'.length);
+        try {
+          if (req.method === 'GET') return json(res, 200, store.get(dp));
+          if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }
+        } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
+        return json(res, 405, { erro: 'Método não permitido' });
+      }
+      if (p.startsWith('/api/')) return json(res, 404, { erro: 'Não encontrado' });
+
+      // arquivos do painel
+      const rel = p === '/' ? 'index.html' : decodeURIComponent(p).replace(/^\/+/, '');
+      const file = path.normalize(path.join(PUB, rel));
+      if (!file.startsWith(PUB + path.sep) || rel.includes('\0')) return send(res, 404, 'Não encontrado');
+      return serveFile(res, file);
+    } catch (e) {
+      console.error(e); if (!res.headersSent) json(res, 500, { erro: 'Erro interno' });
+    }
+  });
+}
+
+function configFromEnv() {
+  loadEnvFile(path.join(__dirname, '..', '.env'));
+  const env = process.env;
+  let secret = env.SESSION_SECRET;
+  if (!secret) { secret = crypto.randomBytes(32).toString('hex'); console.warn('SESSION_SECRET não definido: usando um aleatório (sessões caem a cada reinício).'); }
+  return {
+    port: parseInt(env.PORT, 10) || 3000,
+    dataDir: path.resolve(env.DATA_DIR || path.join(__dirname, '..', 'data')),
+    sessionSecret: secret, sessionDays: parseInt(env.SESSION_DAYS, 10) || 14,
+    cookieSecure: env.COOKIE_SECURE === '1',
+    trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,
+    // FORTUNE GERAL e PRODUCAO EVOLUTE
+    boards: String(env.TRELLO_BOARDS || '5ce2b1f7f1bdde76a1695e79,5ce2ce6eaa53978d1a1b1366').split(',').map(s => s.trim()).filter(Boolean)
+  };
+}
+
+if (require.main === module) {
+  const cfg = configFromEnv();
+  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret });
+  if (!auth.hasUsers() && process.env.ADMIN_LOGIN && process.env.ADMIN_SENHA) { auth.setUser(process.env.ADMIN_LOGIN, process.env.ADMIN_SENHA, process.env.ADMIN_NOME); console.log('Usuário inicial criado:', process.env.ADMIN_LOGIN); }
+  if (!auth.hasUsers()) console.warn('Nenhum usuário cadastrado. Rode: npm run usuario -- adicionar <login> "<Nome>"');
+  if (!cfg.trelloKey || !cfg.trelloToken) console.warn('TRELLO_KEY/TRELLO_TOKEN não definidos: o painel vai mostrar só a última cópia salva.');
+  createServer(cfg).listen(cfg.port, () => console.log('Central de Produção em http://localhost:' + cfg.port));
+}
+
+module.exports = { createServer, configFromEnv };
