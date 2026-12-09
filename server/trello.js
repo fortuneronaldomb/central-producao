@@ -13,7 +13,7 @@ class TrelloError extends Error {
 }
 
 function createTrello(opts) {
-  const key = opts.key, token = opts.token;
+  const key = String(opts.key || '').trim(), token = String(opts.token || '').trim();
   const fetchImpl = opts.fetch || globalThis.fetch;
   const allowedBoards = new Set((opts.boards || []).map(oid));
   const cacheTtl = opts.cacheTtlMs == null ? 45e3 : opts.cacheTtlMs;
@@ -50,7 +50,11 @@ function createTrello(opts) {
         const ra = parseInt(res.headers && res.headers.get && res.headers.get('retry-after'), 10) || 0;
         throw new TrelloError('rate_limited', 'Trello 429 rate limit', { retryable: true, retryAfterMs: ra * 1000 });
       }
-      if (res.status === 401) throw new TrelloError('needs_reauth', 'Trello 401: chave ou token inválidos');
+      if (res.status === 401) {
+        let txt = ''; try { txt = String(await res.text()).slice(0, 200); } catch (e) { }
+        console.error('Trello 401 em ' + path + ': ' + txt + ' (key com ' + key.length + ' caracteres, token com ' + token.length + ')');
+        throw new TrelloError('needs_reauth', 'Trello 401: ' + (txt || 'chave ou token inválidos'));
+      }
       if (res.status === 404) throw new TrelloError('not_found', 'Trello 404');
       if (!res.ok) throw new TrelloError('tool_error', 'Trello ' + res.status, { retryable: res.status >= 500 });
       const data = await res.json();
