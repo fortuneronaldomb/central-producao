@@ -168,6 +168,35 @@ function prevChegadaOf(c, now) {
   }
   return null;
 }
+// leitura dos comentários: o que eles dizem sobre o pedido (pronto, saiu, pago, pendência). É evidência, não certeza.
+const COM_RE = {
+  neg: /\bNAO\s+(?:FOI\s+|ESTA\s+|FICOU\s+|FICA\s+|SERA\s+)?(?:PRONTO|FEITO|ENTREGUE|PAGO|GRAVAD|PRODUZID|ENVIAD|RETIRAD)|AINDA\s+NAO|\bFALTA|\bFALTAM\b|REFAZER|REFAZENDO|\bERRO\b|ERRAD|PROBLEMA|DEFEITO|AVARIA/,
+  entregue: /\bENTREGUE|\bENTREGAMOS|FOI\s+ENTREGUE|ENTREGA\s+(?:FEITA|REALIZADA|OK)/,
+  retirado: /\bRETIRAD[OA]S?\b|\bRETIROU\b|CLIENTE\s+(?:VEIO\s+)?BUSCOU|\bBUSCOU\b/,
+  enviado: /\bENVIAD[OA]S?\b|DESPACHAD|POSTAD[OA]|\bSEDEX\b|\bCOLETAD[OA]|TRANSPORTADORA\s+(?:COLETOU|RETIROU|BUSCOU)|RASTREIO|CODIGO\s+DE\s+RASTREIO/,
+  pago: /\bPAGO\b|\bPAGA\b|PAGAMENTO\s+(?:CONFIRMADO|REALIZADO|OK|FEITO|RECEBIDO|EFETUADO)|PIX\s+(?:RECEBIDO|CAIU|CONFIRMADO)|COMPROVANTE|\bQUITAD/,
+  pronto: /\bPRONTOS?\b|\bPRONTAS?\b|\bFEITOS?\b|FINALIZAD|PRODUZID|GRAVAD[OA]S?\b|CONCLUID|TERMINAD|\bEMBALAD/,
+  parcial: /PARCIAL|\bMETADE\b|\bPARTE\b|FALTA[MN]?\s+\d/
+};
+function comentOf(c) {
+  const out = { pronto: null, saida: null, pago: null, pend: null, n: c.comments.length };
+  for (let i = c.comments.length - 1; i >= 0; i--) {
+    const x = c.comments[i]; const u = norm(x.txt); if (!u.trim()) continue;
+    const ev = { t: x.t, by: x.by, txt: x.txt };
+    const neg = COM_RE.neg.test(u);
+    if (neg) { if (!out.pend) out.pend = ev; continue; }
+    if (!out.saida) { const tipo = COM_RE.entregue.test(u) ? 'entregue' : COM_RE.retirado.test(u) ? 'retirado' : COM_RE.enviado.test(u) ? 'enviado' : ''; if (tipo) out.saida = Object.assign({ tipo }, ev); }
+    if (!out.pago && COM_RE.pago.test(u)) out.pago = ev;
+    if (!out.pronto && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
+  }
+  // o que o comentário mais recente e relevante indica
+  const ult = [out.saida && { k: 'saiu', e: out.saida }, out.pronto && !out.pronto.parcial && { k: 'pronto', e: out.pronto }, out.pronto && out.pronto.parcial && { k: 'parcial', e: out.pronto }, out.pend && { k: 'pendencia', e: out.pend }].filter(Boolean).sort((a, b) => b.e.t - a.e.t)[0];
+  out.sit = ult ? ult.k : ''; out.ev = ult ? ult.e : null;
+  return out;
+}
+const COM_N = { saiu: 'Comentário diz que saiu (entregue/retirado/enviado)', pronto: 'Comentário diz que está pronto/feito', parcial: 'Comentário fala em pronto parcial', pendencia: 'Comentário aponta pendência', '': 'Sem comentário conclusivo' };
+const SAIDA_N = { entregue: 'Entregue', retirado: 'Retirado pelo cliente', enviado: 'Enviado', finalizado: 'Finalizado no Trello', arquivado: 'Arquivado no Trello' };
+
 function linksOf(c) { return (String(c.desc || '').match(/https?:\/\/[^\s)\]>"']+/g) || []).slice(0, 20); }
 const ORIG_N = { estoque: 'Estoque próprio', transp: 'Chegou de fornecedor/transportadora', cliente: 'Material do cliente', nd: 'Origem não registrada' };
 const MAT_N = { recebido: 'Recebido', parcial: 'Parcial', avaria: 'Avaria/divergente', ambiguo: 'Sinais contraditórios', ambiguo_lista: 'Consta recebido, mas lista anterior', nao: 'Não recebido', nao_inf: 'Sem registro (antes do estoque)', sem_info: 'Sem registro' };
@@ -289,7 +318,7 @@ function build(raw, P) {
     if (!sec.length) { sec = sectorsFrom([c.desc]); if (sec.length) fonte = 'descrição'; }
     c.setores = sec.length ? sec : ['ND']; c.setorFonte = fonte || 'nenhuma';
     c.ops = c.setores.filter(s => s !== 'ND' && s !== 'SEMGRAV').length || 1;
-    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.links = linksOf(c);
+    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.links = linksOf(c); c.coment = comentOf(c);
     // auditoria de prazos
     const D = c.dues; const ch = [];
     let first = null, firstKnown = false;
@@ -326,6 +355,21 @@ function build(raw, P) {
     c.pareceEmDiaMasPassou = c.open && OPEN_G.has(c.g) && c.firstDue != null && c.due != null && c.due > now && c.firstDue < now && c.firstDue < c.due;
     if (c.chegada) c.desdeChegadaDU = bdBetween(c.chegada, c.inicio && c.inicio > c.chegada ? c.inicio : now);
     if (c.liberado) c.desdeLiberadoDU = bdBetween(c.liberado, c.inicio && c.inicio > c.liberado ? c.inicio : now);
+    // pronto x concluído (saída), cruzando lista do Trello e comentários
+    const cm = c.coment; const desde = c.stageSinceMin || 0;
+    const comNovo = cm.ev && cm.ev.t >= desde; // comentário feito depois que o cartão entrou na lista atual
+    c.saida = null;
+    if (c.stage === 'finalizado' || c.fim) c.saida = { tipo: cm.saida ? cm.saida.tipo : 'finalizado', t: c.fim || (cm.saida && cm.saida.t) || c.lastAct, fonte: 'lista' };
+    else if (!c.open && c.closedAt && (c.concl || c.g === 'concl')) c.saida = { tipo: cm.saida ? cm.saida.tipo : 'arquivado', t: c.closedAt, fonte: 'arquivado' };
+    else if (c.open && c.g === 'concl' && cm.sit === 'saiu' && comNovo) c.saida = { tipo: cm.saida.tipo, t: cm.saida.t, fonte: 'comentário' };
+    c.pagoEv = cm.pago ? 'Comentário: "' + cm.pago.txt.slice(0, 80) + '"' : (/PAGO|QUITADO|RECEBIDO/.test(norm(c.cf.Pagamento || c.cf.PAGAMENTO || '')) ? 'Campo Pagamento: ' + (c.cf.Pagamento || c.cf.PAGAMENTO) : '');
+    if (c.saida) c.status2 = 'concluido';
+    else if (c.open && c.g === 'concl') c.status2 = 'pronto';
+    else if (c.open && OPEN_G.has(c.g) && comNovo && (cm.sit === 'pronto' || cm.sit === 'saiu')) c.status2 = 'feito_coment';
+    else if (c.open && OPEN_G.has(c.g)) c.status2 = 'produzir';
+    else c.status2 = '';
+    // pronto aguardando o quê
+    if (c.status2 === 'pronto') { const l = norm(c.lista); c.aguarda = c.stage === 'embalar' ? 'Embalar' : c.pay.block ? 'Pagamento' : /RETIR/.test(l) ? 'Retirada' : /ENVIO|ENVIAR|CORREIO|TRANSPORT/.test(l) ? 'Envio' : /ENTREG/.test(l) ? 'Entrega' : c.stage === 'pronto_cliente' ? 'Retorno do cliente' : 'Saída (entrega/retirada/envio)'; }
   }
   // fila "já está na empresa"
   for (const c of open) {
@@ -371,6 +415,7 @@ function build(raw, P) {
     else if (c.prorrogVencido) add('medio', 'PRORROG_VENCIDO', 'Prazo prorrogado depois de já ter vencido');
     if (c.pareceEmDiaMasPassou) add('medio', 'PASSOU_1O_PRAZO', 'Parece em dia, mas o primeiro prazo registrado (' + fmtD(c.firstDue) + ') já passou');
     if (c.bloq.length && c.g !== 'pre') add((c.venceLogo || c.venceHoje || c.vencido) ? 'alto' : 'medio', 'BLOQUEIO', 'Bloqueio: ' + c.bloq.join('; '));
+    if (c.status2 === 'feito_coment') add('medio', 'COMENT_PRONTO', 'Comentário de ' + fmtD(c.coment.ev.t) + (c.coment.ev.by ? ' (' + c.coment.ev.by + ')' : '') + ' diz "' + c.coment.ev.txt.slice(0, 90) + '", mas o cartão continua em "' + c.lista + '"');
     if (c.due == null) add('medio', 'SEM_PRAZO', 'Sem prazo no cartão');
     if (!c.vend) add('baixo', 'SEM_RESP', 'Sem vendedor identificado no título');
     if (c.semAtualizDias != null && c.semAtualizDias > P.semAtualiz) add('baixo', 'SEM_ATUALIZ', 'Sem nenhuma atualização há ' + c.semAtualizDias + ' dias');
@@ -415,5 +460,5 @@ function build(raw, P) {
   return model;
 }
 
-G.PainelModel = { ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
+G.PainelModel = { COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -19,8 +19,8 @@ const sorts = {};
 let alertSev = '';
 let prazoChip = '';
 
-const TABS = [['visao', 'Painel', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
-const ICO = { previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
+const ICO = { meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
@@ -364,6 +364,11 @@ const COLS = {
   motivo1: { h: 'Por quê', v: c => (c.alertas || [])[0] ? c.alertas[0].txt : '', html: c => { const a = (c.alertas || [])[0]; return a ? esc(a.txt.split(';')[0]) + (c.alertas.length > 1 ? ' <span class="note">+' + (c.alertas.length - 1) + '</span>' : '') : ''; } },
   prevcheg: { h: 'Previsão de chegada', v: c => c.prevCheg ? c.prevCheg.day : 9e9, html: c => c.prevCheg ? esc(fmtD(M.dayStart(c.prevCheg.day) + 12 * 3600e3)) + '<div class="note">' + esc(c.prevCheg.txt) + '</div>' : '—', csv: c => c.prevCheg ? fmtDY(M.dayStart(c.prevCheg.day) + 12 * 3600e3) : '' },
   crdia: { h: 'Dia', v: c => c._dia }, crord: { h: 'Ordem', v: c => c._ord, cls: 'n' }, crrisco: { h: 'Risco', v: c => c._risco + (c._fut ? (c._risco ? '; ' : '') + 'depende da chegada do material' : '') },
+  coment: { h: 'Comentário', v: c => c.coment.ev ? c.coment.ev.t : 0, html: c => c.coment.ev ? '<span class="note">' + esc(fmtD(c.coment.ev.t)) + (c.coment.ev.by ? ' · ' + esc(c.coment.ev.by) : '') + '</span><div>"' + esc(c.coment.ev.txt.slice(0, 140)) + '"</div>' : '—', csv: c => c.coment.ev ? fmtDY(c.coment.ev.t) + ' ' + (c.coment.ev.by || '') + ': ' + c.coment.ev.txt : '' },
+  aguarda: { h: 'Aguardando', v: c => c.aguarda || '' },
+  pago: { h: 'Pagamento', v: c => c.pay.block ? 'Pendente' : c.pagoEv ? 'Pago' : 'Sem registro', html: c => c.pay.block ? '<span class="sev alto">Pendente</span>' : c.pagoEv ? 'Pago<div class="note">' + esc(c.pagoEv) + '</div>' : '<span class="note">sem registro</span>', csv: c => c.pay.block ? 'Pendente' : c.pagoEv || 'Sem registro' },
+  saida: { h: 'Saída', v: c => c.saida ? (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) : '', html: c => c.saida ? esc(M.SAIDA_N[c.saida.tipo] || c.saida.tipo) + '<div class="note">pela ' + esc(c.saida.fonte === 'comentário' ? 'comentário' : c.saida.fonte === 'arquivado' ? 'cartão arquivado' : 'lista Finalizados') + '</div>' : '—' },
+  saidaem: { h: 'Saiu em', v: c => c.saida ? c.saida.t || 0 : 0, html: c => c.saida && c.saida.t ? esc(fmtD(c.saida.t)) : '—', csv: c => c.saida ? fmtDY(c.saida.t) : '' },
   sit: { h: 'Situação', v: c => c.open ? GROUPS[c.g] : (c.fim ? 'Finalizado' : c.closedAt ? 'Arquivado' : GROUPS[c.g]) }
 };
 function table(id, cards, colKeys, opts) {
@@ -410,7 +415,7 @@ function openCard(id) {
   $('#dlgT').textContent = 'Pedido ' + pedidoTxt(c);
   $('#dlgCsv').style.display = 'none';
   const tl = [...c.moves.map(m => ({ t: m.t, s: 'Movido de "' + m.fromN + '" para "' + m.toN + '"' + (m.by ? ' por ' + m.by : '') })), ...c.dues.map(d => ({ t: d.t, s: 'Prazo ' + (d.due ? 'definido para ' + fmtDY(d.due) : 'removido') + (d.by ? ' por ' + d.by : '') })), ...c.comments.map(x => ({ t: x.t, s: 'Comentário' + (x.by ? ' de ' + x.by : '') + ': "' + x.txt + '"' }))].sort((a, b) => b.t - a.t);
-  const kv = [['Empresa / quadro', c.empresa + ' · ' + BOARDS[c.bk].nome], ['Lista atual', c.lista + ' → ' + STAGES[c.stage].n + ' (' + GROUPS[c.g] + ')'], ['Vendedor (título)', c.vend || '—'], ['Membros do cartão', c.members.join(', ') || '—'], ['Prazo atual', c.due ? fmtDY(c.due) + (c.dueComplete ? ' (marcado concluído)' : '') : 'sem prazo'], ['1º prazo registrado', c.firstDue ? fmtDY(c.firstDue) + (c.firstKnown ? '' : ' (primeiro visto no período; pode haver anterior)') : '—'], ['Alterações de prazo', c.nMud + (c.nMud ? ' (+' + c.diasAdd + ' dias)' : '')], ['Origem do material', M.ORIG_N[c.origem.k] + ' (' + c.origem.ev + (c.origem.prov ? ', provável' : '') + ')'], ['Material chegou em', chegouTxt(c)], ['Ficou pronto em', prontoTxt(c)], ['Material', MAT_N[c.mat.st] + (c.mat.ev.length ? ': ' + c.mat.ev.join('; ') : '')], ['Arte/layout', c.lay.txt], ['Pagamento', c.pay.txt || (c.cf.Pagamento || c.cf.PAGAMENTO || '—')], ['Bloqueios', c.bloq.join('; ') || '—'], ['Setores', c.setores.map(s => SECTOR_N[s]).join(', ') + ' (fonte: ' + c.setorFonte + ')'], ['Itens (descrição)', c.prods.join('; ') || '—'], ['Peças somadas', c.qtd ? c.qtd + (c.partialDone ? ' (há itens marcados como prontos na descrição)' : '') : '—'], ['Etiquetas', c.labels.join(', ') || '—'], ['Entrada', fmtDT(c.created)], ['Chegada do material', fmtDT(c.chegada)], ['Liberado p/ produção', fmtDT(c.liberado)], ['Início da produção', fmtDT(c.inicio)], ['Conclusão da produção', fmtDT(c.concl)], ['Finalizado', fmtDT(c.fim)], ['Histórico', c.histOk ? 'completo (cartão criado dentro do período lido)' : 'parcial: cartão criado antes de ' + fmtDY(MODEL.wStart)]];
+  const kv = [['Empresa / quadro', c.empresa + ' · ' + BOARDS[c.bk].nome], ['Lista atual', c.lista + ' → ' + STAGES[c.stage].n + ' (' + GROUPS[c.g] + ')'], ['Vendedor (título)', c.vend || '—'], ['Membros do cartão', c.members.join(', ') || '—'], ['Prazo atual', c.due ? fmtDY(c.due) + (c.dueComplete ? ' (marcado concluído)' : '') : 'sem prazo'], ['1º prazo registrado', c.firstDue ? fmtDY(c.firstDue) + (c.firstKnown ? '' : ' (primeiro visto no período; pode haver anterior)') : '—'], ['Alterações de prazo', c.nMud + (c.nMud ? ' (+' + c.diasAdd + ' dias)' : '')], ['Origem do material', M.ORIG_N[c.origem.k] + ' (' + c.origem.ev + (c.origem.prov ? ', provável' : '') + ')'], ['Material chegou em', chegouTxt(c)], ['Ficou pronto em', prontoTxt(c)], ['Material', MAT_N[c.mat.st] + (c.mat.ev.length ? ': ' + c.mat.ev.join('; ') : '')], ['Arte/layout', c.lay.txt], ['Pagamento', c.pay.txt || (c.cf.Pagamento || c.cf.PAGAMENTO || '—')], ['Bloqueios', c.bloq.join('; ') || '—'], ['Setores', c.setores.map(s => SECTOR_N[s]).join(', ') + ' (fonte: ' + c.setorFonte + ')'], ['Itens (descrição)', c.prods.join('; ') || '—'], ['Peças somadas', c.qtd ? c.qtd + (c.partialDone ? ' (há itens marcados como prontos na descrição)' : '') : '—'], ['Etiquetas', c.labels.join(', ') || '—'], ['Leitura dos comentários', M.COM_N[c.coment.sit] + (c.coment.ev ? ': "' + c.coment.ev.txt.slice(0, 160) + '" (' + fmtDT(c.coment.ev.t) + (c.coment.ev.by ? ', ' + c.coment.ev.by : '') + ')' : '') + (c.coment.n ? ' · ' + c.coment.n + ' comentário(s) no período' : '')], ['Situação real', c.status2 === 'produzir' ? 'A produzir' : c.status2 === 'feito_coment' ? 'Comentário indica que já foi feito; cartão não foi movido' : c.status2 === 'pronto' ? 'Pronto, aguardando ' + (c.aguarda || 'saída').toLowerCase() : c.status2 === 'concluido' ? 'Concluído: ' + (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) + (c.saida.t ? ' em ' + fmtDY(c.saida.t) : '') : '—'], ['Entrada', fmtDT(c.created)], ['Chegada do material', fmtDT(c.chegada)], ['Liberado p/ produção', fmtDT(c.liberado)], ['Início da produção', fmtDT(c.inicio)], ['Conclusão da produção', fmtDT(c.concl)], ['Finalizado', fmtDT(c.fim)], ['Histórico', c.histOk ? 'completo (cartão criado dentro do período lido)' : 'parcial: cartão criado antes de ' + fmtDY(MODEL.wStart)]];
   const FLOW = Object.keys(STAGES).filter(s => STAGES[s].o != null && ['pre', 'casa', 'prod', 'concl', 'fim'].includes(STAGES[s].g) && s !== 'pendencia_merc').sort((a, b) => STAGES[a].o - STAGES[b].o);
   const ci = FLOW.indexOf(c.stage);
   const head = '<div class="fh">' + avHtml(c.vend || c.cliente, 'lg') + '<span><b>' + esc(c.cliente || c.nome) + '</b><small>' + esc(c.empresa) + ' · ' + esc(c.vend || 'sem vendedor') + ' · ' + esc(STAGES[c.stage].n) + '</small></span></div>' +
@@ -520,7 +525,7 @@ function renderViews() {
 }
 function renderNav() {
   const o = MODEL.open.filter(c => !F.quadro || c.bk === F.quadro);
-  const pv = previsao(MODEL.cards.filter(c => !F.quadro || c.bk === F.quadro)); const bd = { previsao: [(pv.alertaHoje || pv.alertaAmanha) ? '!' : 0, 'r'], pedidos: [o.length, ''], alertas: [o.filter(c => c.sev === 'critico').length, 'r'], funil: [o.filter(c => c.vencido).length, 'r'] };
+  const pv = previsao(MODEL.cards.filter(c => !F.quadro || c.bk === F.quadro)); const bd = { prontos: [o.filter(c => c.status2 === 'feito_coment').length, ''], previsao: [(pv.alertaHoje || pv.alertaAmanha) ? '!' : 0, 'r'], pedidos: [o.length, ''], alertas: [o.filter(c => c.sev === 'critico').length, 'r'], funil: [o.filter(c => c.vencido).length, 'r'] };
   let h = '', sec = '';
   for (const [k, n, g] of TABS) {
     if (g !== sec) { sec = g; h += '<div class="sec">' + (g === 'op' ? 'Operação' : 'Análise') + '</div>'; }
@@ -536,7 +541,7 @@ function renderNav() {
 function render() {
   if (!MODEL) return;
   renderViews(); renderNav();
-  const fn = { previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -690,6 +695,99 @@ function vCronograma(el) {
     (C.sobra.length ? '<h2>Não cabem nos 5 dias (' + C.sobra.length + ')</h2><p class="note">Com a capacidade atual, estes ficam para depois. Se algum tiver prazo nesta semana, é caso de hora extra, terceirizar ou renegociar.</p>' + table('sobra', C.sobra, ['sev', 'pedido', 'etapa', 'prazo'], { sort: null, csv: true }) : '');
   el.querySelectorAll('.cr-l li[data-id]').forEach(li => li.onclick = () => openCard(li.dataset.id));
   $('#btnRel2').onclick = gerarRelatorio;
+}
+
+/* ---------------- meta do dia e estratégia ---------------- */
+let METAS = null, metasLoading = false;
+async function loadMetas() { if (metasLoading || METAS) return; metasLoading = true; try { const d = db ? await db.doc('metas/config').get() : null; METAS = (d && d.exists && d.data()) || {}; } catch (e) { METAS = {}; } metasLoading = false; if (TAB === 'meta') render(); }
+const souAdmin = () => !window.USUARIO || window.USUARIO.papel === 'admin';
+function fimDaSemana(d) { let x = d; while (M.wd ? M.wd(x) !== 5 : new Date(M.dayStart(x) - 3 * 3600e3 + 12 * 3600e3).getUTCDay() !== 5) x++; return x; }
+function metaDoDia(all) {
+  const m = MODEL; const hoje = dayN(m.now); const cap = capacidade(all);
+  const o = all.filter(c => c.open && M.OPEN_G.has(c.g));
+  const produzir = o.filter(c => c.status2 === 'produzir');
+  const soMover = o.filter(c => c.status2 === 'feito_coment');
+  const urg = produzir.filter(c => c.vencido || c.venceHoje);
+  const prontos = all.filter(c => c.status2 === 'pronto');
+  const liberados = prontos.filter(c => !c.pay.block && c.stage !== 'embalar' && c.stage !== 'pronto_cliente');
+  const sugProd = Math.max(cap.med, Math.min(urg.length, Math.ceil(cap.med * 1.3)));
+  const sugSaida = liberados.length;
+  const mt = METAS || {}; const manual = mt.dia === hoje;
+  const metaProd = manual && mt.producao > 0 ? mt.producao : sugProd;
+  const metaSaida = manual && mt.saida >= 0 && mt.saida !== '' && mt.saida != null ? mt.saida : sugSaida;
+  const prontosHoje = all.filter(c => c.concl && dayN(c.concl) === hoje);
+  const saidasHoje = all.filter(c => c.saida && c.saida.t && dayN(c.saida.t) === hoje);
+  const key = c => [c.vencido ? 0 : 1, c.due || 9e15, c.chegada || 0];
+  const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const emProd = produzir.filter(c => c.g === 'prod').sort(cmp);
+  const filaA = produzir.filter(c => c.fila === 'A').sort(cmp);
+  const filaB = produzir.filter(c => c.fila === 'B').sort(cmp);
+  const falta = Math.max(0, metaProd - prontosHoje.length);
+  const lista = emProd.concat(filaA).slice(0, falta);
+  // semana: o que vence até sexta contra a capacidade dos dias úteis que restam
+  const sexta = fimDaSemana(hoje); let du = 0; for (let d = hoje; d <= sexta; d++) if (M.isBD(d)) du++;
+  const semana = produzir.filter(c => c.vencido || (c.dueDay != null && c.dueDay <= sexta));
+  const vencidos = produzir.filter(c => c.vencido);
+  return { cap, hoje, produzir, soMover, urg, prontos, liberados, sugProd, sugSaida, metaProd, metaSaida, manual, prontosHoje, saidasHoje, emProd, filaA, filaB, lista, falta, du, semana, vencidos, porDiaZerar: cap.med + Math.ceil(vencidos.length / 5), pagPend: prontos.filter(c => c.pay.block) };
+}
+function barra(v, meta) { const p = meta ? Math.min(100, Math.round(100 * v / meta)) : 0; return '<span class="prog" style="height:8px;margin:8px 0 2px;order:2"><i style="width:' + p + '%;background:' + (p >= 100 ? 'var(--ok)' : 'var(--acc)') + '"></i></span>'; }
+function vMeta(el) {
+  if (!METAS) loadMetas();
+  const all = filt(MODEL.cards, { noPeriod: true }); const X = metaDoDia(all);
+  const passos = [];
+  if (X.soMover.length) passos.push(['Atualizar o Trello', 'Mover para a lista de pronto os <b>' + X.soMover.length + '</b> pedidos que, pelos comentários, já foram feitos. Assim o painel mostra o que falta de verdade.', 'soMover']);
+  if (X.emProd.length) passos.push(['Terminar o que já está em produção', '<b>' + X.emProd.length + '</b> pedidos em produção' + (X.emProd.filter(c => c.vencido).length ? ', ' + X.emProd.filter(c => c.vencido).length + ' atrasados' : '') + '. Eles vêm primeiro na lista do dia.', 'emProd']);
+  if (X.filaA.length) passos.push(['Puxar da fila pronta (fila A)', '<b>' + X.filaA.length + '</b> pedidos com material na casa e nada registrado impedindo. Atrasados e prazo mais curto primeiro.', 'filaA']);
+  if (X.filaB.length) passos.push(['Destravar a fila B', '<b>' + X.filaB.length + '</b> pedidos com material na casa mas com arte, pagamento ou bloqueio pendente. Cobrar os vendedores de manhã para liberar à tarde.', 'filaB']);
+  if (X.pagPend.length) passos.push(['Cobrar pagamento dos prontos', '<b>' + X.pagPend.length + '</b> pedidos prontos esperando pagamento para sair.', 'pagPend']);
+  if (X.liberados.length) passos.push(['Fazer sair o que está pronto', '<b>' + X.liberados.length + '</b> pedidos prontos e liberados aguardando entrega, retirada ou envio.', 'liberados']);
+  const semCap = X.du * X.cap.med;
+  const semanaTxt = X.semana.length > semCap ? 'Até sexta vencem (ou já venceram) <b>' + X.semana.length + '</b> pedidos e a capacidade dos ' + X.du + ' dias úteis que restam é de ~' + semCap + '. Faltam ' + (X.semana.length - semCap) + ': é caso de hora extra, terceirizar ou renegociar prazo.' : 'Até sexta vencem (ou já venceram) <b>' + X.semana.length + '</b> pedidos, dentro da capacidade dos ' + X.du + ' dias úteis que restam (~' + semCap + ').';
+  const editar = souAdmin() ? '<details class="panel" style="margin-top:14px"><summary><b>Ajustar as metas de hoje</b></summary><div class="params" style="margin-top:10px"><label>Meta de pedidos prontos<input type="number" min="1" id="mtProd" value="' + X.metaProd + '"></label><label>Meta de saídas<input type="number" min="0" id="mtSaida" value="' + X.metaSaida + '"></label><button type="button" class="pri" id="mtSalvar">Salvar para hoje</button>' + (X.manual ? '<button type="button" id="mtVoltar">Voltar ao sugerido</button>' : '') + '<span class="note" id="mtMsg"></span></div><p class="note">A meta ajustada vale só para hoje e aparece para toda a equipe. Amanhã volta a sugestão automática.</p></details>' : '';
+  el.innerHTML = '<div class="dateline"><span class="note">' + esc(diaNome(X.hoje)) + ' · meta ' + (X.manual ? 'ajustada pela gestão' : 'sugerida pela capacidade e pelos prazos') + '</span></div>' +
+    '<div class="kpis">' +
+    '<button type="button" class="kpi teal" data-drill="prontosHoje"><span class="l">Meta de pedidos prontos hoje</span><span class="v">' + X.prontosHoje.length + ' / ' + X.metaProd + '</span>' + barra(X.prontosHoje.length, X.metaProd) + '<span class="k">' + (X.prontosHoje.length >= X.metaProd ? 'meta batida' : 'faltam ' + (X.metaProd - X.prontosHoje.length)) + '</span></button>' +
+    '<button type="button" class="kpi" data-drill="saidasHoje"><span class="l">Meta de saídas hoje</span><span class="v">' + X.saidasHoje.length + ' / ' + X.metaSaida + '</span>' + barra(X.saidasHoje.length, X.metaSaida) + '<span class="k">entregues, retirados ou enviados</span></button>' +
+    kpi('urg', 'Urgentes para produzir', X.urg.length, 'atrasados ou vencem hoje', X.urg.length ? 'red' : '') +
+    kpi('produzir', 'A produzir de verdade', X.produzir.length, 'sem contar os que o comentário diz prontos') +
+    kpi('cap', 'Capacidade real', X.cap.med + '/dia', 'mediana dos últimos 10 dias úteis') +
+    '</div>' +
+    '<div class="grid21"><div class="panel"><h3>Estratégia do dia</h3><p class="note">Ordem sugerida para a reunião da manhã.</p><ol class="estr">' + passos.map(p => '<li data-drill="' + p[2] + '"><b>' + esc(p[0]) + '.</b> ' + p[1] + '</li>').join('') + '</ol>' +
+    '<h3 style="margin-top:16px">Semana</h3><p>' + semanaTxt + '</p>' + (X.vencidos.length ? '<p>Para zerar os <b>' + X.vencidos.length + '</b> atrasados em 5 dias úteis sem criar novos, a produção precisa entregar <b>' + X.porDiaZerar + ' pedidos por dia</b> (hoje faz ~' + X.cap.med + ').</p>' : '') + '</div>' +
+    '<div class="panel"><h3>Como a meta é calculada</h3><p class="note">Meta de prontos = a capacidade real (' + X.cap.med + ' por dia) ou o necessário para cobrir os urgentes (' + X.urg.length + '), limitado a 30% acima da capacidade (' + Math.ceil(X.cap.med * 1.3) + '). Sugestão de hoje: <b>' + X.sugProd + '</b>.</p><p class="note">Meta de saídas = pedidos prontos, pagos ou sem pagamento pendente, aguardando entrega, retirada ou envio. Sugestão de hoje: <b>' + X.sugSaida + '</b>.</p><p class="note">Pedido pronto conta quando o cartão entra numa lista de pronto. Saída conta quando vai para Finalizados ou quando um comentário diz entregue, retirado ou enviado.</p></div></div>' + editar +
+    '<h2>Para concluir hoje (' + X.lista.length + ')</h2><p class="note">' + (X.falta ? 'Faltam ' + X.falta + ' para a meta. Primeiro o que já está em produção, depois a fila A, atrasados e prazo mais curto primeiro.' : 'Meta de hoje já batida.') + '</p>' +
+    table('metaLista', X.lista, ['sev', 'pedido', 'etapa', 'setor', 'prazo', 'link'], { sort: null, csv: true, title: 'Para concluir hoje' }) +
+    (X.soMover.length ? '<h2>Só falta mover no Trello (' + X.soMover.length + ')</h2><p class="note">O comentário mais recente diz que está pronto ou saiu, mas o cartão continua numa lista de produção. Confira e mova.</p>' + table('soMover', X.soMover, ['pedido', 'etapa', 'coment', 'link'], { csv: true, title: 'Só falta mover' }) : '');
+  bindDrill(el, { prontosHoje: ['Ficaram prontos hoje', X.prontosHoje], saidasHoje: ['Saíram hoje', X.saidasHoje, ['pedido', 'saida', 'saidaem', 'pago', 'link']], urg: ['Urgentes para produzir', X.urg], produzir: ['A produzir de verdade', X.produzir], cap: ['Prontos nos últimos 10 dias úteis', all.filter(c => c.concl && X.cap.dias.includes(dayN(c.concl)))], soMover: ['Só falta mover no Trello', X.soMover, ['pedido', 'etapa', 'coment', 'link']], emProd: ['Em produção', X.emProd], filaA: ['Fila A: material na casa, nada impedindo', X.filaA], filaB: ['Fila B: material na casa, com pendência', X.filaB, ['pedido', 'falta', 'prazo', 'link']], pagPend: ['Prontos com pagamento pendente', X.pagPend, ['pedido', 'aguarda', 'pago', 'prazo', 'link']], liberados: ['Prontos liberados para sair', X.liberados, ['pedido', 'aguarda', 'pago', 'pronto', 'link']] });
+  const sv = $('#mtSalvar'); if (sv) sv.onclick = async () => { const v = { dia: X.hoje, producao: Math.max(1, parseInt($('#mtProd').value, 10) || X.sugProd), saida: Math.max(0, parseInt($('#mtSaida').value, 10) || 0), por: (window.USUARIO && window.USUARIO.nome) || '', em: Date.now() }; try { await db.doc('metas/config').set(v); METAS = v; render(); } catch (e) { $('#mtMsg').textContent = 'Não foi possível salvar.'; } };
+  const vt = $('#mtVoltar'); if (vt) vt.onclick = async () => { try { await db.doc('metas/config').set({}); METAS = {}; render(); } catch (e) { } };
+}
+
+/* ---------------- prontos x concluídos ---------------- */
+function vProntos(el) {
+  const R = perRange(); const all = filt(MODEL.cards, { noPeriod: true });
+  const inR = t => t != null && t >= R.a && t <= R.b;
+  const produzir = all.filter(c => c.status2 === 'produzir'); const soMover = all.filter(c => c.status2 === 'feito_coment');
+  const prontos = all.filter(c => c.status2 === 'pronto'); const conc = all.filter(c => c.status2 === 'concluido' && inR(c.saida.t));
+  const prontosR = all.filter(c => inR(c.concl));
+  const porAg = {}; prontos.forEach(c => { porAg[c.aguarda] = (porAg[c.aguarda] || 0) + 1; });
+  const porTipo = {}; conc.forEach(c => { const k = M.SAIDA_N[c.saida.tipo] || c.saida.tipo; porTipo[k] = (porTipo[k] || 0) + 1; });
+  const hb = (obj, pre) => { const rows = Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v]) => '<div class="hb" data-drill="' + pre + esc(k) + '"><span class="lab">' + esc(k) + '</span><span class="bar"><i style="width:' + (100 * v / mx) + '%;background:var(--acc)"></i></span><b>' + v + '</b></div>').join('') || '<p class="note">Nenhum.</p>'; };
+  el.innerHTML = '<div class="dateline"><span class="note">Separa o que a produção ainda precisa fazer, o que ficou pronto e espera sair, e o que já foi concluído (entregue, retirado, enviado ou finalizado), usando as listas do Trello e os comentários dos cartões. Período: ' + esc(R.nome) + '.</span></div>' +
+    '<div class="kpis">' + kpi('produzir', 'A produzir de verdade', produzir.length, produzir.filter(c => c.vencido).length + ' atrasados', produzir.filter(c => c.vencido).length ? 'red' : '') +
+    kpi('soMover', 'Comentário diz pronto', soMover.length, 'cartão ainda em lista de produção', soMover.length ? 'amb' : '') +
+    kpi('prontosR', 'Ficaram prontos ' + R.nome, prontosR.length, 'entraram numa lista de pronto', 'teal') +
+    kpi('prontos', 'Prontos aguardando saída', prontos.length, prontos.filter(c => c.pay.block).length + ' com pagamento pendente') +
+    kpi('conc', 'Concluídos ' + R.nome, conc.length, 'entregues, retirados, enviados ou finalizados') + '</div>' +
+    '<div class="grid2"><div class="panel"><h3>Prontos: aguardando o quê</h3><p class="note">Pedidos com a produção terminada que ainda não saíram.</p>' + hb(porAg, 'ag:') + '</div>' +
+    '<div class="panel"><h3>Concluídos ' + esc(R.nome) + ': como saíram</h3><p class="note">Pela lista Finalizados ou pelo comentário (entregue, retirado, enviado).</p>' + hb(porTipo, 'tp:') + '</div></div>' +
+    (soMover.length ? '<h2>Comentário diz que está pronto (' + soMover.length + ')</h2><p class="note">O comentário mais recente, feito depois que o cartão entrou na lista atual, diz pronto, feito, entregue ou enviado. É um indício: confira e mova o cartão.</p>' + table('pcSoMover', soMover, ['pedido', 'etapa', 'coment', 'prazo', 'link'], { csv: true, title: 'Comentário diz pronto' }) : '') +
+    '<h2>Prontos aguardando saída (' + prontos.length + ')</h2>' + table('pcProntos', prontos, ['pedido', 'aguarda', 'pago', 'pronto', 'prazo', 'coment', 'link'], { csv: true, title: 'Prontos aguardando saída' }) +
+    '<h2>Concluídos ' + esc(R.nome) + ' (' + conc.length + ')</h2>' + table('pcConc', conc, ['pedido', 'saida', 'saidaem', 'pago', 'pronto', 'link'], { csv: true, sort: { k: 'saidaem', d: -1 }, title: 'Concluídos' });
+  const map = { produzir: ['A produzir de verdade', produzir], soMover: ['Comentário diz pronto', soMover, ['pedido', 'etapa', 'coment', 'link']], prontosR: ['Ficaram prontos ' + R.nome, prontosR], prontos: ['Prontos aguardando saída', prontos, ['pedido', 'aguarda', 'pago', 'pronto', 'link']], conc: ['Concluídos ' + R.nome, conc, ['pedido', 'saida', 'saidaem', 'pago', 'link']] };
+  Object.keys(porAg).forEach(k => map['ag:' + k] = ['Prontos aguardando: ' + k, prontos.filter(c => c.aguarda === k), ['pedido', 'aguarda', 'pago', 'pronto', 'link']]);
+  Object.keys(porTipo).forEach(k => map['tp:' + k] = ['Concluídos: ' + k, conc.filter(c => (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) === k), ['pedido', 'saida', 'saidaem', 'pago', 'link']]);
+  bindDrill(el, map);
 }
 
 /* ---------------- gravações por técnica ---------------- */
