@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Central de Produção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+<main class="box">
+  <div class="brand"><span class="mk">R</span><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
+  <h1>Bom te ver <em>de novo</em></h1>
+  <p class="sub">Entre com o seu usuário para ver os quadros FORTUNE GERAL e PRODUCAO EVOLUTE.</p>
+  <form id="f" novalidate>
+    <label>Usuário<input name="login" autocomplete="username" required autofocus></label>
+    <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="note">Sem acesso? Peça ao administrador para criar o seu usuário.</p>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');
+  err.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { location.href = '/'; return; }
+    err.textContent = j.erro || 'Não foi possível entrar.';
+  } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
+  b.disabled = false; b.textContent = 'Entrar';
+});
+</script>
+</body>
+</html>
