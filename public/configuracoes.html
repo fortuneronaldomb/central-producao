@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações · Central de Produção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/configuracoes.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="mk">R</span><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
+  <nav>
+    <a href="/">← Voltar ao painel</a>
+    <a href="#conta">Minha conta</a>
+    <a href="#usuarios" id="navUsuarios" hidden>Usuários e permissões</a>
+  </nav>
+  <div class="foot"><span id="quem"></span><a href="/sair">Sair</a></div>
+</aside>
+<main>
+  <h1>Configurações</h1>
+  <p class="sub">Contas de acesso à Central de Produção.</p>
+
+  <section class="panel" id="conta">
+    <h2>Minha conta</h2>
+    <p class="note" id="contaInfo"></p>
+    <form id="fSenha" class="grid">
+      <label>Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
+      <label>Nova senha<input type="password" name="nova" autocomplete="new-password" minlength="8" required></label>
+      <label>Repita a nova senha<input type="password" name="nova2" autocomplete="new-password" minlength="8" required></label>
+      <div class="acts"><button class="pri" type="submit">Trocar senha</button><span class="msg" id="mSenha" role="status"></span></div>
+    </form>
+  </section>
+
+  <section class="panel" id="usuarios" hidden>
+    <div class="head">
+      <div><h2>Usuários e permissões</h2><p class="note">Administradores veem tudo e gerenciam usuários. Usuários comuns só veem o painel dos quadros marcados.</p></div>
+      <button class="pri" type="button" id="btnNovo">Novo usuário</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Nome</th><th>Login</th><th>Papel</th><th>Quadros</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="tbU"><tr><td colspan="6" class="note">Carregando…</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form id="fU" method="dialog">
+    <div class="dlg-h"><strong id="dlgT">Novo usuário</strong><button type="button" id="dlgX">Fechar</button></div>
+    <div class="dlg-b grid">
+      <label>Nome<input name="nome" required maxlength="60" placeholder="Ex.: Sinara"></label>
+      <label>Login<input name="login" required pattern="[A-Za-z0-9._\-]{2,40}" placeholder="Ex.: sinara" autocomplete="off"></label>
+      <label>Papel<select name="papel"><option value="usuario">Usuário (só vê o painel)</option><option value="admin">Administrador (vê tudo e gerencia usuários)</option></select></label>
+      <fieldset><legend>Quadros que pode ver</legend>
+        <label class="ck"><input type="checkbox" name="q" value="FG" checked> FORTUNE GERAL</label>
+        <label class="ck"><input type="checkbox" name="q" value="EV" checked> PRODUCAO EVOLUTE</label>
+      </fieldset>
+      <label class="ck" id="lAtivo"><input type="checkbox" name="ativo" checked> Acesso ativo</label>
+      <label><span id="lSenha">Senha inicial</span><input type="password" name="senha" minlength="8" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
+      <p class="msg err" id="mU" role="alert"></p>
+    </div>
+    <div class="dlg-f"><button type="button" class="danger" id="btnExcluir" hidden>Excluir usuário</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvar">Salvar</button></div>
+  </form>
+</dialog>
+<script src="/configuracoes.js"></script>
+</body>
+</html>

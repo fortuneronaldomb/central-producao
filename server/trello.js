@@ -137,10 +137,14 @@ function createTrello(opts) {
   }
 
   /* ----- ações ----- */
-  async function trelloReadCard(input) {
+  // ctx.boards: quadros que este usuário pode ver (ids). Sem ctx, todos os configurados.
+  const userOk = (ctx, idBoard) => !ctx || !ctx.boards || ctx.boards.has(idBoard);
+  const userCheck = (ctx, idBoard) => { if (!userOk(ctx, idBoard)) throw new TrelloError('blocked_by_policy', 'Você não tem permissão para este quadro'); };
+  async function trelloReadCard(input, ctx) {
     const a = input.action;
     if (a === 'list_by_list') {
       const listId = oid(input.listId); await listBoard(listId);
+      if (!userOk(ctx, boardOfList.get(listId))) return { cards: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } };
       const name = await listName(listId);
       const cs = await get('/lists/' + listId + '/cards', { fields: CARD_FIELDS, members: 'true', member_fields: 'fullName' });
       for (const c of cs) boardOfCard.set(c.id, c.idBoard);
@@ -149,32 +153,33 @@ function createTrello(opts) {
     if (a === 'get') {
       const id = oid(input.cardIdOrUrl);
       const c = await get('/cards/' + id, { fields: CARD_FIELDS, members: 'true', member_fields: 'fullName', list: 'true', list_fields: 'name' }, 6 * 3600e3);
-      boardOfCard.set(c.id, c.idBoard); checkBoard(c.idBoard);
+      boardOfCard.set(c.id, c.idBoard); checkBoard(c.idBoard); userCheck(ctx, c.idBoard);
       return { card: card(c, c.list ? { id: c.list.id, name: c.list.name } : null) };
     }
     if (a === 'list_custom_field_items') {
-      const id = oid(input.cardIdOrUrl); await cardBoard(id); await loadCfDefs();
+      const id = oid(input.cardIdOrUrl); await cardBoard(id); userCheck(ctx, boardOfCard.get(id)); await loadCfDefs();
       const items = await get('/cards/' + id + '/customFieldItems', {});
       return { customFieldItems: (items || []).map(cfItem).filter(Boolean) };
     }
     if (a === 'list_activity') {
-      const id = oid(input.cardIdOrUrl); await cardBoard(id);
+      const id = oid(input.cardIdOrUrl); await cardBoard(id); userCheck(ctx, boardOfCard.get(id));
       const limit = Math.min(Math.max(parseInt(input.limit, 10) || 50, 1), 1000);
       const acts = await get('/cards/' + id + '/actions', { filter: 'all', limit, before: input.cursor || undefined, memberCreator_fields: 'fullName' });
       const last = acts[acts.length - 1];
       return { activity: acts.map(activity), pageInfo: { hasNextPage: acts.length === limit, endCursor: last ? last.id : null } };
     }
     if (a === 'list_attachments') {
-      const id = oid(input.cardIdOrUrl); await cardBoard(id);
+      const id = oid(input.cardIdOrUrl); await cardBoard(id); userCheck(ctx, boardOfCard.get(id));
       const at = await get('/cards/' + id + '/attachments', { fields: 'name,fileName,url,isUpload,date' });
       return { attachments: (at || []).slice(0, Math.min(parseInt(input.limit, 10) || 50, 1000)).map(x => ({ name: x.name, fileName: x.fileName, url: x.url, isUpload: !!x.isUpload, createdAt: x.date })) };
     }
     throw new TrelloError('tool_error', 'Ação não suportada: trelloReadCard/' + a);
   }
 
-  async function trelloReadBoard(input) {
+  async function trelloReadBoard(input, ctx) {
     if (input.action === 'list_activity') {
       const b = oid(input.boardId); checkBoard(b);
+      if (!userOk(ctx, b)) return { activities: [], hasMore: false, nextCursor: null };
       const limit = 1000; // a API REST aceita até 1000 por página; menos idas ao Trello
       const acts = await get('/boards/' + b + '/actions', { filter: filterOf(input.type), limit, before: input.cursor || undefined, memberCreator_fields: 'fullName' });
       const last = acts[acts.length - 1];
@@ -183,11 +188,11 @@ function createTrello(opts) {
     throw new TrelloError('tool_error', 'Ação não suportada: trelloReadBoard/' + input.action);
   }
 
-  async function callTool(tool, input) {
+  async function callTool(tool, input, ctx) {
     if (!key || !token) throw new TrelloError('server_not_connected', 'TRELLO_KEY e TRELLO_TOKEN não configurados no servidor');
     input = input || {};
-    if (tool === 'trelloReadCard') return trelloReadCard(input);
-    if (tool === 'trelloReadBoard') return trelloReadBoard(input);
+    if (tool === 'trelloReadCard') return trelloReadCard(input, ctx);
+    if (tool === 'trelloReadBoard') return trelloReadBoard(input, ctx);
     throw new TrelloError('not_in_manifest', 'Ferramenta não disponível: ' + tool);
   }
 

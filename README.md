@@ -33,7 +33,15 @@ npm test
 2. Em **API key**, copie a chave (`TRELLO_KEY`) e clique em gerar **Token** (`TRELLO_TOKEN`).
 3. Guarde só no `.env` ou nas variáveis do Railway. Nunca no GitHub.
 
-### Usuários
+### Usuários e permissões
+
+Pelo navegador: menu lateral, **Configurações** (só administradores veem a parte de usuários). Lá dá para criar usuários, definir o papel (Administrador ou Usuário), marcar quais quadros cada um vê, bloquear o acesso e trocar senhas. Cada pessoa troca a própria senha em **Minha senha**.
+
+- Quem vê só um quadro fica preso na visão dele; o servidor não devolve cartões nem histórico do outro quadro e não entrega a cópia compartilhada (que tem os dois).
+- Bloquear um usuário ou trocar a senha derruba as sessões dele na hora.
+- Sempre fica pelo menos um administrador ativo.
+
+Pela linha de comando (cria como administrador):
 
 ```bash
 npm run usuario -- adicionar sinara "Sinara"   # pede a senha

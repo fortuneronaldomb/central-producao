@@ -6,6 +6,20 @@
 (function () {
   'use strict';
   window.PLATAFORMA = true;
+  const EU = window.USUARIO || null; // injetado pelo servidor no index.html
+
+  // permissões que valem antes do app.js começar
+  try {
+    if (EU) {
+      // outra pessoa entrou neste navegador: descarta a última leitura guardada aqui
+      if (localStorage.getItem('cp.ultimoUsuario') !== EU.login) { localStorage.removeItem('painel.raw'); localStorage.setItem('cp.ultimoUsuario', EU.login); }
+      // quem vê um quadro só fica preso na visão dele
+      if (EU.quadros && EU.quadros.length === 1) {
+        localStorage.setItem('painel.visao', JSON.stringify(EU.quadros[0]));
+        const st = document.createElement('style'); st.textContent = '#views{display:none!important}'; document.head.appendChild(st);
+      }
+    }
+  } catch (e) { }
 
   async function api(method, url, data) {
     const r = await fetch(url, { method, credentials: 'same-origin', headers: data !== undefined ? { 'Content-Type': 'application/json' } : {}, body: data !== undefined ? JSON.stringify(data) : undefined });
@@ -45,11 +59,13 @@
   const svc = { mcp, db, downloads };
   window.claude = { use: name => svc[name] ? Promise.resolve(svc[name]) : Promise.reject(new Error('indisponível: ' + name)) };
 
-  // nome do usuário e botão de sair no rodapé do menu
-  document.addEventListener('DOMContentLoaded', async () => {
-    const foot = document.getElementById('status'); if (!foot) return;
+  // nome do usuário, configurações e sair no rodapé do menu
+  document.addEventListener('DOMContentLoaded', () => {
+    const foot = document.getElementById('status'); if (!foot || !EU) return;
     const box = document.createElement('span'); box.className = 'quem';
+    box.innerHTML = 'Logado como <b></b><br><a href="/configuracoes"></a> · <a href="/sair">Sair</a>';
+    box.querySelector('b').textContent = EU.nome || EU.login;
+    box.querySelector('a').textContent = EU.papel === 'admin' ? 'Configurações' : 'Minha senha';
     foot.appendChild(box);
-    try { const r = await api('GET', '/api/eu'); if (r.ok) box.innerHTML = 'Logado como <b></b> · <a href="/sair">Sair</a>'; box.querySelector('b').textContent = r.body.nome || r.body.login; } catch (e) { }
   });
 })();

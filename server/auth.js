@@ -12,26 +12,70 @@ function createAuth(opts) {
   const load = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return {}; } };
   const save = u => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(u, null, 2)); fs.renameSync(file + '.tmp', file); };
   const norm = s => String(s || '').trim().toLowerCase();
+  const QUADROS = opts.quadros || ['FG', 'EV'];
+  const PAPEIS = ['admin', 'usuario'];
+  // perfil público (sem senha); usuários antigos sem papel viram administradores
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: PAPEIS.includes(x.papel) ? x.papel : 'admin', quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm });
+  function limpa(d) {
+    const o = {};
+    if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
+    if (d.papel != null) { if (!PAPEIS.includes(d.papel)) throw new Error('Papel inválido'); o.papel = d.papel; }
+    if (d.quadros != null) { if (!Array.isArray(d.quadros)) throw new Error('Quadros inválidos'); o.quadros = QUADROS.filter(q => d.quadros.includes(q)); if (!o.quadros.length) throw new Error('Marque pelo menos um quadro'); }
+    if (d.ativo != null) o.ativo = !!d.ativo;
+    return o;
+  }
+  const admins = u => Object.entries(u).filter(([l, x]) => { const p = perfil(l, x); return p.papel === 'admin' && p.ativo; }).map(([l]) => l);
 
   function hash(senha, salt) { return crypto.scryptSync(String(senha), salt, 64).toString('hex'); }
-  function setUser(login, senha, nome) {
+  const senhaOk = senha => { if (String(senha || '').length < 8) throw new Error('A senha precisa de pelo menos 8 caracteres'); };
+  // cria ou troca a senha (uso pela linha de comando e pelo usuário inicial)
+  function setUser(login, senha, nome, extra) {
     login = norm(login); if (!/^[a-z0-9._-]{2,40}$/.test(login)) throw new Error('Login inválido (use letras, números, ponto, hífen)');
-    if (String(senha || '').length < 8) throw new Error('A senha precisa de pelo menos 8 caracteres');
-    const u = load(); const salt = crypto.randomBytes(16).toString('hex');
-    u[login] = { nome: nome || (u[login] && u[login].nome) || login, salt, hash: hash(senha, salt), criadoEm: (u[login] && u[login].criadoEm) || new Date().toISOString() };
+    senhaOk(senha);
+    const u = load(); const salt = crypto.randomBytes(16).toString('hex'); const old = u[login] || {};
+    u[login] = Object.assign({}, old, { nome: nome || old.nome || login, salt, hash: hash(senha, salt), criadoEm: old.criadoEm || new Date().toISOString() }, limpa(extra || {}));
     save(u); return login;
   }
-  function removeUser(login) { const u = load(); login = norm(login); if (!u[login]) return false; delete u[login]; save(u); return true; }
-  function listUsers() { const u = load(); return Object.entries(u).map(([login, x]) => ({ login, nome: x.nome, criadoEm: x.criadoEm })); }
+  function createUser(d) {
+    const login = norm(d.login); const u = load();
+    if (u[login]) throw new Error('Já existe um usuário com esse login');
+    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false });
+    return setUser(login, d.senha, x.nome, x);
+  }
+  function updateUser(login, d, quem) {
+    login = norm(login); const u = load(); if (!u[login]) throw new Error('Usuário não encontrado');
+    const x = limpa(d); const depois = Object.assign({}, u[login], x);
+    if (login === quem && (perfil(login, depois).papel !== 'admin' || !perfil(login, depois).ativo)) throw new Error('Você não pode tirar o seu próprio acesso de administrador');
+    const sobra = admins(Object.assign({}, u, { [login]: depois }));
+    if (!sobra.length) throw new Error('Precisa ficar pelo menos um administrador ativo');
+    u[login] = depois;
+    if (d.senha) { senhaOk(d.senha); u[login].salt = crypto.randomBytes(16).toString('hex'); u[login].hash = hash(d.senha, u[login].salt); u[login].senhaEm = Date.now(); }
+    save(u); return perfil(login, u[login]);
+  }
+  function changeOwnPassword(login, atual, nova) {
+    if (!check(login, atual)) throw new Error('Senha atual incorreta');
+    senhaOk(nova); const u = load(); const x = u[norm(login)];
+    x.salt = crypto.randomBytes(16).toString('hex'); x.hash = hash(nova, x.salt); x.senhaEm = Date.now(); save(u);
+  }
+  function removeUser(login, quem) {
+    const u = load(); login = norm(login); if (!u[login]) return false;
+    if (quem && login === quem) throw new Error('Você não pode excluir o seu próprio usuário');
+    const rest = Object.assign({}, u); delete rest[login];
+    if (quem && !admins(rest).length) throw new Error('Precisa ficar pelo menos um administrador ativo');
+    delete u[login]; save(u); return true;
+  }
+  function listUsers() { const u = load(); return Object.entries(u).map(([login, x]) => perfil(login, x)).sort((a, b) => a.nome.localeCompare(b.nome)); }
+  function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
     const u = load()[norm(login)]; if (!u) { hash(senha, 'x'); return null; }
     const a = Buffer.from(hash(senha, u.salt), 'hex'), b = Buffer.from(u.hash, 'hex');
-    return a.length === b.length && crypto.timingSafeEqual(a, b) ? { login: norm(login), nome: u.nome } : null;
+    if (!(a.length === b.length && crypto.timingSafeEqual(a, b))) return null;
+    const p = perfil(norm(login), u); return p.ativo ? p : null;
   }
 
   const sign = s => crypto.createHmac('sha256', secret).update(s).digest('base64url');
   function issue(user) {
-    const body = Buffer.from(JSON.stringify({ l: user.login, n: user.nome, e: Date.now() + ttlMs })).toString('base64url');
+    const body = Buffer.from(JSON.stringify({ l: user.login, i: Date.now(), e: Date.now() + ttlMs })).toString('base64url');
     return body + '.' + sign(body);
   }
   function verify(tok) {
@@ -39,10 +83,15 @@ function createAuth(opts) {
     const [body, sig] = tok.split('.'); if (!body || !sig) return null;
     const exp = Buffer.from(sign(body)), got = Buffer.from(sig);
     if (exp.length !== got.length || !crypto.timingSafeEqual(exp, got)) return null;
-    try { const p = JSON.parse(Buffer.from(body, 'base64url').toString()); if (p.e < Date.now()) return null; if (!load()[p.l]) return null; return { login: p.l, nome: p.n }; } catch (e) { return null; }
+    try {
+      const p = JSON.parse(Buffer.from(body, 'base64url').toString()); if (p.e < Date.now()) return null;
+      const x = load()[p.l]; if (!x) return null;
+      if (x.senhaEm && (p.i || 0) < x.senhaEm) return null; // senha trocada: sessões antigas caem
+      const pf = perfil(p.l, x); return pf.ativo ? pf : null;
+    } catch (e) { return null; }
   }
 
-  return { setUser, removeUser, listUsers, check, issue, verify, ttlMs, hasUsers: () => Object.keys(load()).length > 0 };
+  return { setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };

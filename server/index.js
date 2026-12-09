@@ -23,6 +23,11 @@ function createServer(cfg) {
   const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays });
   const store = createStore(cfg.dataDir);
   const trello = cfg.trello || createTrello({ key: cfg.trelloKey, token: cfg.trelloToken, boards: cfg.boards });
+  // chave do quadro no painel -> id no Trello (FG = 1º de TRELLO_BOARDS, EV = 2º)
+  const BOARD_KEYS = cfg.boardKeys || { FG: (cfg.boards || [])[0] || '5ce2b1f7f1bdde76a1695e79', EV: (cfg.boards || [])[1] || '5ce2ce6eaa53978d1a1b1366' };
+  const todosQuadros = u => Object.keys(BOARD_KEYS).every(k => u.quadros.includes(k));
+  const ctxOf = u => ({ boards: new Set(u.quadros.map(k => BOARD_KEYS[k]).filter(Boolean)) });
+  const isAdmin = u => u.papel === 'admin';
 
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
   const SEC = {
@@ -83,13 +88,14 @@ function createServer(cfg) {
         return send(res, 302, '', { Location: '/login' });
       }
 
-      if (p === '/api/eu') return json(res, 200, user);
+      if (p === '/api/eu') return json(res, 200, Object.assign({}, user, { todosQuadros: todosQuadros(user) }));
+      if (p === '/configuracoes' && req.method === 'GET') return serveFile(res, path.join(PUB, 'configuracoes.html'));
       if (p.startsWith('/api/') && req.method !== 'GET' && !String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use JSON' });
 
       if (p === '/api/mcp' && req.method === 'POST') {
         let d; try { d = JSON.parse(await body(req, 50e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
         if (d.server !== 'Trello') return json(res, 400, { error: { code: 'server_not_connected', message: 'Conector não disponível na plataforma: ' + d.server } });
-        try { return json(res, 200, { payload: await trello.callTool(d.tool, d.input) }); }
+        try { return json(res, 200, { payload: await trello.callTool(d.tool, d.input, ctxOf(user)) }); }
         catch (e) {
           const code = e.code || 'tool_error';
           if (!e.code) console.error('trello', e);
@@ -98,14 +104,41 @@ function createServer(cfg) {
       }
       if (p.startsWith('/api/db/')) {
         const dp = p.slice('/api/db/'.length);
+        // a cópia compartilhada tem os dois quadros: só quem vê os dois lê ou grava
+        if (/^(snap|resumo)\//.test(dp) && !todosQuadros(user)) return req.method === 'GET' ? json(res, 200, { exists: false, data: null }) : json(res, 200, { ok: true, ignorado: true });
         try {
           if (req.method === 'GET') return json(res, 200, store.get(dp));
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }
         } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
         return json(res, 405, { erro: 'Método não permitido' });
       }
+      if (p === '/api/minha-senha' && req.method === 'POST') {
+        let d; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        try { auth.changeOwnPassword(user.login, d.atual, d.nova); } catch (e) { return json(res, 400, { erro: e.message }); }
+        res.setHeader('Set-Cookie', setCookie(req, auth.issue(user), Math.floor(auth.ttlMs / 1000)));
+        return json(res, 200, { ok: true });
+      }
+      if (p === '/api/usuarios' || p.startsWith('/api/usuarios/')) {
+        if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores gerenciam usuários' });
+        const alvo = decodeURIComponent(p.slice('/api/usuarios/'.length));
+        try {
+          if (p === '/api/usuarios' && req.method === 'GET') return json(res, 200, { usuarios: auth.listUsers(), quadros: Object.keys(BOARD_KEYS) });
+          if (p === '/api/usuarios' && req.method === 'POST') { const d = JSON.parse(await body(req, 10e3)); const l = auth.createUser(d); console.log('usuário criado', l, 'por', user.login); return json(res, 200, auth.getUser(l)); }
+          if (alvo && req.method === 'PUT') { const d = JSON.parse(await body(req, 10e3)); const u = auth.updateUser(alvo, d, user.login); console.log('usuário alterado', alvo, 'por', user.login); return json(res, 200, u); }
+          if (alvo && req.method === 'DELETE') { if (!auth.removeUser(alvo, user.login)) return json(res, 404, { erro: 'Usuário não encontrado' }); console.log('usuário removido', alvo, 'por', user.login); return json(res, 200, { ok: true }); }
+        } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
+        return json(res, 405, { erro: 'Método não permitido' });
+      }
       if (p.startsWith('/api/')) return json(res, 404, { erro: 'Não encontrado' });
 
+      // painel: injeta o perfil do usuário antes do app carregar
+      if (p === '/' || p === '/index.html') {
+        return fs.readFile(path.join(PUB, 'index.html'), 'utf8', (err, html) => {
+          if (err) return send(res, 500, 'Erro');
+          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, quadros: user.quadros }).replace(/</g, '\\u003c');
+          send(res, 200, html.replace('<script src="plataforma.js"></script>', '<script>window.USUARIO=' + eu + '</script>\n<script src="plataforma.js"></script>'), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        });
+      }
       // arquivos do painel
       const rel = p === '/' ? 'index.html' : decodeURIComponent(p).replace(/^\/+/, '');
       const file = path.normalize(path.join(PUB, rel));
