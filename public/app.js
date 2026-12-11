@@ -19,8 +19,8 @@ const sorts = {};
 let alertSev = '';
 let prazoChip = '';
 
-const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
-const ICO = { setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['conferencia', 'Conferência com o Trello', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
+const ICO = { setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
@@ -155,6 +155,10 @@ async function loadAll(incremental) {
       const ids = MODEL.cards.filter(c => c.bk === bk && !openIds.has(c.id) && (c.concl || c.fim || c.closedAt)).map(c => c.id);
       raw.boards[bk].extra = await readExtra(bk, ids, raw.boards[bk].extra);
     }));
+    // 4) data exata de entrada na lista para quem entrou antes do histórico lido (lê o histórico do próprio cartão)
+    await lerEntradas(raw, prev || RAW);
+    // 5) conferência: leitura direta e independente dos cartões abertos de cada quadro
+    raw.conferencia = await conferir(raw);
     lastFullAt = Date.now();
     rebuild('');
     LS.set('painel.raw', RAW);
@@ -165,6 +169,46 @@ async function loadAll(incremental) {
     if (MODEL) rebuild(''); else prog('');
   } finally { loading = false; $('#btnRefresh').disabled = false; }
 }
+async function lerEntradas(raw, old) {
+  for (const bk of Object.keys(BOARDS)) {
+    const B = raw.boards[bk]; const prevE = (old && old.boards && old.boards[bk] && old.boards[bk].entradas) || {};
+    B.entradas = {};
+    const falta = MODEL.cards.filter(c => c.open && c.bk === bk && !c.stageSince).slice(0, 150);
+    stepsTotal += falta.length;
+    await pool(falta, 3, async c => {
+      const pv = prevE[c.id];
+      if (pv && pv.list === c.listId) { B.entradas[c.id] = pv; stepsDone++; return; }
+      try {
+        let cursor = null, t = null, fim = false;
+        for (let pg = 0; pg < 4 && !t; pg++) {
+          const inp = { action: 'list_activity', cardIdOrUrl: cardAri(bk, c.id), limit: 300 }; if (cursor) inp.cursor = cursor;
+          const p = await call('trelloReadCard', inp, { cache: false });
+          for (const a of (p && p.activity) || []) if (a.listAfter && M.oid(a.listAfter.id) === c.listId) { t = Date.parse(a.date); break; }
+          if (!p || !p.pageInfo || !p.pageInfo.hasNextPage) { fim = true; break; } cursor = p.pageInfo.endCursor;
+        }
+        // histórico inteiro lido e nenhum movimento para a lista: o cartão nasceu nela
+        if (!t && fim) t = parseInt(c.id.slice(0, 8), 16) * 1000;
+        if (t) B.entradas[c.id] = { list: c.listId, t };
+      } catch (e) { if (e && ERRMSG[e.code]) throw e; }
+      stepsDone++; prog('Conferindo há quanto tempo cada pedido está na etapa');
+    });
+  }
+}
+async function conferir(raw) {
+  const out = { at: Date.now(), boards: {}, erro: '' };
+  for (const bk of Object.keys(BOARDS)) {
+    try {
+      const p = await call('trelloReadCard', { action: 'list_by_board', boardIdOrUrl: BOARDS[bk].id, limit: 50 }, { cache: false });
+      const lidos = new Set((raw.boards[bk].open || []).map(c => c.id));
+      out.boards[bk] = (p.lists || []).map(l => {
+        const id = M.oid(l.id); const st = BOARDS[bk].lists[id] || null; const ids = (l.cards || []).map(c => M.oid(c.id));
+        const lido = st && M.READ_STAGES.has(st);
+        return { id, nome: l.name, st, lido, trello: ids.length, faltando: lido ? (l.cards || []).filter(c => !lidos.has(M.oid(c.id))).map(c => ({ id: M.oid(c.id), nome: c.name })) : [] };
+      });
+    } catch (e) { out.erro = 'Não foi possível fazer a leitura de conferência agora (' + ((e && e.code) || 'erro') + ').'; }
+  }
+  return out;
+}
 function rebuild(msg) {
   if (!RAW) return;
   MODEL = M.build(RAW, P);
@@ -172,6 +216,8 @@ function rebuild(msg) {
   $('#stHora').innerHTML = 'Atualizado em <b>' + esc(fmtDY(RAW.fetchedAt) + ' ' + fmtDT(RAW.fetchedAt).split(' ')[1]) + '</b> (Brasília)';
   $('#stFonte').innerHTML = RAW.fonte === 'cópia' ? '<i style="background:var(--amb)"></i>Cópia salva (sem Trello aqui)' : RAW.fonte === 'cópia local' ? '<i style="background:var(--amb)"></i>Última leitura (atualizando)' : '<i></i>Trello ao vivo · a cada 10 min';
   if (!msg) $('#stProg').style.display = 'none'; else $('#stProg').style.display = '';
+  const cf = confResumo(); const sc = $('#stConf');
+  if (sc) sc.innerHTML = !cf ? '' : cf.ok ? '<a href="#conferencia" class="cf-ok">✓ Conferido com o Trello: ' + cf.cartoes + ' cartões batem</a>' : '<a href="#conferencia" class="cf-bad">⚠ Conferência: ' + cf.problemas + ' diferença(s) com o Trello</a>';
   buildFilters(); render();
 }
 function showBanner(msg, code) { document.querySelectorAll('.banner.sys').forEach(x => x.remove()); const b = document.createElement('div'); b.className = 'banner sys'; b.textContent = msg; $('#main').prepend(b); }
@@ -542,7 +588,7 @@ function renderNav() {
 function render() {
   if (!MODEL) return;
   renderViews(); renderNav();
-  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -1104,6 +1150,33 @@ function vPlano(el) {
     '<li><b>Aviso de vencimento sem início.</b> Gatilho: todo dia útil às 7h30. Condição: cartões com entrega em até 1 dia útil nas listas "Material chegou" ou "Aguardando produção". Ação: adicionar a etiqueta URGENTE e comentar mencionando o responsável. (Só cria a notificação dentro do Trello; nada é enviado para fora.)</li></ol>';
 }
 
+function confResumo() {
+  const C = RAW && RAW.conferencia; if (!C || C.erro || !Object.keys(C.boards).length) return null;
+  let cartoes = 0, problemas = 0;
+  for (const bk in C.boards) for (const l of C.boards[bk]) { if (l.lido) { cartoes += l.trello; problemas += l.faltando.length; } else if (!l.st && l.trello) problemas++; }
+  return { cartoes, problemas, ok: problemas === 0 };
+}
+function vConferencia(el) {
+  const C = RAW && RAW.conferencia; const m = MODEL;
+  if (!C) { el.innerHTML = '<h2>Conferência com o Trello</h2><p class="note">A conferência roda ao fim de cada leitura completa. Aguarde a próxima atualização.</p>'; return; }
+  const ign = (m.ignorados || []); const STN = s => s ? ((M.STAGES[s] || {}).n || s) : '';
+  let html = '<h2>Conferência com o Trello</h2><p class="note">A cada leitura, a Central lê de novo, direto do Trello e por outro caminho, todos os cartões abertos dos dois quadros e compara lista por lista com o que usou nas contas. Última conferência: <b>' + esc(fmtDY(C.at) + ' ' + fmtDT(C.at).split(' ')[1]) + '</b>.</p>';
+  if (C.erro) html += '<div class="banner">' + esc(C.erro) + '</div>';
+  const r = confResumo();
+  if (r) html += '<div class="banner ' + (r.ok ? 'info' : '') + '">' + (r.ok ? '<b>Tudo confere.</b> Os ' + r.cartoes + ' cartões abertos das listas de pedidos estão na Central, sem faltar nenhum.' : '<b>Atenção:</b> ' + r.problemas + ' diferença(s) entre o Trello e a Central. Veja abaixo.') + '</div>';
+  for (const bk of Object.keys(C.boards)) {
+    const ls = C.boards[bk]; const ped = id => m.cards.filter(c => c.open && c.bk === bk && c.listId === id).length; const ig = id => ign.filter(c => c.bk === bk && c.listId === id).length;
+    html += '<h3 style="margin-top:22px">' + esc(BOARDS[bk].nome) + '</h3><div class="scroll"><table><thead><tr><th>Lista no Trello</th><th>Etapa na Central</th><th class="n">Cartões no Trello</th><th class="n">Pedidos contados</th><th class="n">Avisos ignorados</th><th>Situação</th></tr></thead><tbody>' +
+      ls.map(l => { const p = ped(l.id), i = ig(l.id);
+        const sit = !l.st ? (l.trello ? '<span class="sev alto">Lista nova, não lida</span>' : '<span class="sev baixo">Lista nova (vazia)</span>') : !l.lido ? '<span class="sev baixo">Fora da contagem (' + esc(STN(l.st)) + ')</span>' : l.faltando.length ? '<span class="sev critico">Faltam ' + l.faltando.length + '</span>' : (p + i === l.trello ? '<span class="sev baixo" style="color:var(--ok)">✓ confere</span>' : '<span class="sev medio">' + (p + i) + ' de ' + l.trello + '</span>');
+        return '<tr><td>' + esc(l.nome) + (l.faltando.length ? '<br><span class="note">Não lidos: ' + l.faltando.map(f => esc(f.nome)).join('; ') + '</span>' : '') + '</td><td>' + esc(STN(l.st) || '—') + '</td><td class="n">' + l.trello + '</td><td class="n">' + (l.lido ? p : '—') + '</td><td class="n">' + (l.lido ? i : '—') + '</td><td>' + sit + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  html += '<h3 style="margin-top:22px">Cartões que não são pedidos (' + ign.length + ')</h3><p class="note">Cartões abertos sem número de pedido no título: avisos, instruções e divisórias das colunas. Eles não entram em nenhuma conta. Se algum for um pedido de verdade, coloque o número no título do cartão no Trello.</p>' +
+    (ign.length ? '<div class="scroll"><table><thead><tr><th>Quadro</th><th>Lista</th><th>Título do cartão</th></tr></thead><tbody>' + ign.map(c => '<tr><td>' + esc(BOARDS[c.bk].nome) + '</td><td>' + esc(c.lista) + '</td><td>' + (safeUrl(c.url) ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.nome) + '</a>' : esc(c.nome)) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="note">Nenhum.</p>');
+  const o = m.open.filter(c => M.OPEN_G.has(c.g)); const semEnt = o.filter(c => !c.stageSince);
+  html += '<h3 style="margin-top:22px">Tempo na etapa</h3><p class="note">' + (semEnt.length ? semEnt.length + ' pedido(s) sem data exata de entrada na etapa (o Trello não devolveu o histórico). Eles aparecem com “>”.' : 'Todos os pedidos têm a data exata de entrada na etapa atual, lida do histórico do próprio cartão.') + '</p>';
+  el.innerHTML = html;
+}
 function vQualidade(el) {
   const m = MODEL; const all = m.cards.filter(c => !F.quadro || c.bk === F.quadro); const o = all.filter(c => c.open && M.OPEN_G.has(c.g));
   const cov = (lab, n, d) => '<tr><td>' + esc(lab) + '</td><td class="n">' + n + ' de ' + d + '</td><td class="n">' + (d ? Math.round(100 * n / d) : 0) + '%</td></tr>';

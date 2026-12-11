@@ -173,6 +173,15 @@ function createTrello(opts) {
       const at = await get('/cards/' + id + '/attachments', { fields: 'name,fileName,url,isUpload,date' });
       return { attachments: (at || []).slice(0, Math.min(parseInt(input.limit, 10) || 50, 1000)).map(x => ({ name: x.name, fileName: x.fileName, url: x.url, isUpload: !!x.isUpload, createdAt: x.date })) };
     }
+    if (a === 'list_by_board') {
+      // conferência: todos os cartões abertos do quadro agrupados por lista, numa leitura direta e independente
+      const b = oid(input.boardIdOrUrl); checkBoard(b);
+      if (!userOk(ctx, b)) return { lists: [], hasNextPage: false, nextCursor: null };
+      const [ls, cs] = await Promise.all([get('/boards/' + b + '/lists', { filter: 'open', fields: 'name,pos' }), get('/boards/' + b + '/cards/open', { fields: 'id,name,idList' })]);
+      const by = new Map(ls.map(l => [l.id, { id: l.id, name: l.name, cards: [] }]));
+      for (const c of cs) { const l = by.get(c.idList); if (l) l.cards.push({ id: c.id, name: c.name }); }
+      return { lists: [...by.values()], hasNextPage: false, nextCursor: null };
+    }
     throw new TrelloError('tool_error', 'Ação não suportada: trelloReadCard/' + a);
   }
 

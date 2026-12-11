@@ -82,7 +82,7 @@ function parseName(name) {
   const rmb = /\bRMB\b/i.test(s);
   s = s.replace(/\*+\s*RMB\s*\*+/ig, ' ').replace(/\bRMB\b/ig, ' ').replace(/\*+/g, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/^PEDIDO\s*/i, '');
-  const m = s.match(/^((?:\d{3,6}\s*(?:\/|&|,|\be\b)\s*)*\d{3,6})(?!\d)/i);
+  const m = s.match(/^((?:\d{3,6}\s*(?:\/|&|,|\be\b|\s)\s*)*\d{3,6})(?!\d)/i);
   const nums = m ? m[1].match(/\d{3,6}/g) : [];
   let rest = s.slice(m ? m[0].length : 0).replace(/^[\s\-–:.]+/, '').trim();
   const parts = rest.split(/\s*[-–]\s*/).map(x => x.trim()).filter(Boolean);
@@ -280,17 +280,16 @@ function build(raw, P) {
     for (const e of E.close || []) { const c = touch(e); const t = Date.parse(e.date); if (!c.closedAt || t > c.closedAt) c.closedAt = t; counts.events++; }
     for (const e of E.comment || []) { const c = touch(e); c.comments.push({ t: Date.parse(e.date), txt: String(e.commentText || '').slice(0, 300), by: e.creator && e.creator.fullName }); counts.events++; }
   }
-  const out = [];
+  const out = []; const ignorados = [];
   for (const c of cards.values()) {
     c.moves.sort((a, b) => a.t - b.t); c.dues.sort((a, b) => a.t - b.t); c.comments.sort((a, b) => a.t - b.t);
     const pn = parseName(c.nome); c.nums = pn.nums; c.cliente = pn.cliente; c.vend = pn.vend;
     if (!c.stage) { const lm = c.moves[c.moves.length - 1]; c.stage = lm ? lm.to : 'desconhecida'; if (lm) { c.lista = lm.toN; c.listId = lm.toId; } }
     if (!c.open && c.stage !== 'finalizado' && !c.closedAt && !c.enriched) c.stage = c.stage || 'desconhecida';
     c.g = (STAGES[c.stage] || STAGES.desconhecida).g;
-    // ignora cartões de índice/painel e cartões sem número de pedido nas listas de painel
-    if (c.g === 'fora' && !c.nums.length) continue;
-    // cartões-índice sem número nem vendedor (ex.: "PRODUÇÃO EM ANDAMENTO") não são pedidos
-    if (!c.nums.length && !c.vend && /^(PRODU[CÇ][AÃ]O|PAINEL|GRAVA[CÇ][OÕ]ES|SETOR|LISTA|AGUARDANDO|PEDIDOS?)\b/i.test(String(c.cliente || c.nome).trim())) continue;
+    // sem número de pedido no título = cartão de aviso, instrução ou divisória (ex.: "PRODUÇÃO EM ANDAMENTO",
+    // "ESSA COLUNA FOI CRIADA..."): não entra nas contas, mas fica listado na Conferência para ninguém sumir sem aviso
+    if (!c.nums.length) { if (c.open) ignorados.push({ id: c.id, bk: c.bk, nome: c.nome, lista: c.lista, listId: c.listId, url: c.url }); continue; }
     c.empresa = c.bk === 'EV' ? 'Evolute' : ((pn.rmb || /RMB/i.test(c.cf.Empresa || '')) ? 'RMB' : 'Fortune');
     c.histOk = c.created >= wStart;
     // marcos a partir das movimentações
@@ -309,7 +308,12 @@ function build(raw, P) {
       if (of != null && ot != null && ot < of && (gf === 'prod' || gf === 'concl' || gf === 'fim' || (gf === 'casa' && gt === 'pre'))) { (c.retornos = c.retornos || []).push(m); }
     }
     if (c.concl && c.retornos && c.retornos.some(r => r.t > c.concl)) c.reaberto = true;
-    c.stageSince = lastInto; // null = entrou antes da janela de histórico
+    // entrada na lista atual: movimento lido; senão, a data de criação se o cartão nasceu dentro da janela e nunca mudou de lista;
+    // senão, a leitura do histórico do próprio cartão (raw.boards[bk].entradas), feita só para esses casos
+    if (lastInto == null && !c.moves.length && c.open && c.created >= wStart) lastInto = c.createdEv || c.created;
+    const en = c.open && raw.boards[c.bk] && raw.boards[c.bk].entradas && raw.boards[c.bk].entradas[c.id];
+    if (lastInto == null && en && en.list === c.listId && en.t) lastInto = en.t;
+    c.stageSince = lastInto; // null = entrou antes da janela de histórico e não foi possível conferir
     c.stageSinceMin = lastInto || Math.max(wStart, c.created);
     const sp = parseDesc(c.desc); c.qtd = sp.qtd; c.itens = sp.itens; c.prods = sp.prods; c.partialDone = sp.partialDone;
     const cfSect = Object.entries(c.cf).filter(([k, v]) => v === true || v === 'true').map(([k]) => k);
@@ -456,7 +460,7 @@ function build(raw, P) {
     if (enter != null && c.open && c.g === 'casa') iv.push([enter, null]);
     c.ivCasa = iv;
   }
-  const model = { now, today, wStart, windowDays: raw.windowDays, params: P, cards: all, open, weeks, counts, fonte: raw.fonte || 'conexão Trello', boardsRead: Object.keys(raw.boards), errors: raw.errors || [] };
+  const model = { now, today, wStart, windowDays: raw.windowDays, params: P, cards: all, open, weeks, counts, fonte: raw.fonte || 'conexão Trello', boardsRead: Object.keys(raw.boards), errors: raw.errors || [], ignorados, conferencia: raw.conferencia || null };
   return model;
 }
 
