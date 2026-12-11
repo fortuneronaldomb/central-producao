@@ -18,6 +18,7 @@
   <nav class="cfg" id="navCfg" aria-label="Configurações">
     <a href="#usuarios" id="navUsuarios" hidden></a>
     <a href="#equipe" id="navEquipe" hidden></a>
+    <a href="#entrada" id="navEntrada" hidden></a>
     <a href="#conta" id="navConta"></a>
   </nav>
   <div id="meBox" style="margin-top:auto"></div>
@@ -48,7 +49,19 @@
       <tbody id="tbU"><tr><td colspan="6" class="note">Carregando…</td></tr></tbody>
     </table></div>
   </section>
-<section class="panel" id="equipe" hidden>
+<section class="panel" id="entrada" hidden>
+    <div class="head"><div><h2>Tela de entrada</h2><p class="note">Recados que aparecem na tela de login para toda a equipe, ao lado dos alertas da produção. Os alertas mostram só os números (atrasados, vencem hoje, críticos, material sem iniciar), sem nome de cliente, porque a tela de login é aberta a qualquer um.</p></div></div>
+    <form id="fRec" class="grid">
+      <label>Tipo<select name="tipo"><option value="recado">Recado</option><option value="aviso">Aviso importante</option><option value="parabens">Parabéns</option></select></label>
+      <label style="grid-column:span 2">Título<input name="titulo" maxlength="120" required placeholder="Ex.: Prioridade hoje: pedidos da Polícia Federal"></label>
+      <label style="grid-column:1/-1">Mensagem (opcional)<textarea name="mensagem" maxlength="600" rows="3"></textarea></label>
+      <label>Mostrar a partir de<input type="date" name="inicio"></label>
+      <label>Até<input type="date" name="fim"></label>
+      <div class="acts"><button class="pri" type="submit">Publicar recado</button><span class="msg" id="mRec" role="status"></span></div>
+    </form>
+    <div class="scroll"><table><thead><tr><th>Recado</th><th>Período</th><th>Situação</th><th></th></tr></thead><tbody id="tbRec"><tr><td colspan="4" class="note">Carregando…</td></tr></tbody></table></div>
+  </section>
+  <section class="panel" id="equipe" hidden>
     <div class="head">
       <div><h2>Equipe da produção</h2><p class="note">Setores de gravação, responsáveis e ajudantes. A Central usa isto para distribuir os pedidos por setor e para reconhecer, nos cartões, quem está fazendo e quem está ajudando. Separe os nomes por vírgula, do jeito que a equipe vai escrever no Trello.</p></div>
       <button type="button" id="btnGrupo">Adicionar setor</button>

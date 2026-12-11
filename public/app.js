@@ -908,9 +908,12 @@ async function gerarRelatorio() {
 }
 
 /* ---------------- funil em kanban ---------------- */
+// empresa do pedido: cor própria para separar Fortune, Evolute e RMB na visão Juntos
+const empCls = c => 'e-' + (c.empresa === 'Evolute' ? 'ev' : c.empresa === 'RMB' ? 'rmb' : 'fo');
+const empTag = c => '<span class="eb ' + empCls(c) + '">' + esc(c.empresa) + '</span>';
 function kcard(c) {
   const due = c.due == null ? '<span class="due">sem prazo</span>' : '<span class="due' + (c.vencido ? ' v' : c.venceHoje ? ' h' : '') + '">' + (c.vencido ? c.diasAtraso + 'du atraso' : c.venceHoje ? 'hoje' : esc(fmtD(c.due))) + '</span>';
-  return '<button type="button" class="kc s-' + (c.sev || 'none') + '" data-id="' + esc(c.id) + '"><span class="t1"><span class="emp">' + esc(pedidoTxt(c)) + '</span>· ' + esc(c.empresa) + (c.esperaDU != null ? ' · ' + esc(esperaTxt(c)) + ' na etapa' : '') + '</span><span class="cli">' + esc(c.cliente || c.nome) + '</span><span class="t3">' + (c.vend ? avHtml(c.vend) : '') + c.setores.slice(0, 2).map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c.setores.length > 2 ? '<span class="pill">+' + (c.setores.length - 2) + '</span>' : '') + due + '</span></button>';
+  return '<button type="button" class="kc s-' + (c.sev || 'none') + ' ' + empCls(c) + '" data-id="' + esc(c.id) + '"><span class="t1"><span class="emp">' + esc(pedidoTxt(c)) + '</span>' + empTag(c) + (c.esperaDU != null ? '<span>' + esc(esperaTxt(c)) + ' na etapa</span>' : '') + '</span><span class="cli">' + esc(c.cliente || c.nome) + '</span><span class="t3">' + (c.vend ? avHtml(c.vend) : '') + c.setores.slice(0, 2).map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c.setores.length > 2 ? '<span class="pill">+' + (c.setores.length - 2) + '</span>' : '') + due + '</span></button>';
 }
 function vFunil(el) {
   const m = MODEL; const G = [['pre', 'Antes do material'], ['casa', 'Material na empresa'], ['prod', 'Em produção'], ['bloq', 'Pendente'], ['concl', 'Pronto, aguardando entrega']];
@@ -924,7 +927,7 @@ function vFunil(el) {
       return '<section class="kb-col" aria-label="' + esc(STAGES[s].n) + '"><div class="kb-ch"><b>' + esc(STAGES[s].n) + '</b>' + (vv ? '<span class="r">' + vv + ' atras.</span>' : '') + '<span class="c">' + xs.length + '</span></div><div class="kb-body">' + xs.slice(0, LIM).map(kcard).join('') + (xs.length > LIM ? '<button type="button" class="kb-more" data-more="' + s + '">Ver todos os ' + xs.length + '</button>' : '') + '</div></section>';
     }).join('') + '</div></div>';
   }).join('');
-  el.innerHTML = '<div class="dateline"><span class="note">Cada coluna é uma etapa do Trello. A faixa colorida do cartão mostra a gravidade; dentro da coluna, os mais urgentes ficam em cima. Clique num cartão para abrir a ficha do pedido.' + esc(periodTxt()) + '</span><span class="legend"><span><i style="background:var(--cla)"></i>Crítico</span><span><i style="background:#e8836f"></i>Alto</span><span><i style="background:var(--amb)"></i>Médio</span><span><i style="background:#b8aea6"></i>Baixo</span></span></div>' +
+  el.innerHTML = '<div class="dateline"><span class="note">Cada coluna é uma etapa do Trello. A faixa colorida à esquerda mostra a gravidade e a de cima, a empresa; dentro da coluna, os mais urgentes ficam em cima. Clique num cartão para abrir a ficha do pedido.' + esc(periodTxt()) + '</span><span class="legend"><span><i style="background:var(--cla)"></i>Crítico</span><span><i style="background:#e8836f"></i>Alto</span><span><i style="background:var(--amb)"></i>Médio</span><span><i style="background:#b8aea6"></i>Baixo</span><span class="eb e-fo">Fortune</span><span class="eb e-ev">Evolute</span><span class="eb e-rmb">RMB</span></span></div>' +
     (cs.length ? '<div class="kb-wrap"><div class="kb-groups">' + html + '</div></div>' : '<p class="note">Nenhum pedido com estes filtros.</p>');
   el.querySelectorAll('[data-more]').forEach(b => b.onclick = e => { e.stopPropagation(); openList(STAGES[b.dataset.more].n, more[b.dataset.more]); });
 }

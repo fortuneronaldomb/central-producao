@@ -110,6 +110,27 @@
     } catch (e) { alert(e.message); }
   }
 
+  /* ----- tela de entrada: recados ----- */
+  let REC = [];
+  const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dBR = d => d ? d.split('-').reverse().join('/') : '';
+  const TIPO = { recado: 'Recado', aviso: 'Aviso importante', parabens: 'Parabéns' };
+  function situacao(r) { const h = hoje(); return r.fim && r.fim < h ? '<span class="pill">Encerrado</span>' : r.inicio && r.inicio > h ? '<span class="pill warn">Agendado</span>' : '<span class="pill ok">No ar</span>'; }
+  function desenhaRec() {
+    $('#tbRec').innerHTML = REC.map((r, i) => '<tr><td><span class="pill">' + esc(TIPO[r.tipo] || 'Recado') + '</span> <b>' + esc(r.titulo) + '</b>' + (r.mensagem ? '<br><span class="note">' + esc(r.mensagem) + '</span>' : '') + '</td><td>' + (r.inicio || r.fim ? esc((dBR(r.inicio) || 'já') + ' até ' + (dBR(r.fim) || 'sem fim')) : 'Sempre') + '</td><td>' + situacao(r) + '</td><td class="acao"><button type="button" data-rr="' + i + '">Tirar</button></td></tr>').join('') || '<tr><td colspan="4" class="note">Nenhum recado. A tela de entrada mostra só os alertas da produção.</td></tr>';
+    $('#tbRec').querySelectorAll('[data-rr]').forEach(b => b.onclick = async () => { const bk = REC.slice(); REC.splice(+b.dataset.rr, 1); try { await salvaRec(); } catch (e) { REC = bk; alert(e.message); } desenhaRec(); });
+  }
+  const salvaRec = () => api('PUT', '/api/db/entrada/recados', { lista: REC, em: Date.now(), por: EU.nome });
+  async function carregaRec() { try { const j = await api('GET', '/api/db/entrada/recados'); REC = (j.data && j.data.lista) || []; } catch (e) { REC = []; } desenhaRec(); }
+  $('#fRec').addEventListener('submit', async ev => {
+    ev.preventDefault(); const f = ev.target, m = $('#mRec'); m.className = 'msg'; m.textContent = '';
+    if (f.inicio.value && f.fim.value && f.fim.value < f.inicio.value) { m.className = 'msg err'; m.textContent = 'A data final é antes da inicial.'; return; }
+    const r = { tipo: f.tipo.value, titulo: f.titulo.value.trim(), mensagem: f.mensagem.value.trim(), inicio: f.inicio.value, fim: f.fim.value, autor: EU.nome, em: Date.now() };
+    REC.unshift(r);
+    try { await salvaRec(); f.reset(); m.textContent = 'Recado publicado na tela de entrada.'; } catch (e) { REC.shift(); m.className = 'msg err'; m.textContent = e.message; }
+    desenhaRec();
+  });
+
   /* ----- equipe da produção ----- */
   const SEC = Object.entries((window.PainelModel && window.PainelModel.SECTOR_N) || {}).filter(([k]) => k !== 'ND');
   let EQ = null;
@@ -150,10 +171,11 @@
     $('#navPainel').innerHTML = C.ic(C.I.painel) + '<span>Painel da produção</span>';
     $('#navUsuarios').innerHTML = C.ic(C.I.usuarios) + '<span>Usuários</span>';
     $('#navEquipe').innerHTML = C.ic(C.I.equipe) + '<span>Equipe da produção</span>';
+    $('#navEntrada').innerHTML = C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Tela de entrada</span>';
     $('#navConta').innerHTML = C.ic(C.I.conta) + '<span>Minha conta</span>';
     const marca = () => document.querySelectorAll('#navCfg a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (location.hash || '#conta')));
     window.addEventListener('hashchange', marca); marca();
     $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · ' + (EU.papel === 'admin' ? 'Administrador' : 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
-    if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; carregar(); $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); if (location.hash === '#equipe') setTimeout(() => $('#equipe').scrollIntoView(), 50); }
+    if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; carregar(); $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); $('#entrada').hidden = false; $('#navEntrada').hidden = false; carregaRec(); if (location.hash && $(location.hash)) setTimeout(() => $(location.hash).scrollIntoView(), 50); }
   })();
 })();

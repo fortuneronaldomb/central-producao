@@ -38,3 +38,25 @@ test('convite: cadastro sem senha, link de uso único e WhatsApp', async t => {
   assert.equal(r.status, 200); assert.ok((await r.json()).convite.link);
   r = await fetch(base + '/fonts/geist-latin-wght-normal.woff2'); assert.equal(r.status, 200);
 });
+
+test('tela de entrada: recados no período e só números dos alertas', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
+  createAuth({ dataDir, secret: 's' }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  const { createStore } = require('../server/store');
+  const st = createStore(dataDir);
+  st.set('resumo/atual', { at: 1, aberto: 9, vencidos: 3, hoje: 2, logo: 1, filas: { A: 4 }, acaoHoje: [{ sev: 'critico', cli: 'CLIENTE SECRETO' }, { sev: 'alto', cli: 'X' }] });
+  st.set('entrada/recados', { lista: [{ tipo: 'aviso', titulo: 'Hoje', mensagem: 'm', autor: 'Ronaldo' }, { titulo: 'Velho', fim: '2020-01-01' }, { titulo: 'Futuro', inicio: '2999-01-01' }] });
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) } });
+  await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const r = await fetch(base + '/api/entrada'); const txt = await r.text(); const j = JSON.parse(txt);
+  assert.deepEqual(j.recados.map(x => x.titulo), ['Hoje']);
+  assert.deepEqual(j.alertas, { at: 1, aberto: 9, vencidos: 3, hoje: 2, logo: 1, semIniciar: 4, criticos: 1 });
+  assert.ok(!/SECRETO/.test(txt));
+  // usuário comum não altera os recados
+  const J = { 'Content-Type': 'application/json' };
+  const a = createAuth({ dataDir, secret: 's' }); a.createUser({ login: 'uu', nome: 'U', senha: 'senha-do-u-1' });
+  const l = await fetch(base + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ login: 'uu', senha: 'senha-do-u-1' }) });
+  const U = Object.assign({ Cookie: l.headers.get('set-cookie').split(';')[0] }, J);
+  assert.equal((await fetch(base + '/api/db/entrada/recados', { method: 'PUT', headers: U, body: '{"lista":[]}' })).status, 403);
+});

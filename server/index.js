@@ -51,6 +51,19 @@ function createServer(cfg) {
 
   // limite simples de tentativas de login por IP
   const tries = new Map();
+  // tela de entrada: recados do administrador e só os NÚMEROS dos alertas (sem cliente nem pedido, porque a tela é pública)
+  const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  function entrada() {
+    const hoje = hojeSP();
+    let recados = [];
+    try { const r = store.get('entrada/recados').data; recados = (r && Array.isArray(r.lista) ? r.lista : []).filter(x => x && x.titulo && (!x.inicio || x.inicio <= hoje) && (!x.fim || x.fim >= hoje)).slice(0, 6).map(x => ({ tipo: ['recado', 'aviso', 'parabens'].includes(x.tipo) ? x.tipo : 'recado', titulo: String(x.titulo).slice(0, 120), mensagem: String(x.mensagem || '').slice(0, 600), autor: String(x.autor || '').slice(0, 60), em: x.em || null })); } catch (e) { /* sem recados */ }
+    let alertas = null;
+    try {
+      const r = store.get('resumo/atual').data;
+      if (r && r.at) alertas = { at: r.at, aberto: r.aberto | 0, vencidos: r.vencidos | 0, hoje: r.hoje | 0, logo: r.logo | 0, semIniciar: (r.filas && r.filas.A) | 0, criticos: Array.isArray(r.acaoHoje) ? r.acaoHoje.filter(c => c.sev === 'critico').length : 0 };
+    } catch (e) { /* sem leitura ainda */ }
+    return { recados, alertas };
+  }
   // endereço público para os links de convite (PUBLIC_URL tem prioridade sobre o Host do pedido)
   const baseUrl = req => (cfg.publicUrl || ((secure(req) ? 'https://' : 'http://') + String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim())).replace(/\/+$/, '');
   const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -74,6 +87,7 @@ function createServer(cfg) {
       if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
       if (p === '/login.css' || p === '/tema-crm.css') return serveFile(res, path.join(PUB, p));
       if (/^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return serveFile(res, path.join(PUB, p), { 'Cache-Control': 'public, max-age=604800' });
+      if (p === '/api/entrada' && req.method === 'GET') return json(res, 200, entrada());
       if (p === '/convite' && req.method === 'GET') return serveFile(res, path.join(PUB, 'convite.html'));
       if (p === '/api/convite' && req.method === 'GET') {
         const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
@@ -127,7 +141,7 @@ function createServer(cfg) {
         // a cópia compartilhada tem os dois quadros: só quem vê os dois lê ou grava
         if (/^(snap|resumo)\//.test(dp) && !todosQuadros(user)) return req.method === 'GET' ? json(res, 200, { exists: false, data: null }) : json(res, 200, { ok: true, ignorado: true });
         // configurações da equipe e metas: só administradores alteram
-        if (req.method === 'PUT' && /^(equipe|metas)\//.test(dp) && !isAdmin(user)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
+        if (req.method === 'PUT' && /^(equipe|metas|entrada)\//.test(dp) && !isAdmin(user)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
         try {
           if (req.method === 'GET') return json(res, 200, store.get(dp));
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }

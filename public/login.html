@@ -23,13 +23,38 @@
   </form>
   <div class="ent-pe"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão segura</span><span>Central de Produção · Grupo RMB</span></div>
 </section>
-<aside class="ent-lado" aria-hidden="true">
+<aside class="ent-lado" aria-label="Avisos e alertas da produção">
   <div class="ent-topo"><span>Central de Produção · Fortune e Evolute</span><span class="ent-relogio"><b id="hora"></b><span id="dia"></span></span></div>
-  <p class="ent-frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
+  <div class="ent-meio">
+    <div class="rcs" id="recados" hidden></div>
+    <div class="alr" id="alertas" hidden></div>
+  </div>
+  <p class="ent-frase" id="frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
 </aside>
 </div>
 <script>
 (function(){const f=()=>{const d=new Date();document.getElementById('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('dia').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');};f();setInterval(f,20000);})();
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TIPO={recado:'Recado',aviso:'Aviso importante',parabens:'Parabéns'};
+  fetch('/api/entrada').then(r=>r.json()).then(e=>{
+    const R=document.getElementById('recados'),A=document.getElementById('alertas');
+    if(e.recados&&e.recados.length){
+      R.innerHTML=e.recados.map((r,i)=>'<article class="rc'+(i?' hide':'')+'"><span class="rc-tipo t-'+esc(r.tipo)+'">'+esc(TIPO[r.tipo]||'Recado')+'</span><h2>'+esc(r.titulo)+'</h2>'+(r.mensagem?'<p>'+esc(r.mensagem)+'</p>':'')+(r.autor?'<small>'+esc(r.autor)+'</small>':'')+'</article>').join('')+(e.recados.length>1?'<div class="rc-pontos">'+e.recados.map((_,i)=>'<button type="button" aria-label="Recado '+(i+1)+'" class="'+(i?'':'on')+'" data-i="'+i+'"></button>').join('')+'</div>':'');
+      R.hidden=false;document.getElementById('frase').hidden=true;
+      const arts=[...R.querySelectorAll('.rc')],pts=[...R.querySelectorAll('.rc-pontos button')];let cur=0;
+      const ir=i=>{cur=i;arts.forEach((a,k)=>a.classList.toggle('hide',k!==i));pts.forEach((p,k)=>p.classList.toggle('on',k===i));};
+      pts.forEach(p=>p.onclick=()=>ir(+p.dataset.i));if(arts.length>1)setInterval(()=>ir((cur+1)%arts.length),9000);
+    }
+    const a=e.alertas;
+    if(a){
+      const it=(n,l,cls)=>'<div class="al-i'+(cls&&n?' '+cls:'')+'"><b>'+n+'</b><span>'+l+'</span></div>';
+      const quando=new Date(a.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      A.innerHTML='<p class="al-t">Alertas da produção <small>leitura de '+esc(quando)+'</small></p><div class="al-g">'+it(a.vencidos,'pedidos atrasados','r')+it(a.hoje,'vencem hoje','a')+it(a.criticos,'em situação crítica','r')+it(a.semIniciar,'com material na casa, sem iniciar','a')+'</div><p class="al-pe">'+a.aberto+' pedidos em aberto. Entre para ver quais são.</p>';
+      A.hidden=false;
+    }
+  }).catch(()=>{});
+})();
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');

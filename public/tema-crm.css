@@ -75,3 +75,13 @@ main{padding:18px 24px 40px}
 :root[data-tema=noite] .sair,:root[data-tema=noite] .topo-ic{color:#C4C7CE}
 
 @media(max-width:900px){body{grid-template-columns:1fr}.brand{margin:0}.me{border-top:0;margin:0;padding:0}.topbar{padding:10px 14px}main{padding:14px}}
+
+/* empresa do pedido nos cartões (Fortune terracota, Evolute vermelho, RMB grafite) */
+:root{--e-fo:#D46D3E;--e-ev:#DC1A23;--e-rmb:#4A4D52}
+:root[data-tema=noite]{--e-rmb:#9A9EA7}
+.kc{border-top:3px solid var(--ec,var(--line))}
+.kc.e-fo{--ec:var(--e-fo)}.kc.e-ev{--ec:var(--e-ev)}.kc.e-rmb{--ec:var(--e-rmb)}
+.kc.e-fo,.kc.e-ev,.kc.e-rmb{background:color-mix(in srgb,var(--ec) 4%,var(--card))}
+.kc .t1{flex-wrap:wrap}
+.eb{display:inline-block;font:600 10.5px/1.6 var(--sans);letter-spacing:.04em;text-transform:uppercase;padding:0 7px;border-radius:5px;color:#fff;background:var(--ec,#8A8D92)}
+.eb.e-fo{--ec:var(--e-fo)}.eb.e-ev{--ec:var(--e-ev)}.eb.e-rmb{--ec:var(--e-rmb)}
