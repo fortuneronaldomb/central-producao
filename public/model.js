@@ -349,7 +349,7 @@ function build(raw, P) {
   const horizon = addBD(today, P.horizonDU);
   for (const c of all) {
     c.dueDay = c.due != null ? dayN(c.due) : null;
-    c.vencido = c.open && OPEN_G.has(c.g) && c.due != null && !c.dueComplete && c.due < now;
+    c.vencido = c.open && OPEN_G.has(c.g) && c.due != null && !c.dueComplete && c.dueDay < today; // atrasado só depois que o dia do prazo acabou (horário de Brasília)
     c.diasAtraso = c.vencido ? bdBetween(c.due, now) : 0;
     c.venceHoje = c.open && OPEN_G.has(c.g) && c.dueDay === today && !c.vencido;
     c.venceLogo = c.open && OPEN_G.has(c.g) && c.dueDay != null && c.dueDay > today && c.dueDay <= horizon;
