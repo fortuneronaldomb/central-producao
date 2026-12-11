@@ -147,12 +147,22 @@
     $('#grupos').innerHTML = EQ.grupos.map(grupoHtml).join('');
     $('#eqAjud').value = EQ.ajudantes.join(', '); $('#eqEst').value = EQ.estoque.join(', '); $('#eqGer').value = EQ.gerente.join(', ');
     $('#grupos').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { EQ = lerTela(); EQ.grupos.splice(+b.dataset.rm, 1); desenhaEquipe(); });
+    // técnica marcada num setor sai dos outros (cada técnica tem um setor só)
+    $('#grupos').querySelectorAll('[data-t]').forEach(cb => cb.onchange = () => {
+      if (!cb.checked) return; const m = $('#mEquipe'); const meu = cb.closest('.gr');
+      $('#grupos').querySelectorAll('[data-t="' + cb.dataset.t + '"]').forEach(o => { if (o !== cb && o.checked) { o.checked = false; m.className = 'msg'; m.textContent = SEC.find(x => x[0] === cb.dataset.t)[1] + ' saiu de "' + o.closest('.gr').querySelector('[data-f=nome]').value + '" e foi para "' + meu.querySelector('[data-f=nome]').value + '". Clique em Salvar equipe.'; } });
+    });
   }
   async function carregaEquipe() {
     try { const d = await api('GET', '/api/db/equipe/config'); EQ = window.Equipe.valida(d.exists ? d.data : null); } catch (e) { EQ = window.Equipe.valida(null); }
     desenhaEquipe();
   }
-  $('#btnGrupo').onclick = () => { EQ = lerTela(); EQ.grupos.push({ id: 'g' + Date.now(), nome: 'Novo setor', setores: [], resp: [], apoio: [] }); desenhaEquipe(); };
+  $('#btnGrupo').onclick = () => {
+    EQ = lerTela(); EQ.grupos.push({ id: 'g' + Date.now(), nome: 'Novo setor', setores: [], resp: [], apoio: [] }); desenhaEquipe();
+    const nv = $('#grupos .gr:last-child'); nv.classList.add('novo'); nv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const inp = nv.querySelector('[data-f=nome]'); inp.focus(); inp.select();
+    const m = $('#mEquipe'); m.className = 'msg'; m.textContent = 'Setor novo adicionado no fim da lista. Dê o nome, os responsáveis e marque as técnicas; depois clique em Salvar equipe.';
+  };
   $('#btnEquipe').onclick = async () => {
     const m = $('#mEquipe'); m.className = 'msg'; m.textContent = '';
     const v = lerTela(); const dup = {}; v.grupos.forEach(g => g.setores.forEach(t => { dup[t] = (dup[t] || 0) + 1; }));
