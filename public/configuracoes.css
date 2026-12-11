@@ -45,3 +45,6 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
 .dlg-f{border-top:1px solid var(--line)}.dlg-f .sp{flex:1}
 .dlg-b{padding:16px 18px}
 @media(max-width:800px){body{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}nav{flex-direction:row;flex-wrap:wrap}}
+.gr{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:end}
+.gr .tec{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px}
+.gr .tec label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}

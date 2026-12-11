@@ -15,6 +15,7 @@
     <a href="/">← Voltar ao painel</a>
     <a href="#conta">Minha conta</a>
     <a href="#usuarios" id="navUsuarios" hidden>Usuários e permissões</a>
+    <a href="#equipe" id="navEquipe" hidden>Equipe da produção</a>
   </nav>
   <div class="foot"><span id="quem"></span><a href="/sair">Sair</a></div>
 </aside>
@@ -43,6 +44,19 @@
       <tbody id="tbU"><tr><td colspan="6" class="note">Carregando…</td></tr></tbody>
     </table></div>
   </section>
+<section class="panel" id="equipe" hidden>
+    <div class="head">
+      <div><h2>Equipe da produção</h2><p class="note">Setores de gravação, responsáveis e ajudantes. A Central usa isto para distribuir os pedidos por setor e para reconhecer, nos cartões, quem está fazendo e quem está ajudando. Separe os nomes por vírgula, do jeito que a equipe vai escrever no Trello.</p></div>
+      <button type="button" id="btnGrupo">Adicionar setor</button>
+    </div>
+    <div id="grupos"></div>
+    <div class="grid" style="margin-top:12px">
+      <label>Ajudantes de produção (desembalar e embalar)<input id="eqAjud"></label>
+      <label>Estoque (recebe e confere material)<input id="eqEst"></label>
+      <label>Gerente geral<input id="eqGer"></label>
+    </div>
+    <div class="acts" style="margin-top:14px"><button class="pri" type="button" id="btnEquipe">Salvar equipe</button><span class="msg" id="mEquipe" role="status"></span></div>
+  </section>
 </main>
 
 <dialog id="dlg">
@@ -63,6 +77,8 @@
     <div class="dlg-f"><button type="button" class="danger" id="btnExcluir" hidden>Excluir usuário</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvar">Salvar</button></div>
   </form>
 </dialog>
+<script src="/model.js"></script>
+<script src="/equipe.js"></script>
 <script src="/configuracoes.js"></script>
 </body>
 </html>

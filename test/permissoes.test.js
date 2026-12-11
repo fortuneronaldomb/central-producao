@@ -83,3 +83,18 @@ test('configurações: usuários, papéis, quadros e senha', async t => {
   r = await call(A3, 'DELETE', '/api/usuarios/sinara'); assert.equal(r.status, 200);
   assert.equal(await login('sinara', 'senha-nova-sin'), null);
 });
+
+test('equipe e metas: só administrador grava', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
+  const a = createAuth({ dataDir, secret: 's' }); a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo'); a.createUser({ login: 'leo', nome: 'Leo', senha: 'senha-do-leo' });
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) } });
+  await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
+  const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
+  const login = async (l, s) => { const r = await fetch(base + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ login: l, senha: s }) }); return Object.assign({ Cookie: r.headers.get('set-cookie').split(';')[0] }, J); };
+  const A = await login('ronaldo', 'senha-forte-1'), U = await login('leo', 'senha-do-leo');
+  for (const p of ['equipe/config', 'metas/config']) {
+    let r = await fetch(base + '/api/db/' + p, { method: 'PUT', headers: U, body: '{"x":1}' }); assert.equal(r.status, 403);
+    r = await fetch(base + '/api/db/' + p, { method: 'PUT', headers: A, body: '{"x":1}' }); assert.equal(r.status, 200);
+    r = await fetch(base + '/api/db/' + p, { headers: U }); assert.deepEqual((await r.json()).data, { x: 1 });
+  }
+});

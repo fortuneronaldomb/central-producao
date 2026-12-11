@@ -106,6 +106,8 @@ function createServer(cfg) {
         const dp = p.slice('/api/db/'.length);
         // a cópia compartilhada tem os dois quadros: só quem vê os dois lê ou grava
         if (/^(snap|resumo)\//.test(dp) && !todosQuadros(user)) return req.method === 'GET' ? json(res, 200, { exists: false, data: null }) : json(res, 200, { ok: true, ignorado: true });
+        // configurações da equipe e metas: só administradores alteram
+        if (req.method === 'PUT' && /^(equipe|metas)\//.test(dp) && !isAdmin(user)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
         try {
           if (req.method === 'GET') return json(res, 200, store.get(dp));
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }
