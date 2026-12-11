@@ -15,13 +15,14 @@ function createAuth(opts) {
   const QUADROS = opts.quadros || ['FG', 'EV'];
   const PAPEIS = ['admin', 'usuario'];
   // perfil público (sem senha); usuários antigos sem papel viram administradores
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: PAPEIS.includes(x.papel) ? x.papel : 'admin', quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm });
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: PAPEIS.includes(x.papel) ? x.papel : 'admin', quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
     if (d.papel != null) { if (!PAPEIS.includes(d.papel)) throw new Error('Papel inválido'); o.papel = d.papel; }
     if (d.quadros != null) { if (!Array.isArray(d.quadros)) throw new Error('Quadros inválidos'); o.quadros = QUADROS.filter(q => d.quadros.includes(q)); if (!o.quadros.length) throw new Error('Marque pelo menos um quadro'); }
     if (d.ativo != null) o.ativo = !!d.ativo;
+    if (d.telefone != null) { o.telefone = String(d.telefone).replace(/\D/g, '').slice(0, 15); if (o.telefone && o.telefone.length < 10) throw new Error('Telefone incompleto: use DDD + número'); }
     return o;
   }
   const admins = u => Object.entries(u).filter(([l, x]) => { const p = perfil(l, x); return p.papel === 'admin' && p.ativo; }).map(([l]) => l);
@@ -39,8 +40,11 @@ function createAuth(opts) {
   function createUser(d) {
     const login = norm(d.login); const u = load();
     if (u[login]) throw new Error('Já existe um usuário com esse login');
-    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false });
-    return setUser(login, d.senha, x.nome, x);
+    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false, telefone: d.telefone || '' });
+    if (d.senha) return setUser(login, d.senha, x.nome, x);
+    // sem senha: a pessoa cria a própria pelo convite
+    if (!/^[a-z0-9._-]{2,40}$/.test(login)) throw new Error('Login inválido (use letras, números, ponto, hífen)');
+    u[login] = Object.assign({ criadoEm: new Date().toISOString() }, x); save(u); return login;
   }
   function updateUser(login, d, quem) {
     login = norm(login); const u = load(); if (!u[login]) throw new Error('Usuário não encontrado');
@@ -49,7 +53,7 @@ function createAuth(opts) {
     const sobra = admins(Object.assign({}, u, { [login]: depois }));
     if (!sobra.length) throw new Error('Precisa ficar pelo menos um administrador ativo');
     u[login] = depois;
-    if (d.senha) { senhaOk(d.senha); u[login].salt = crypto.randomBytes(16).toString('hex'); u[login].hash = hash(d.senha, u[login].salt); u[login].senhaEm = Date.now(); }
+    if (d.senha) { senhaOk(d.senha); u[login].salt = crypto.randomBytes(16).toString('hex'); u[login].hash = hash(d.senha, u[login].salt); u[login].senhaEm = Date.now(); delete u[login].conviteHash; delete u[login].conviteAte; }
     save(u); return perfil(login, u[login]);
   }
   function changeOwnPassword(login, atual, nova) {
@@ -64,10 +68,35 @@ function createAuth(opts) {
     if (quem && !admins(rest).length) throw new Error('Precisa ficar pelo menos um administrador ativo');
     delete u[login]; save(u); return true;
   }
+  // convite: link de uso único para a pessoa criar a própria senha
+  const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+  const CONVITE_DIAS = opts.conviteDias || 7;
+  function invite(login) {
+    login = norm(login); const u = load(); if (!u[login]) throw new Error('Usuário não encontrado');
+    const token = crypto.randomBytes(24).toString('base64url');
+    u[login].conviteHash = sha(token); u[login].conviteAte = Date.now() + CONVITE_DIAS * 864e5; save(u);
+    return { token, dias: CONVITE_DIAS };
+  }
+  function findInvite(token) {
+    if (!token || typeof token !== 'string' || token.length > 100) return null;
+    const h = sha(token); const u = load();
+    const e = Object.entries(u).find(([, x]) => x.conviteHash && x.conviteHash.length === h.length && crypto.timingSafeEqual(Buffer.from(x.conviteHash), Buffer.from(h)));
+    if (!e || !(e[1].conviteAte > Date.now()) || e[1].ativo === false) return null;
+    return { login: e[0], u };
+  }
+  function inviteInfo(token) { const f = findInvite(token); return f ? { login: f.login, nome: f.u[f.login].nome } : null; }
+  function acceptInvite(token, senha) {
+    const f = findInvite(token); if (!f) throw new Error('Convite inválido ou vencido. Peça um novo ao administrador.');
+    senhaOk(senha); const x = f.u[f.login];
+    x.salt = crypto.randomBytes(16).toString('hex'); x.hash = hash(senha, x.salt); x.senhaEm = Date.now();
+    delete x.conviteHash; delete x.conviteAte; save(f.u); return perfil(f.login, x);
+  }
+  function touch(login) { const u = load(); const x = u[norm(login)]; if (x) { x.ultimoAcesso = new Date().toISOString(); save(u); } }
+
   function listUsers() { const u = load(); return Object.entries(u).map(([login, x]) => perfil(login, x)).sort((a, b) => a.nome.localeCompare(b.nome)); }
   function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
-    const u = load()[norm(login)]; if (!u) { hash(senha, 'x'); return null; }
+    const u = load()[norm(login)]; if (!u || !u.hash) { hash(senha, 'x'); return null; }
     const a = Buffer.from(hash(senha, u.salt), 'hex'), b = Buffer.from(u.hash, 'hex');
     if (!(a.length === b.length && crypto.timingSafeEqual(a, b))) return null;
     const p = perfil(norm(login), u); return p.ativo ? p : null;
@@ -91,7 +120,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };

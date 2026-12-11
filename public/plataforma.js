@@ -59,13 +59,17 @@
   const svc = { mcp, db, downloads };
   window.claude = { use: name => svc[name] ? Promise.resolve(svc[name]) : Promise.reject(new Error('indisponível: ' + name)) };
 
-  // nome do usuário, configurações e sair no rodapé do menu
+  // menu de administração, usuário logado e modo dia/noite (visual do CRM)
   document.addEventListener('DOMContentLoaded', () => {
-    const foot = document.getElementById('status'); if (!foot || !EU) return;
-    const box = document.createElement('span'); box.className = 'quem';
-    box.innerHTML = 'Logado como <b></b><br><a href="/configuracoes"></a> · <a href="/sair">Sair</a>';
-    box.querySelector('b').textContent = EU.nome || EU.login;
-    box.querySelector('a').textContent = EU.papel === 'admin' ? 'Configurações' : 'Minha senha';
-    foot.appendChild(box);
+    const foot = document.getElementById('status'); if (!foot || !EU || !window.Casca) return;
+    const C = window.Casca, tabs = document.getElementById('tabs');
+    const g = document.createElement('p'); g.className = 'grupo'; g.textContent = EU.papel === 'admin' ? 'Administração' : 'Conta';
+    const nav = document.createElement('nav'); nav.className = 'adm'; nav.setAttribute('aria-label', 'Administração');
+    nav.innerHTML = EU.papel === 'admin'
+      ? '<a href="/configuracoes#usuarios">' + C.ic(C.I.usuarios) + '<span>Usuários</span></a><a href="/configuracoes#equipe">' + C.ic(C.I.equipe) + '<span>Equipe da produção</span></a><a href="/configuracoes#conta">' + C.ic(C.I.config) + '<span>Configurações</span></a>'
+      : '<a href="/configuracoes#conta">' + C.ic(C.I.conta) + '<span>Minha conta</span></a>';
+    if (tabs) { tabs.after(g); g.after(nav); }
+    foot.after(C.me(EU));
+    const rel = document.getElementById('btnRel'); if (rel) rel.before(C.temaBtn());
   });
 })();

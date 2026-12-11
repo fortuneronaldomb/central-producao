@@ -27,14 +27,16 @@
     return '<tr><td><b>' + esc(u.nome) + '</b>' + (eu ? ' <span class="note">(você)</span>' : '') + '</td><td>' + esc(u.login) + '</td>' +
       '<td>' + (u.papel === 'admin' ? '<span class="pill adm">Administrador</span>' : '<span class="pill">Usuário</span>') + '</td>' +
       '<td>' + u.quadros.map(q => '<span class="pill">' + esc(QN[q] || q) + '</span>').join('') + '</td>' +
-      '<td>' + (u.ativo ? 'Ativo' : '<span class="pill off">Bloqueado</span>') + '</td>' +
-      '<td><button type="button" data-ed="' + esc(u.login) + '">Editar</button></td></tr>';
+      '<td>' + (!u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
+      '<td class="acao"><button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
+      (u.ativo && !eu ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>';
   }
   async function carregar() {
     try {
       const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios;
       $('#tbU').innerHTML = LISTA.map(linha).join('') || '<tr><td colspan="6" class="note">Nenhum usuário.</td></tr>';
       $('#tbU').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => abrir(LISTA.find(u => u.login === b.dataset.ed)));
+      $('#tbU').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => acesso(LISTA.find(u => u.login === b.dataset.cv)));
     } catch (e) { $('#tbU').innerHTML = '<tr><td colspan="6" class="note">' + esc(e.message) + '</td></tr>'; }
   }
   function abrir(u) {
@@ -43,22 +45,30 @@
     f.login.disabled = !!u; f.login.value = u ? u.login : '';
     f.nome.value = u ? u.nome : ''; f.papel.value = u ? u.papel : 'usuario';
     f.querySelectorAll('[name=q]').forEach(c => { c.checked = u ? u.quadros.includes(c.value) : true; });
-    f.ativo.checked = u ? u.ativo : true;
-    f.senha.required = !u; $('#lSenha').textContent = u ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial';
+    f.ativo.checked = u ? u.ativo : true; f.telefone.value = u ? fone(u.telefone) : '';
+    $('#fsAcesso').hidden = !!u; f.acesso.value = 'convite'; modo();
+    $('#lSenha').textContent = u ? 'Nova senha (deixe vazio para manter)' : 'Senha provisória (8+ caracteres)';
     $('#btnExcluir').hidden = !u || u.login === EU.login;
     $('#dlg').showModal(); (u ? f.nome : f.nome).focus();
   }
   $('#btnNovo').onclick = () => abrir(null);
+  // convite (padrão) ou senha provisória, como no CRM
+  function modo() {
+    const f = $('#fU'), conv = !editando && f.acesso.value === 'convite';
+    $('#wSenha').hidden = conv; f.senha.required = !editando && !conv; if (conv) f.senha.value = '';
+  }
+  $('#fU').querySelectorAll('[name=acesso]').forEach(r => r.onchange = modo);
   $('#dlgX').onclick = () => $('#dlg').close();
   $('#fU').addEventListener('submit', async ev => {
     ev.preventDefault(); const f = ev.target, m = $('#mU'); m.textContent = '';
     const d = { nome: f.nome.value, papel: f.papel.value, quadros: [...f.querySelectorAll('[name=q]:checked')].map(c => c.value), ativo: f.ativo.checked };
     if (!d.quadros.length) { m.textContent = 'Marque pelo menos um quadro.'; return; }
     if (f.senha.value) d.senha = f.senha.value;
+    d.telefone = f.telefone.value;
     $('#btnSalvar').disabled = true;
     try {
       if (editando) await api('PUT', '/api/usuarios/' + encodeURIComponent(editando.login), d);
-      else { d.login = f.login.value; await api('POST', '/api/usuarios', d); }
+      else { d.login = f.login.value; const r = await api('POST', '/api/usuarios', d); cartao(r, !!d.senha); }
       $('#dlg').close(); await carregar();
     } catch (e) { m.textContent = e.message; }
     $('#btnSalvar').disabled = false;
@@ -71,6 +81,34 @@
     catch (e) { m.textContent = e.message; }
     b.dataset.conf = ''; b.textContent = 'Excluir usuário';
   };
+
+  /* ----- acesso por WhatsApp (igual ao CRM Grupo RMB) ----- */
+  const fone = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : d; };
+  const waLink = (tel, txt) => { let d = String(tel || '').replace(/\D/g, ''); if (d && d.length <= 11) d = '55' + d; return 'https://wa.me/' + d + '?text=' + encodeURIComponent(txt); };
+  function cartao(u, comSenha) {
+    const nome = String(u.nome || u.login).split(' ')[0];
+    const link = u.convite ? u.convite.link : u.site + '/login';
+    const recado = u.convite
+      ? 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Abra o link, crie a sua senha e entre com o usuário ' + u.login + ': ' + link
+      : 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Entre em ' + link + ' com o usuário ' + u.login + (comSenha ? ' e a senha provisória que eu te passar.' : '.');
+    const c = $('#convite');
+    c.innerHTML = '<h2>' + (u.convite ? 'Convite de ' : 'Acesso de ') + esc(u.nome) + '</h2>' +
+      '<p class="note">' + (u.convite ? 'Mande o link para a pessoa pelo WhatsApp. Ela abre, cria a própria senha e já entra. O link vale ' + u.convite.dias + ' dias e funciona uma vez. Ele não aparece de novo: se perder, use “Reenviar convite”.' : 'Mande o endereço e o usuário pela WhatsApp. A senha provisória, passe separado.') + '</p>' +
+      '<div class="convite-link"><input readonly id="conviteLink" aria-label="Link"><button type="button" id="btnCopiar">Copiar link</button><a class="btn-wa" target="_blank" rel="noopener" id="btnWa">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>' +
+      (u.telefone ? 'Mandar para ' + esc(fone(u.telefone)) : 'Mandar pelo WhatsApp') + '</a></div>';
+    c.querySelector('#conviteLink').value = link;
+    c.querySelector('#btnWa').href = waLink(u.telefone, recado);
+    c.querySelector('#btnCopiar').onclick = async () => { try { await navigator.clipboard.writeText(link); } catch (e) { c.querySelector('#conviteLink').select(); document.execCommand('copy'); } c.querySelector('#btnCopiar').textContent = 'Copiado'; };
+    c.hidden = false; c.scrollIntoView({ block: 'nearest' });
+  }
+  async function acesso(u) {
+    try {
+      if (u.convitePendente || u.semSenha) cartao(await api('POST', '/api/usuarios/' + encodeURIComponent(u.login) + '/convite', {}));
+      else cartao(Object.assign({}, u, { site: location.origin }), false);
+      await carregar();
+    } catch (e) { alert(e.message); }
+  }
 
   /* ----- equipe da produção ----- */
   const SEC = Object.entries((window.PainelModel && window.PainelModel.SECTOR_N) || {}).filter(([k]) => k !== 'ND');
@@ -106,7 +144,15 @@
   /* ----- início ----- */
   (async () => {
     try { EU = await api('GET', '/api/eu'); } catch (e) { return; }
-    $('#quem').textContent = EU.nome;
+    const C = window.Casca;
+    $('#meBox').replaceWith(C.me(EU, false)); document.querySelector('.side .me').style.marginTop = 'auto';
+    $('#topoAcoes').appendChild(C.temaBtn());
+    $('#navPainel').innerHTML = C.ic(C.I.painel) + '<span>Painel da produção</span>';
+    $('#navUsuarios').innerHTML = C.ic(C.I.usuarios) + '<span>Usuários</span>';
+    $('#navEquipe').innerHTML = C.ic(C.I.equipe) + '<span>Equipe da produção</span>';
+    $('#navConta').innerHTML = C.ic(C.I.conta) + '<span>Minha conta</span>';
+    const marca = () => document.querySelectorAll('#navCfg a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (location.hash || '#conta')));
+    window.addEventListener('hashchange', marca); marca();
     $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · ' + (EU.papel === 'admin' ? 'Administrador' : 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
     if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; carregar(); $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); if (location.hash === '#equipe') setTimeout(() => $('#equipe').scrollIntoView(), 50); }
   })();

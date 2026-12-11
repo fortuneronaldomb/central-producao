@@ -4,25 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Configurações · Central de Produção</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/configuracoes.css">
+<link rel="stylesheet" href="/tema-crm.css">
 <link rel="icon" type="image/png" href="/img/favicon.png">
+<script src="/casca.js"></script>
 </head>
 <body>
 <aside class="side">
-  <div class="brand"><img class="mk" src="/img/leao.png" alt="Grupo RMB"><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
-  <nav>
-    <a href="/">← Voltar ao painel</a>
-    <a href="#conta">Minha conta</a>
-    <a href="#usuarios" id="navUsuarios" hidden>Usuários e permissões</a>
-    <a href="#equipe" id="navEquipe" hidden>Equipe da produção</a>
+  <div class="brand"><span class="lgs"><img class="logo-dia" src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img class="logo-noite" src="/img/logo-fortune-noite.png" alt="Fortune Brindes"><i></i><img class="logo-dia" src="/img/logo-evolute-dia.png" alt="Evolute Brindes"><img class="logo-noite" src="/img/logo-evolute-noite.png" alt="Evolute Brindes"></span><b class="bt">Central de Produção</b></div>
+  <p class="grupo">Operação</p>
+  <nav class="cfg" aria-label="Central"><a href="/" id="navPainel"></a></nav>
+  <p class="grupo" id="gAdm">Configurações</p>
+  <nav class="cfg" id="navCfg" aria-label="Configurações">
+    <a href="#usuarios" id="navUsuarios" hidden></a>
+    <a href="#equipe" id="navEquipe" hidden></a>
+    <a href="#conta" id="navConta"></a>
   </nav>
-  <div class="foot"><span id="quem"></span><a href="/sair">Sair</a></div>
+  <div id="meBox" style="margin-top:auto"></div>
 </aside>
+<div class="app">
+<header class="topbar"><div class="ttl"><h1>Configurações</h1><p class="sub">Contas de acesso, convites e equipe da produção.</p></div><span id="topoAcoes"></span></header>
 <main>
-  <h1>Configurações</h1>
-  <p class="sub">Contas de acesso à Central de Produção.</p>
 
   <section class="panel" id="conta">
     <h2>Minha conta</h2>
@@ -35,6 +37,7 @@
     </form>
   </section>
 
+  <section class="panel convite" id="convite" role="status" hidden></section>
   <section class="panel" id="usuarios" hidden>
     <div class="head">
       <div><h2>Usuários e permissões</h2><p class="note">Administradores veem tudo e gerenciam usuários. Usuários comuns só veem o painel dos quadros marcados.</p></div>
@@ -59,6 +62,7 @@
     <div class="acts" style="margin-top:14px"><button class="pri" type="button" id="btnEquipe">Salvar equipe</button><span class="msg" id="mEquipe" role="status"></span></div>
   </section>
 </main>
+</div>
 
 <dialog id="dlg">
   <form id="fU" method="dialog">
@@ -71,8 +75,13 @@
         <label class="ck"><input type="checkbox" name="q" value="FG" checked> FORTUNE GERAL</label>
         <label class="ck"><input type="checkbox" name="q" value="EV" checked> PRODUCAO EVOLUTE</label>
       </fieldset>
+      <label>WhatsApp (opcional)<input name="telefone" inputmode="tel" maxlength="20" placeholder="(11) 98888-7777" autocomplete="off"></label>
       <label class="ck" id="lAtivo"><input type="checkbox" name="ativo" checked> Acesso ativo</label>
-      <label><span id="lSenha">Senha inicial</span><input type="password" name="senha" minlength="8" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
+      <fieldset id="fsAcesso"><legend>Como a pessoa vai entrar</legend>
+        <label class="ck"><input type="radio" name="acesso" value="convite" checked> Mandar convite pelo WhatsApp (ela cria a própria senha)</label>
+        <label class="ck"><input type="radio" name="acesso" value="senha"> Eu crio uma senha provisória</label>
+      </fieldset>
+      <label id="wSenha"><span id="lSenha">Senha provisória</span><input type="password" name="senha" minlength="8" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
       <p class="msg err" id="mU" role="alert"></p>
     </div>
     <div class="dlg-f"><button type="button" class="danger" id="btnExcluir" hidden>Excluir usuário</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvar">Salvar</button></div>

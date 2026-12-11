@@ -29,10 +29,10 @@ function createServer(cfg) {
   const ctxOf = u => ({ boards: new Set(u.quadros.map(k => BOARD_KEYS[k]).filter(Boolean)) });
   const isAdmin = u => u.papel === 'admin';
 
-  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
   const SEC = {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
   };
   const send = (res, code, body, headers) => { res.writeHead(code, Object.assign({}, SEC, headers || {})); res.end(body); };
   const json = (res, code, obj) => send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -51,6 +51,8 @@ function createServer(cfg) {
 
   // limite simples de tentativas de login por IP
   const tries = new Map();
+  // endereço público para os links de convite (PUBLIC_URL tem prioridade sobre o Host do pedido)
+  const baseUrl = req => (cfg.publicUrl || ((secure(req) ? 'https://' : 'http://') + String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim())).replace(/\/+$/, '');
   const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   function tooMany(ip) { const t = tries.get(ip); if (!t) return false; if (Date.now() - t.at > 15 * 60e3) { tries.delete(ip); return false; } return t.n >= 10; }
   function failed(ip) { const t = tries.get(ip) || { n: 0, at: Date.now() }; t.n++; tries.set(ip, t); }
@@ -70,12 +72,29 @@ function createServer(cfg) {
       if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'img', 'favicon.png'), { 'Content-Type': 'image/png' });
       if (/^\/img\/[a-z0-9-]+\.png$/.test(p)) return serveFile(res, path.join(PUB, p));
       if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
-      if (p === '/login.css') return serveFile(res, path.join(PUB, 'login.css'));
+      if (p === '/login.css' || p === '/tema-crm.css') return serveFile(res, path.join(PUB, p));
+      if (/^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return serveFile(res, path.join(PUB, p), { 'Cache-Control': 'public, max-age=604800' });
+      if (p === '/convite' && req.method === 'GET') return serveFile(res, path.join(PUB, 'convite.html'));
+      if (p === '/api/convite' && req.method === 'GET') {
+        const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
+        const i = auth.inviteInfo(url.searchParams.get('t'));
+        if (!i) { failed(ip); return json(res, 404, { erro: 'Convite inválido ou vencido. Peça um novo ao administrador.' }); }
+        return json(res, 200, i);
+      }
+      if (p === '/api/convite' && req.method === 'POST') {
+        const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
+        let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        let u; try { u = auth.acceptInvite(d.t, d.senha); } catch (e) { failed(ip); return json(res, 400, { erro: e.message }); }
+        console.log('convite aceito', u.login);
+        res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
+        return json(res, 200, { ok: true, nome: u.nome });
+      }
       if (p === '/api/login' && req.method === 'POST') {
         const ip = ipOf(req);
         if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
         let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
         const u = auth.check(d.login, d.senha);
+        if (u) auth.touch(u.login);
         if (!u) { failed(ip); return json(res, 401, { erro: 'Login ou senha incorretos' }); }
         tries.delete(ip);
         res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
@@ -126,7 +145,18 @@ function createServer(cfg) {
         const alvo = decodeURIComponent(p.slice('/api/usuarios/'.length));
         try {
           if (p === '/api/usuarios' && req.method === 'GET') return json(res, 200, { usuarios: auth.listUsers(), quadros: Object.keys(BOARD_KEYS) });
-          if (p === '/api/usuarios' && req.method === 'POST') { const d = JSON.parse(await body(req, 10e3)); const l = auth.createUser(d); console.log('usuário criado', l, 'por', user.login); return json(res, 200, auth.getUser(l)); }
+          if (p === '/api/usuarios' && req.method === 'POST') {
+            const d = JSON.parse(await body(req, 10e3)); const l = auth.createUser(d); console.log('usuário criado', l, 'por', user.login);
+            const c = d.senha ? null : auth.invite(l); const out = auth.getUser(l);
+            if (c) out.convite = { link: baseUrl(req) + '/convite?t=' + c.token, dias: c.dias };
+            out.site = baseUrl(req);
+            return json(res, 200, out);
+          }
+          const mc = /^([^/]+)\/convite$/.exec(alvo);
+          if (mc && req.method === 'POST') {
+            const l = mc[1]; const c = auth.invite(l); console.log('convite gerado', l, 'por', user.login);
+            return json(res, 200, Object.assign(auth.getUser(l), { convite: { link: baseUrl(req) + '/convite?t=' + c.token, dias: c.dias }, site: baseUrl(req) }));
+          }
           if (alvo && req.method === 'PUT') { const d = JSON.parse(await body(req, 10e3)); const u = auth.updateUser(alvo, d, user.login); console.log('usuário alterado', alvo, 'por', user.login); return json(res, 200, u); }
           if (alvo && req.method === 'DELETE') { if (!auth.removeUser(alvo, user.login)) return json(res, 404, { erro: 'Usuário não encontrado' }); console.log('usuário removido', alvo, 'por', user.login); return json(res, 200, { ok: true }); }
         } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
@@ -163,6 +193,7 @@ function configFromEnv() {
     dataDir: path.resolve(env.DATA_DIR || path.join(__dirname, '..', 'data')),
     sessionSecret: secret, sessionDays: parseInt(env.SESSION_DAYS, 10) || 14,
     cookieSecure: env.COOKIE_SECURE === '1',
+    publicUrl: env.PUBLIC_URL || '', // ex.: https://central.grupormbcrm.com.br (links de convite)
     trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,
     // FORTUNE GERAL e PRODUCAO EVOLUTE
     boards: String(env.TRELLO_BOARDS || '5ce2b1f7f1bdde76a1695e79,5ce2ce6eaa53978d1a1b1366').split(',').map(s => s.trim()).filter(Boolean)

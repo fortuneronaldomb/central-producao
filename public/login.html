@@ -3,38 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Entrar · Central de Produção</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tema-crm.css">
 <link rel="stylesheet" href="/login.css">
 <link rel="icon" type="image/png" href="/img/favicon.png">
 </head>
 <body>
-<main class="box">
-  <div class="logo"><img src="/img/logo-grupo-rmb.png" alt="Grupo RMB"></div>
-  <div class="brand"><span><b>Central de Produção</b><small>Fortune · Evolute</small></span></div>
-  <h1>Bom te ver <em>de novo</em></h1>
-  <p class="sub">Entre com o seu usuário para ver os quadros FORTUNE GERAL e PRODUCAO EVOLUTE.</p>
+<div class="ent">
+<section class="ent-form">
+  <div class="logos"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><i></i><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>
   <form id="f" novalidate>
+    <div><h1>Bem-vindo de volta à <em>Central</em></h1><p class="sub">Entre com o seu usuário e senha.</p></div>
     <label>Usuário<input name="login" autocomplete="username" required autofocus></label>
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
     <p class="err" id="err" role="alert"></p>
-    <button type="submit">Entrar</button>
+    <button type="submit">Entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <p class="sub" style="font-size:13px;text-align:center">Sem acesso? Peça ao administrador para te mandar um convite.</p>
   </form>
-  <p class="note">Sem acesso? Peça ao administrador para criar o seu usuário.</p>
-</main>
+  <div class="ent-pe"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão segura</span><span>Central de Produção · Grupo RMB</span></div>
+</section>
+<aside class="ent-lado" aria-hidden="true">
+  <div class="ent-topo"><span>Central de Produção · Fortune e Evolute</span><span class="ent-relogio"><b id="hora"></b><span id="dia"></span></span></div>
+  <p class="ent-frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
+</aside>
+</div>
 <script>
+(function(){const f=()=>{const d=new Date();document.getElementById('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('dia').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');};f();setInterval(f,20000);})();
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');
-  err.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
+  err.textContent = ''; b.disabled = true;
   try {
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { location.href = '/'; return; }
     err.textContent = j.erro || 'Não foi possível entrar.';
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
-  b.disabled = false; b.textContent = 'Entrar';
+  b.disabled = false;
 });
 </script>
 </body>

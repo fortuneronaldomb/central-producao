@@ -46,7 +46,8 @@ test('configurações: usuários, papéis, quadros e senha', async t => {
 
   r = await call(A, 'POST', '/api/usuarios', { login: 'Sinara', nome: 'Sinara', senha: 'curta' }); assert.equal(r.status, 400);
   r = await call(A, 'POST', '/api/usuarios', { login: 'Sinara', nome: 'Sinara', senha: 'senha-da-sinara', quadros: ['FG'] }); assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { login: 'sinara', nome: 'Sinara', papel: 'usuario', quadros: ['FG'], ativo: true, criadoEm: (await (await call(A, 'GET', '/api/usuarios')).json()).usuarios.find(u => u.login === 'sinara').criadoEm });
+  const cri = await r.json();
+  assert.deepEqual({ login: cri.login, nome: cri.nome, papel: cri.papel, quadros: cri.quadros, ativo: cri.ativo, convite: cri.convite }, { login: 'sinara', nome: 'Sinara', papel: 'usuario', quadros: ['FG'], ativo: true, convite: undefined });
   r = await call(A, 'POST', '/api/usuarios', { login: 'sinara', nome: 'X', senha: 'senha-da-sinara' }); assert.equal(r.status, 400);
 
   const S = await login('sinara', 'senha-da-sinara');

@@ -48,3 +48,12 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
 .gr{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:end}
 .gr .tec{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px}
 .gr .tec label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}
+
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.pill.warn{color:var(--amb);background:color-mix(in srgb,var(--amb) 14%,transparent);font-weight:600}
+td.acao{white-space:nowrap;text-align:right}td.acao button{min-height:32px;font-size:12.5px}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}.topbar .ttl{flex:1}.topbar h1{margin:0}.topbar .sub{margin:2px 0 0}
+.panel.convite{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 5%,var(--card))}
+.convite-link{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.convite-link input{flex:1 1 280px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.btn-wa{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.btn-wa:hover{filter:brightness(.94)}.btn-wa svg{width:18px;height:18px}
