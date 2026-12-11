@@ -67,7 +67,8 @@ function createServer(cfg) {
       const url = new URL(req.url, 'http://x');
       const p = url.pathname;
       if (p === '/saude') return json(res, 200, { ok: true });
-      if (p === '/favicon.ico') return send(res, 204, '');
+      if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'img', 'favicon.png'), { 'Content-Type': 'image/png' });
+      if (/^\/img\/[a-z0-9-]+\.png$/.test(p)) return serveFile(res, path.join(PUB, p));
       if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
       if (p === '/login.css') return serveFile(res, path.join(PUB, 'login.css'));
       if (p === '/api/login' && req.method === 'POST') {

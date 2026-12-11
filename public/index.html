@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system
 a{color:var(--acc)}
 .side{background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px;gap:10px;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}
-.brand .mk{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font:italic 20px var(--serif);flex:none}
+.brand .mk{width:38px;height:38px;object-fit:contain;flex:none}
 .brand b{display:block;font-size:14px;line-height:1.2}.brand small{color:var(--mut);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
 nav.tabs{display:flex;flex-direction:column;gap:2px}
 nav.tabs .sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px}
@@ -195,10 +195,11 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent.replace(/[▲▼]/g,''):''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="icon" type="image/png" href="/img/favicon.png">
 </head>
 <body>
 <aside class="side">
-  <div class="brand"><span class="mk">R</span><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
+  <div class="brand"><img class="mk" src="/img/leao.png" alt="Grupo RMB"><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Seções"></nav>
   <div class="sidefoot" id="status">
     <span class="live" id="stFonte"><i></i>Trello ao vivo</span>
