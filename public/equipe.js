@@ -98,5 +98,30 @@
     });
     return out;
   }
-  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, registrosDe, norm };
+  /* Retrabalho registrado no comentário: "RETRABALHO: KAIQUE - 10 CAMISETAS - GRAVAÇÃO TORTA" (ou REFAZER, DEFEITO).
+     Sem nome na linha, conta para quem registrou FEITO: neste cartão antes do comentário. */
+  const RE_RET = /(^|[^A-Z])(RETRABALH\w*|REFAZER|REFIZ\w*|DEFEITO\w*|GRAVACAO\s+ERRADA|ERRO\s+(?:NA|DE)\s+GRAVACAO)([^A-Z]|$)/;
+  function retrabalhosDe(eq, c, regs) {
+    const P = todasPessoas(eq); const out = []; regs = regs || registrosDe(eq, c);
+    (c.comments || []).forEach((x, ci) => String(x.txt || '').split(/\n+/).forEach((linha, li) => {
+      const u = norm(linha).replace(/SILK\s*RYAN/g, ' ');
+      if (!RE_RET.test(u) || /\bSEM\s+(RETRABALHO|DEFEITO)|\bNAO\s+(TEM|HOUVE)\s+(RETRABALHO|DEFEITO)/.test(u)) return;
+      let pessoas = [];
+      for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u)) pessoas.push(p.nome);
+      let fonte = 'nome no comentário';
+      if (!pessoas.length) { pessoas = [...new Set(regs.filter(r => r.t <= x.t).flatMap(r => r.pessoas.map(p => p.nome)))]; fonte = 'quem registrou FEITO: no pedido'; }
+      const mq = u.match(/(?:^|[^\d])(\d{1,6})(?!\d)\s*(?!COR)/);
+      out.push({ id: c.id + ':r' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), pessoas, fonte, qtd: mq ? parseInt(mq[1], 10) : null });
+    }));
+    return out;
+  }
+  /* Pessoas da equipe apontadas no próprio cartão: campos Operador e Ajudante (qualquer campo cujo nome tenha essas palavras) e membros. */
+  function pessoasCampos(eq, c) {
+    const P = todasPessoas(eq); const out = new Map(); const ajud = new Set(eq.ajudantes.map(norm));
+    const add = (txt, papel, fonte) => { const u = norm(txt); for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u) && !out.has(k)) out.set(k, { nome: p.nome, papel: papel || (ajud.has(k) && !p.papeis.some(z => z.startsWith('resp:')) ? 'ajudante' : 'operador'), fonte }); };
+    for (const [n, v] of Object.entries(c.cf || {})) { if (v == null || v === true || v === 'true' || v === false) continue; const k = norm(n); if (/OPERADOR/.test(k)) add(String(v), 'operador', 'campo Operador'); else if (/AJUDANTE/.test(k)) add(String(v), 'ajudante', 'campo Ajudante'); }
+    (c.members || []).forEach(m => add(m, '', 'membro do cartão'));
+    return [...out.values()];
+  }
+  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, registrosDe, retrabalhosDe, pessoasCampos, norm };
 })(typeof window !== 'undefined' ? window : globalThis);

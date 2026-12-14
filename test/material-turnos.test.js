@@ -60,3 +60,13 @@ test('comentário FEITO: de uma parte não marca o pedido como pronto', () => {
   assert.strictEqual(M.comentOf({ comments: [{ t: 1, txt: 'FEITO: KAIQUE - 50 CAMISETAS - DTF TEXTIL' }] }).pronto, null);
   assert.ok(M.comentOf({ comments: [{ t: 1, txt: 'FEITO: KAIQUE - 50 CAMISETAS - DTF TEXTIL. PEDIDO PRONTO' }] }).pronto);
 });
+
+test('retrabalho e responsáveis do cartão', () => {
+  const E = globalThis.Equipe, eq = E.valida(E.PADRAO);
+  const c = { id: 'y', setores: ['LASER'], members: ['Ruan Silva', 'Fortune Produção'], cf: { Operador: 'KAIQUE', Ajudante: 'BIA' }, comments: [
+    { t: 1, txt: 'FEITO: RUAN - 80 COPOS - LASER' }, { t: 2, txt: 'RETRABALHO: 5 COPOS - GRAVAÇÃO TORTA' }, { t: 3, txt: 'conferido, sem retrabalho' } ] };
+  const rt = E.retrabalhosDe(eq, c);
+  assert.strictEqual(rt.length, 1); assert.deepStrictEqual(rt[0].pessoas, ['Ruan']);
+  const pc = E.pessoasCampos(eq, c).map(p => p.nome + ':' + p.papel).sort();
+  assert.deepStrictEqual(pc, ['Bia:ajudante', 'Kaique:operador', 'Ruan:operador']);
+});

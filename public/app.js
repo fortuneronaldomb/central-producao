@@ -19,8 +19,8 @@ const sorts = {};
 let alertSev = '';
 let prazoChip = '';
 
-const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['turnos', 'Produção por turno', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['conferencia', 'Conferência com o Trello', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
-const ICO = { turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['turnos', 'Produção por turno', 'op'], ['ranking', 'Ranking da equipe', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['conferencia', 'Conferência com o Trello', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
+const ICO = { ranking: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
@@ -541,7 +541,16 @@ let _rgCache = null;
 function registrosTodos() {
   if (_rgCache && _rgCache.m === MODEL && _rgCache.eq === EQUIPE) return _rgCache.v;
   const eq = eqAtual(); const v = [];
-  for (const c of MODEL.cards) { const r = window.Equipe.registrosDe(eq, c); c._rgs = r; for (const x of r) v.push(Object.assign(Object.create(c), { _rg: x })); }
+  for (const c of MODEL.cards) {
+    const r = window.Equipe.registrosDe(eq, c);
+    // campos Operador/Ajudante e membros do cartão que são da equipe: entram uma vez por pedido, só se a pessoa não tem FEITO: nele
+    const ja = new Set(r.flatMap(x => x.pessoas.map(p => window.Equipe.norm(p.nome))));
+    const extra = window.Equipe.pessoasCampos(eq, c).filter(p => !ja.has(window.Equipe.norm(p.nome)));
+    const st = (c.producoes || [])[(c.producoes || []).length - 1];
+    const t = st ? (st.fim || st.ini) : c.concl;
+    if (extra.length && t) r.push({ id: c.id + ':campos', t, por: '', txt: 'Responsáveis do cartão (' + extra.map(p => p.fonte).filter((f, i, a) => a.indexOf(f) === i).join(', ') + ')', qtd: c.qtd || 0, produto: c.qtd ? 'peças (descrição)' : '', pessoas: extra.map(p => ({ nome: p.nome, papel: p.papel })), tec: c.setores.filter(x => x !== 'ND'), tecFonte: 'cartão', cores: null, campo: true });
+    c._rgs = r; for (const x of r) v.push(Object.assign(Object.create(c), { _rg: x }));
+  }
   _rgCache = { m: MODEL, eq: EQUIPE, v }; return v;
 }
 const rgPessoas = r => r.pessoas.map(p => p.nome + (p.papel === 'ajudante' ? ' (aj.)' : '')).join(', ');
@@ -611,7 +620,7 @@ function renderNav() {
 function render() {
   if (!MODEL) return;
   renderViews(); renderNav();
-  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, ranking: vRanking, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -1233,6 +1242,91 @@ function vTurnos(el) {
   Object.values(pess).forEach(p => { D['tp_' + p.nm] = ['O que ' + p.nm + ' fez ' + R.nome, p.cs, colsR]; });
   D.rg_all = ['Registros de produção ' + R.nome, rgP, colsR]; Object.keys(tecTot).forEach(t => { D['rg_t_' + t] = ['Registros · ' + (SECTOR_N[t] || t), rgP.filter(x => (x._rg.tec.length ? x._rg.tec : ['ND']).includes(t)), colsR]; });
   bindDrill(el, D);
+}
+
+/* ---------------- ranking da equipe ---------------- */
+// Medir para reconhecer: pontos vêm dos comentários "FEITO:" (quem fez, quanto, técnica), do tempo na lista Em produção,
+// do prazo do cartão e dos comentários "RETRABALHO:"/cartão reaberto (qualidade).
+let RK_PAPEL = 'operador';
+const RK_PTS = { pedido: 10, pecas50: 1, prazo: 5, mesmoDia: 3, retrab: 15 };
+function rankingDados(R) {
+  const eq = eqAtual(), now = MODEL.now; const RG = registrosTodos();
+  const inR = t => t >= R.a && t <= R.b;
+  const P = new Map();
+  const get = nm => { if (!P.has(nm)) P.set(nm, { nome: nm, op: 0, aj: 0, ped: new Map(), pecas: 0, tempos: [], prazoOk: 0, prazoN: 0, mesmoDia: 0, retrab: [], tec: new Set(), dias: new Set(), regs: [] }); return P.get(nm); };
+  for (const x of RG) {
+    if (!inR(x._rg.t) || !filt([x], { noPeriod: true }).length) continue;
+    for (const pp of x._rg.pessoas) {
+      const s = get(pp.nome); s[pp.papel === 'ajudante' ? 'aj' : 'op']++; s.pecas += x._rg.qtd; s.regs.push(x);
+      x._rg.tec.forEach(t => s.tec.add(t)); s.dias.add(dayN(x._rg.t));
+      if (!s.ped.has(x.id)) s.ped.set(x.id, Object.getPrototypeOf(x));
+    }
+  }
+  for (const s of P.values()) for (const c of s.ped.values()) {
+    const myT = s.regs.filter(r => r.id === c.id).map(r => r._rg.t);
+    const st = (c.producoes || []).find(p => myT.some(t => p.ini <= t + 2 * 36e5 && (p.fim || now) >= t - 2 * 36e5));
+    if (st && st.fim) { s.tempos.push(st.fim - st.ini); if (dayN(st.fim) === dayN(st.ini)) s.mesmoDia++; }
+    if (c.concl && c.dueDay != null) { s.prazoN++; if (dayN(c.concl) <= c.dueDay) s.prazoOk++; }
+    for (const r of window.Equipe.retrabalhosDe(eq, c, c._rgs)) if (inR(r.t) && r.pessoas.includes(s.nome)) s.retrab.push(Object.assign(Object.create(c), { _rt: r }));
+    if (c.reaberto && c.retornos && c.retornos.some(m => inR(m.t) && m.t > Math.min(...myT))) s.retrab.push(Object.assign(Object.create(c), { _rt: { t: c.retornos[c.retornos.length - 1].t, txt: 'Pedido voltou para produção depois de pronto', fonte: 'cartão reaberto', pessoas: [s.nome] } }));
+  }
+  const lista = [...P.values()].map(s => {
+    const n = s.ped.size;
+    s.papel = s.op >= s.aj ? 'operador' : 'ajudante';
+    s.med = s.tempos.length ? median(s.tempos) : null;
+    s.qual = n ? Math.max(0, Math.round(100 * (1 - s.retrab.length / n))) : null;
+    s.pont = s.prazoN ? Math.round(100 * s.prazoOk / s.prazoN) : null;
+    s.pts = Math.max(0, n * RK_PTS.pedido + Math.floor(s.pecas / 50) * RK_PTS.pecas50 + s.prazoOk * RK_PTS.prazo + s.mesmoDia * RK_PTS.mesmoDia - s.retrab.length * RK_PTS.retrab);
+    return s;
+  });
+  return lista;
+}
+function rkBadges(s, grupo) {
+  const b = []; const top = (f, ok) => ok && grupo.every(o => o === s || f(o) <= f(s));
+  if (top(o => o.pecas, s.pecas > 0)) b.push(['🔥', 'Máquina de produção', 'mais peças no período']);
+  if (s.med != null && s.tempos.length >= 3 && grupo.every(o => o === s || o.med == null || o.tempos.length < 3 || o.med >= s.med)) b.push(['⚡', 'Relâmpago', 'menor tempo mediano em produção']);
+  if (s.ped.size >= 3 && !s.retrab.length) b.push(['🎯', 'Zero retrabalho', 'nenhum retrabalho no período']);
+  if (s.prazoN >= 3 && s.pont >= 90) b.push(['⏰', 'Pontual', s.pont + '% dos pedidos prontos no prazo']);
+  if (s.tec.size >= 3) b.push(['🧰', 'Multitécnica', s.tec.size + ' técnicas diferentes']);
+  if (s.dias.size >= 4) b.push(['📅', 'Sempre presente', 'registrou produção em ' + s.dias.size + ' dias']);
+  if (s.subiu) b.push(['🚀', 'Em alta', 'mais pontos que no período anterior']);
+  return b;
+}
+const rkCor = nm => { let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + h + ' 62% 46%)'; };
+const rkAv = (nm, big) => '<span class="rk-av' + (big ? ' big' : '') + '" style="background:' + rkCor(nm) + '">' + esc(nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()) + '</span>';
+function vRanking(el) {
+  const R = perRange(), PV = perPrev();
+  const todos = rankingDados(R); const ant = rankingDados({ a: PV.a, b: PV.b });
+  for (const s of todos) { const o = ant.find(a => a.nome === s.nome); s.ptsAnt = o ? o.pts : 0; s.subiu = o && s.pts > o.pts; }
+  const grupo = todos.filter(s => s.papel === RK_PAPEL).sort((a, b) => b.pts - a.pts || b.pecas - a.pecas);
+  const maxPts = Math.max(1, ...grupo.map(s => s.pts));
+  const medal = ['🥇', '🥈', '🥉'];
+  const stat = (ic, v, l) => '<span class="rk-st" title="' + esc(l) + '">' + ic + ' <b>' + esc(v) + '</b> <small>' + esc(l) + '</small></span>';
+  const podio = grupo.slice(0, 3);
+  const ordem = [1, 0, 2].filter(i => podio[i]);
+  el.innerHTML = '<div class="rk-head"><div><h2>🏆 Ranking da equipe</h2><p class="note">Para reconhecer quem faz acontecer. Os pontos vêm do que a própria equipe registra no Trello: comentários <b>FEITO:</b> (quem fez, quanto e a técnica), os campos <b>Operador</b> e <b>Ajudante</b> e os membros do cartão, o horário em "Em produção", o prazo do pedido e os comentários <b>RETRABALHO:</b>.</p></div>' +
+    '<div class="rk-ctl"><div class="seg" role="group" aria-label="Quem">' + [['operador', '👷 Operadores'], ['ajudante', '🤝 Ajudantes']].map(([k, n]) => '<button type="button" data-rkp="' + k + '" aria-pressed="' + (RK_PAPEL === k) + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
+    (!grupo.length ? '<div class="rk-vazio"><div class="rk-big">🏁</div><h3>A corrida ainda não começou ' + esc(R.nome) + '</h3><p>Nenhum comentário <b>FEITO:</b> de ' + (RK_PAPEL === 'operador' ? 'operadores' : 'ajudantes') + ' no período. É só a equipe comentar no cartão o que fez:</p><pre>FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR</pre><p class="note">Troque o período para Semana ou Mês para ver mais registros.</p></div>' :
+    '<div class="rk-podio">' + ordem.map(i => { const s = podio[i]; return '<div class="rk-pd p' + (i + 1) + '" data-rk="' + esc(s.nome) + '" role="button" tabindex="0"><div class="rk-medal">' + medal[i] + '</div>' + rkAv(s.nome, true) + '<div class="rk-nm">' + esc(s.nome) + '</div><div class="rk-pts"><b data-cnt="' + s.pts + '">' + s.pts + '</b> pts</div><div class="rk-bdg">' + rkBadges(s, grupo).map(b => '<span title="' + esc(b[1] + ': ' + b[2]) + '">' + b[0] + '</span>').join('') + '</div><div class="rk-step">' + (i + 1) + 'º</div></div>'; }).join('') + '</div>' +
+    '<ol class="rk-lista">' + grupo.map((s, i) => { const bd = rkBadges(s, grupo); const dv = s.pts - s.ptsAnt; return '<li data-rk="' + esc(s.nome) + '" role="button" tabindex="0" style="--d:' + (i * 60) + 'ms"><span class="rk-pos">' + (i < 3 ? medal[i] : (i + 1) + 'º') + '</span>' + rkAv(s.nome) +
+      '<div class="rk-main"><div class="rk-l1"><b>' + esc(s.nome) + '</b><span class="rk-ptsm">' + s.pts + ' pts</span><span class="rk-dv ' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + '" title="vs ' + esc(PV.nome) + '">' + (dv > 0 ? '▲ +' + dv : dv < 0 ? '▼ ' + dv : '= ') + '</span></div>' +
+      '<div class="rk-bar"><i style="width:' + (100 * s.pts / maxPts).toFixed(1) + '%;background:' + rkCor(s.nome) + '"></i></div>' +
+      '<div class="rk-sts">' + stat('📦', s.ped.size, s.ped.size === 1 ? 'pedido' : 'pedidos') + stat('🧮', s.pecas.toLocaleString('pt-BR'), 'peças') + stat('⏱️', s.med != null ? durTxt(s.med) : '—', 'tempo mediano') + stat('⏰', s.pont != null ? s.pont + '%' : '—', 'no prazo') + stat('✨', s.qual != null ? s.qual + '%' : '—', 'sem retrabalho') + stat('🧰', s.tec.size, s.tec.size === 1 ? 'técnica' : 'técnicas') + '</div>' +
+      (bd.length ? '<div class="rk-bdgs">' + bd.map(b => '<span class="rk-b" title="' + esc(b[2]) + '">' + b[0] + ' ' + esc(b[1]) + '</span>').join('') + '</div>' : '') + '</div></li>'; }).join('') + '</ol>') +
+    '<details class="panel rk-regras"><summary><b>Como os pontos são calculados</b></summary><ul class="prose">' +
+    '<li><b>+' + RK_PTS.pedido + '</b> por pedido da pessoa no período: comentário FEITO:, campo Operador/Ajudante ou membro do cartão. A mesma pessoa conta uma vez só por pedido; as peças vêm do FEITO: e, sem ele, da descrição do cartão.</li><li><b>+' + RK_PTS.pecas50 + '</b> a cada 50 peças registradas</li>' +
+    '<li><b>+' + RK_PTS.prazo + '</b> por pedido que ficou pronto (embalado) até o dia do prazo</li><li><b>+' + RK_PTS.mesmoDia + '</b> por pedido que entrou e saiu de "Em produção" no mesmo dia</li>' +
+    '<li><b>−' + RK_PTS.retrab + '</b> por retrabalho: comentário <code>RETRABALHO: NOME - QTD - MOTIVO</code> (também vale REFAZER ou DEFEITO), ou pedido que voltou para produção depois de pronto. Sem nome no comentário, conta para quem registrou FEITO: naquele pedido.</li>' +
+    '<li>Operador ou ajudante: pelo que a pessoa mais fez no período (quem está na lista de ajudantes, ou vem depois de AJUDANTE no comentário, conta como ajudante).</li>' +
+    '<li>Rapidez aparece como medalha ⚡ e não soma pontos, porque cada técnica tem um tempo natural diferente.</li>' +
+    '<li>Os números dependem do registro: quem não comenta FEITO: não aparece. O ranking é para reconhecer e motivar, não para punir.</li></ul></details>';
+  // animação dos números do pódio
+  el.querySelectorAll('[data-cnt]').forEach(b => { const v = +b.dataset.cnt; if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(v * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  el.querySelectorAll('[data-rkp]').forEach(b => b.onclick = () => { RK_PAPEL = b.dataset.rkp; render(); });
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgtxt', 'link'];
+  el.querySelectorAll('[data-rk]').forEach(n => { const f = () => { const s = grupo.find(x => x.nome === n.dataset.rk); if (!s) return; openList(s.nome + ' · o que fez ' + R.nome + (s.retrab.length ? ' (' + s.retrab.length + ' retrabalho' + (s.retrab.length > 1 ? 's' : '') + ')' : ''), s.regs.concat(s.retrab.map(r => Object.assign(Object.create(r), { _rg: { t: r._rt.t, por: r._rt.por, txt: '⚠ ' + r._rt.txt + ' (' + r._rt.fonte + ')', qtd: r._rt.qtd || 0, produto: 'retrabalho', pessoas: [{ nome: s.nome, papel: '' }], tec: [] } }))).sort((a, b) => b._rg.t - a._rg.t), colsR); }; n.onclick = f; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
 }
 
 function vPrazos(el) {
