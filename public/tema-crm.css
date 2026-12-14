@@ -96,3 +96,6 @@ button.lnk { background: none; border: 0; padding: 0; color: var(--acc2); font: 
 :root[data-tema=noite] .pill.lg-falta { background: #4a1f1f; color: #ffb4b4; }
 :root[data-tema=noite] .pill.lg-fornecedor, :root[data-tema=noite] .pill.lg-aguard_coleta { background: #4a3a1a; color: #ffd98a; }
 :root[data-tema=noite] .pill.lg-coletado, :root[data-tema=noite] .pill.lg-entregue { background: #1b3d35; color: #9fe3cf; }
+.chips a.chip { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line, #e6e2dc); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 13px; background: var(--card, #fff); }
+.chips a.chip:hover { border-color: var(--acc); color: var(--acc2); }
+h2[id^="mt-"] { scroll-margin-top: 90px; }

@@ -338,6 +338,7 @@ function build(raw, P) {
       const gt = grpOf(m.to), gf = grpOf(m.from);
       if (!c.chegada && (gt === 'casa' || gt === 'prod' || gt === 'concl') && (gf === 'pre' || gf === 'bloq')) { c.chegada = m.t; c.chegadaLista = m.toN; c.chegadaPor = m.by; c.chegadaDe = m.from; }
       if (m.to === 'material_chegou' && !c.chegada) { c.chegada = m.t; c.chegadaLista = m.toN; c.chegadaPor = m.by; c.chegadaDe = m.from; }
+      if (m.to === 'material_chegou' && m.from !== 'material_chegou') (c.entrouChegou = c.entrouChegou || []).push(m);
       if (m.to === 'fila_producao') c.liberado = m.t;
       if (m.to === 'em_producao') c.inicio = m.t;
       // pronto (definido por Ronaldo em 14/12) = depois de embalado: primeira entrada em "Pedidos prontos" ou qualquer lista depois dela,
