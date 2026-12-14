@@ -62,5 +62,41 @@
     for (const k of fazendo.keys()) ajudando.delete(k);
     return { fazendo: [...fazendo.values()], ajudando: [...ajudando.values()], grupos: gruposDoPedido(eq, c) };
   }
-  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, norm };
+  /* Registro do que foi feito, escrito no comentário do cartão. Uma linha por registro:
+       FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR
+       FEITO: KAIQUE - 50 CAMISETAS - DTF TEXTIL
+     Também aceita a forma falada ("Ruan fez 50 copos gravação laser"). Precisa de: palavra FEITO/FEZ/FIZERAM,
+     pelo menos uma pessoa da equipe e a quantidade. A técnica vem da linha; se não estiver lá e o pedido tiver
+     uma técnica só, usa a do cartão. Ajudante = quem está na lista de ajudantes ou vem depois de "AJUDANTE". */
+  const RE_FEZ = /(^|[^A-Z])(FEIT[OA]S?|FEZ|FIZ|FIZERAM|FIZEMOS|PRODUZI\w*)([^A-Z]|$)/;
+  function registrosDe(eq, c) {
+    const PM = G.PainelModel; const P = todasPessoas(eq); const out = [];
+    const ajud = new Set(eq.ajudantes.map(norm));
+    (c.comments || []).forEach((x, ci) => {
+      String(x.txt || '').split(/\n+/).forEach((linha, li) => {
+        const u = norm(linha).replace(/SILK\s*RYAN/g, ' SILKCIL ');
+        if (!RE_FEZ.test(u)) return;
+        // quantidade: primeiro número que não seja de cores, lados, horas ou data
+        const sem = u.replace(/\d{1,2}\s*[\/\-]\s*\d{1,2}(\s*[\/\-]\s*\d{2,4})?/g, ' ').replace(/\b\d+\s*(COR(ES)?|LADOS?|H|HORAS?|MIN\w*|X)\b/g, ' ');
+        const mq = sem.match(/(?:^|[^\d])(\d{1,3}(?:\.\d{3})+|\d{1,6})(?!\d)\s*(?:UN\w*\.?|P[CÇ]S?\.?|PECAS?)?\s*([A-Z][A-Z]{2,})?/);
+        if (!mq) return;
+        const qtd = parseInt(mq[1].replace(/\./g, ''), 10); if (!(qtd > 0) || qtd > 500000) return;
+        const marc = []; u.replace(/\b(AJUD\w*|OPERADOR\w*|OPERANDO)/g, (mm, w, i) => { marc.push({ i, papel: /^AJUD/.test(w) ? 'ajudante' : 'operador' }); return mm; });
+        const pessoas = [];
+        for (const [k, p] of P) {
+          const re = new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)'); const m = re.exec(u); if (!m) continue;
+          const mk = marc.filter(z => z.i < m.index).pop();
+          const papel = mk ? mk.papel : (ajud.has(k) && !p.papeis.some(z => z.startsWith('resp:') || z.startsWith('apoio:'))) ? 'ajudante' : 'operador';
+          pessoas.push({ nome: p.nome, papel });
+        }
+        if (!pessoas.length) return;
+        let tec = PM ? PM.sectorsFrom([u.replace(/SILKCIL/g, 'SILK RYAN CILINDRICO')]) : [], tecFonte = 'comentário';
+        if (!tec.length) { const cs = (c.setores || []).filter(s => s !== 'ND'); if (cs.length === 1) { tec = cs; tecFonte = 'cartão'; } else tecFonte = ''; }
+        const mc = u.match(/(\d)\s*COR(ES)?/);
+        out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), qtd, produto: mq[2] && !/^(DE|DA|DO|EM|NA|NO|COM|UNIDADES?|PECAS?)$/.test(mq[2]) ? mq[2].toLowerCase() : '', pessoas, tec, tecFonte, cores: mc ? +mc[1] : null });
+      });
+    });
+    return out;
+  }
+  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, registrosDe, norm };
 })(typeof window !== 'undefined' ? window : globalThis);

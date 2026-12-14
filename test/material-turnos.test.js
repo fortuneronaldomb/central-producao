@@ -36,3 +36,27 @@ test('previsão de chegada: só o que foi escrito até a chegada', () => {
   assert.strictEqual(M.fmtD(M.dayStart(M.prevChegadaOf(c, now).day) + 12 * 36e5), '09/12');
   assert.strictEqual(M.fmtD(M.dayStart(M.prevChegadaOf(c, now, Date.UTC(2026, 11, 4, 15)).day) + 12 * 36e5), '03/12');
 });
+
+test('registro FEITO: pessoas, papel, quantidade e técnica', () => {
+  require('../public/equipe.js');
+  const E = globalThis.Equipe, eq = E.valida(E.PADRAO);
+  const c = { id: 'x', setores: ['SILK'], comments: [
+    { t: 1, by: 'A', txt: 'FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR\nFEITO: KAIQUE - 50 CAMISETAS - DTF TÊXTIL' },
+    { t: 2, txt: 'Ruan fez 50 copos gravação laser' },
+    { t: 3, txt: 'FEITO 1.200 CANETAS OPERADOR ANTONIO AJUDANTE: BIA, MARIO' },
+    { t: 4, txt: 'PREVISAO DE CHEGADA DIA 14/12' }
+  ] };
+  const r = E.registrosDe(eq, c);
+  assert.strictEqual(r.length, 4);
+  assert.deepStrictEqual(r[0].pessoas, [{ nome: 'Guilherme', papel: 'operador' }, { nome: 'Davi', papel: 'ajudante' }]);
+  assert.strictEqual(r[0].qtd, 300); assert.deepStrictEqual(r[0].tec, ['SILK']); assert.strictEqual(r[0].cores, 1);
+  assert.deepStrictEqual(r[1].tec, ['DTFTX']); assert.strictEqual(r[1].qtd, 50);
+  assert.deepStrictEqual(r[2].tec, ['LASER']);
+  assert.strictEqual(r[3].qtd, 1200);
+  assert.deepStrictEqual(r[3].pessoas.map(p => p.papel), ['operador', 'ajudante', 'ajudante']);
+});
+
+test('comentário FEITO: de uma parte não marca o pedido como pronto', () => {
+  assert.strictEqual(M.comentOf({ comments: [{ t: 1, txt: 'FEITO: KAIQUE - 50 CAMISETAS - DTF TEXTIL' }] }).pronto, null);
+  assert.ok(M.comentOf({ comments: [{ t: 1, txt: 'FEITO: KAIQUE - 50 CAMISETAS - DTF TEXTIL. PEDIDO PRONTO' }] }).pronto);
+});

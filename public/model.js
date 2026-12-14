@@ -224,7 +224,9 @@ function comentOf(c) {
     if (neg) { if (!out.pend) out.pend = ev; continue; }
     if (!out.saida) { const tipo = COM_RE.entregue.test(u) ? 'entregue' : COM_RE.retirado.test(u) ? 'retirado' : COM_RE.enviado.test(u) ? 'enviado' : ''; if (tipo) out.saida = Object.assign({ tipo }, ev); }
     if (!out.pago && COM_RE.pago.test(u)) out.pago = ev;
-    if (!out.pronto && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
+    // "FEITO: KAIQUE - 50 CAMISETAS - DTF" é registro de uma parte do trabalho, não diz que o pedido inteiro está pronto
+    const registro = /(^|\n)\s*FEIT[OA]S?\s*:/.test(u) && !/PRONTO|TUDO|FINALIZ|CONCLUID|COMPLET/.test(u);
+    if (!out.pronto && !registro && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
   }
   // o que o comentário mais recente e relevante indica
   const ult = [out.saida && { k: 'saiu', e: out.saida }, out.pronto && !out.pronto.parcial && { k: 'pronto', e: out.pronto }, out.pronto && out.pronto.parcial && { k: 'parcial', e: out.pronto }, out.pend && { k: 'pendencia', e: out.pend }].filter(Boolean).sort((a, b) => b.e.t - a.e.t)[0];
