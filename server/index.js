@@ -141,7 +141,8 @@ function createServer(cfg) {
         // a cópia compartilhada tem os dois quadros: só quem vê os dois lê ou grava
         if (/^(snap|resumo)\//.test(dp) && !todosQuadros(user)) return req.method === 'GET' ? json(res, 200, { exists: false, data: null }) : json(res, 200, { ok: true, ignorado: true });
         // configurações da equipe e metas: só administradores alteram
-        if (req.method === 'PUT' && /^(equipe|metas|entrada)\//.test(dp) && !isAdmin(user)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
+        // usuário comum só grava o que o próprio painel salva ao ler o Trello (cópia, resumo e controle do backup); o resto é do administrador
+        if ((req.method === 'PUT' || req.method === 'DELETE') && !isAdmin(user) && !/^(snap|resumo|backup)\//.test(dp)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
         try {
           if (req.method === 'GET') return json(res, 200, store.get(dp));
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }

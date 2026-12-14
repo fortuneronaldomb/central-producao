@@ -1303,13 +1303,13 @@ function vAlertas(el) {
   const m = MODEL; const o = filt(m.open).filter(c => c.alertas.length && (!alertSev || c.sev === alertSev)).sort((a, b) => b.urg - a.urg);
   const cnt = s => filt(m.open).filter(c => c.sev === s).length;
   el.innerHTML = '<h2>Central de alertas</h2><p class="note">Alertas visíveis ao abrir esta página, recalculados a cada leitura do Trello. Nenhuma notificação automática (e-mail, WhatsApp ou Trello) está configurada. Vários sinais do mesmo pedido aparecem agrupados numa linha.</p>' +
-    '<div class="panel"><h3>Limites dos alertas</h3><div class="params">' +
+    (!souAdmin() ? '<p class="note">Limites dos alertas: vence em até ' + P.horizonDU + ' du, parado após ' + P.paradoDU + ' du, sem atualização após ' + P.semAtualiz + ' dias, ' + P.remarcMin + ' remarcações. Só o administrador altera.</p>' : '<div class="panel"><h3>Limites dos alertas</h3><div class="params">' +
     [['horizonDU', 'Vence em até (dias úteis)'], ['paradoDU', 'Parado na etapa após (dias úteis)'], ['semAtualiz', 'Sem atualização após (dias)'], ['remarcMin', 'Remarcações para alertar']].map(([k, l]) => '<label>' + esc(l) + '<input type="number" min="0" max="60" data-p="' + k + '" value="' + P[k] + '"></label>').join('') +
-    '<button type="button" id="btnP">Aplicar</button></div><p class="note">Critério inicial: não há prazos padrão por etapa registrados no Trello, então usamos 3 dias úteis para "vence em breve" e para "parado", 7 dias sem atualização e 2 remarcações. Ajuste e clique em Aplicar; fica salvo neste navegador.</p></div>' +
+    '<button type="button" id="btnP">Aplicar</button></div><p class="note">Critério inicial: não há prazos padrão por etapa registrados no Trello, então usamos 3 dias úteis para "vence em breve" e para "parado", 7 dias sem atualização e 2 remarcações. Ajuste e clique em Aplicar; vale para todos os usuários.</p></div>') +
     '<div class="chips">' + [['', 'Todas'], ['critico', 'Crítico'], ['alto', 'Alto'], ['medio', 'Médio'], ['baixo', 'Baixo']].map(([k, n]) => '<button type="button" data-sev="' + k + '" aria-pressed="' + (alertSev === k) + '">' + esc(n) + (k ? ' (' + cnt(k) + ')' : '') + '</button>').join('') + '</div>' +
     '<div class="toolbar">' + csvBtn('alertas') + '</div>' + table('alertas', o, ['sev', 'emp', 'ped', 'cli', 'setor', 'etapa', 'prazo', 'motivo', 'vend', 'acao', 'link'], { sort: null });
   el.querySelectorAll('[data-sev]').forEach(b => b.onclick = () => { alertSev = b.dataset.sev; render(); });
-  $('#btnP').onclick = () => { el.querySelectorAll('[data-p]').forEach(i => { const v = parseInt(i.value, 10); if (!isNaN(v)) P[i.dataset.p] = v; }); LS.set('painel.params', P); rebuild(''); };
+  const bp = $('#btnP'); if (bp) bp.onclick = async () => { el.querySelectorAll('[data-p]').forEach(i => { const v = parseInt(i.value, 10); if (!isNaN(v)) P[i.dataset.p] = v; }); LS.set('painel.params', P); try { if (db) await db.doc('metas/alertas').set(Object.assign({}, P)); } catch (e) { } rebuild(''); };
 }
 
 function vPlano(el) {
@@ -1433,6 +1433,8 @@ window.addEventListener('hashchange', () => { const h = location.hash.replace('#
     return;
   }
   loadEquipe();
+  // limites dos alertas: definidos pelo administrador e iguais para todos
+  try { const d = await db.doc('metas/alertas').get(); if (d && d.exists) { const v = d.data(); for (const k of Object.keys(P)) if (Number.isFinite(v[k])) P[k] = v[k]; } } catch (e) { }
   await loadAll(false);
   setInterval(() => { if (document.visibilityState === 'visible' && !loading && Date.now() - lastFullAt > 9.5 * 60e3) loadAll(true); }, 60e3);
 })();

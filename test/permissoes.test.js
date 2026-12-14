@@ -93,9 +93,10 @@ test('equipe e metas: só administrador grava', async t => {
   const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
   const login = async (l, s) => { const r = await fetch(base + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ login: l, senha: s }) }); return Object.assign({ Cookie: r.headers.get('set-cookie').split(';')[0] }, J); };
   const A = await login('ronaldo', 'senha-forte-1'), U = await login('leo', 'senha-do-leo');
-  for (const p of ['equipe/config', 'metas/config']) {
+  for (const p of ['equipe/config', 'metas/config', 'metas/alertas', 'qualquer/outra']) {
     let r = await fetch(base + '/api/db/' + p, { method: 'PUT', headers: U, body: '{"x":1}' }); assert.equal(r.status, 403);
     r = await fetch(base + '/api/db/' + p, { method: 'PUT', headers: A, body: '{"x":1}' }); assert.equal(r.status, 200);
     r = await fetch(base + '/api/db/' + p, { headers: U }); assert.deepEqual((await r.json()).data, { x: 1 });
   }
+  assert.equal((await fetch(base + '/api/db/resumo/atual', { method: 'PUT', headers: U, body: '{"x":1}' })).status, 200);
 });
