@@ -85,3 +85,14 @@ main{padding:18px 24px 40px}
 .kc .t1{flex-wrap:wrap}
 .eb{display:inline-block;font:600 10.5px/1.6 var(--sans);letter-spacing:.04em;text-transform:uppercase;padding:0 7px;border-radius:5px;color:#fff;background:var(--ec,#8A8D92)}
 .eb.e-fo{--ec:var(--e-fo)}.eb.e-ev{--ec:var(--e-ev)}.eb.e-rmb{--ec:var(--e-rmb)}
+
+/* previsão de material e turnos */
+tr.clk { cursor: pointer; }
+tr.clk:hover td { background: var(--tint); }
+button.lnk { background: none; border: 0; padding: 0; color: var(--acc2); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pill.lg-falta { background: #fde7e7; color: #a11d1d; }
+.pill.lg-fornecedor, .pill.lg-aguard_coleta { background: #fdf1dc; color: #8a5a00; }
+.pill.lg-coletado, .pill.lg-entregue { background: #e3f3ee; color: #1d6b57; }
+:root[data-tema=noite] .pill.lg-falta { background: #4a1f1f; color: #ffb4b4; }
+:root[data-tema=noite] .pill.lg-fornecedor, :root[data-tema=noite] .pill.lg-aguard_coleta { background: #4a3a1a; color: #ffd98a; }
+:root[data-tema=noite] .pill.lg-coletado, :root[data-tema=noite] .pill.lg-entregue { background: #1b3d35; color: #9fe3cf; }

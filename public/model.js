@@ -154,8 +154,9 @@ function origemOf(c) {
   return { k: 'nd', ev: 'sem registro de origem' };
 }
 // previsão de chegada do material escrita em comentário ou descrição ("PREVISAO DE CHEGADA DIA 03-12", "Previsao de chegada em 11/12/26")
-function prevChegadaOf(c, now) {
-  const src = [...c.comments.slice().reverse().map(x => ({ t: x.t, s: x.txt })), { t: c.created, s: c.desc }];
+function prevChegadaOf(c, now, ate) {
+  // ate: só considera o que foi escrito até esse instante (para comparar a previsão com a chegada real)
+  const src = [...c.comments.filter(x => ate == null || x.t <= ate).reverse().map(x => ({ t: x.t, s: x.txt })), { t: c.created, s: c.desc }];
   const re = /PREVIS[AÃ]O\s+(?:DE\s+)?(?:CHEGADA|ENTREGA\s+DO\s+FORNECEDOR|DE\s+REPOSI[CÇ][AÃ]O)\s*(?:DIA|EM|PARA|:|-)?\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?/i;
   const nowY = new Date(now - OFF).getUTCFullYear();
   for (const x of src) {
@@ -168,6 +169,42 @@ function prevChegadaOf(c, now) {
   }
   return null;
 }
+// situação do transporte do material comprado: campo STE + comentário mais recente sobre fornecedor/transportadora.
+// Ordem de avanço: no fornecedor (1) → aguardando coleta (2) → coletado/em trânsito (3) → consta entregue (4). "Em falta" vale à parte.
+const LOG_N = { falta: 'Em falta no fornecedor', fornecedor: 'No fornecedor (separação/produção)', aguard_coleta: 'Aguardando a transportadora coletar', coletado: 'Coletado / em trânsito', entregue: 'Consta como entregue (conferir no estoque)', '': 'Sem informação de transporte' };
+const LOG_RANK = { fornecedor: 1, aguard_coleta: 2, coletado: 3, entregue: 4 };
+function logTxt(u) {
+  if (/EM FALTA|FALTA NO FORNECEDOR|SEM ESTOQUE NO FORNECEDOR|FORNECEDOR SEM ESTOQUE/.test(u)) return 'falta';
+  if (/CONSTA COMO ENTREGUE|CONSTA ENTREGUE|RASTREIO.*ENTREGUE/.test(u)) return 'entregue';
+  if (/AGUARDANDO\s+(?:A\s+)?(?:TRANSPORTADORA|COLETA)|AGUARDANDO\s+COLETAR/.test(u)) return 'aguard_coleta';
+  if (/TRANSPORTADORA\s+(?:JA\s+)?(?:COLETOU|RETIROU|BUSCOU|PEGOU)|MATERIAL\s+COLETADO|\bCOLETAD[OA]S?\b|EM\s+TRANSITO|SAIU\s+PARA\s+ENTREGA|DESPACHAD|\bPOSTAD[OA]/.test(u)) return 'coletado';
+  if (/EM\s+SEPARACAO|MATERIAL\s+EM\s+PRODUCAO|EM\s+PRODUCAO\s+NO\s+FORNECEDOR|FORNECEDOR\s+(?:PRODUZINDO|SEPARANDO)|ACOMPANHANDO/.test(u)) return 'fornecedor';
+  return '';
+}
+function logistOf(c) {
+  const ste = c.cf.STE || c.cf.Ste || '';
+  const cfK = ste ? logTxt(norm(ste)) : (/EM FALTA/.test(norm(c.cf.Material || '')) ? 'falta' : '');
+  let com = null;
+  for (let i = c.comments.length - 1; i >= 0; i--) { const k = logTxt(norm(c.comments[i].txt)); if (k) { com = { k, t: c.comments[i].t, by: c.comments[i].by, txt: c.comments[i].txt }; break; } }
+  if (com && com.k === 'falta') return { k: 'falta', fonte: 'comentário de ' + fmtDT(com.t), txt: com.txt, t: com.t };
+  const rc = LOG_RANK[cfK] || 0, rm = com ? (LOG_RANK[com.k] || 0) : 0;
+  if (!cfK && !com) return { k: '', fonte: '', txt: '' };
+  if (cfK === 'falta' && rm < 3) return { k: 'falta', fonte: 'campo ' + (ste ? 'STE' : 'Material'), txt: ste || c.cf.Material };
+  if (rm >= rc && com) return { k: com.k, fonte: 'comentário de ' + fmtDT(com.t), txt: com.txt, t: com.t };
+  return { k: cfK, fonte: 'campo STE', txt: ste };
+}
+// passagens pela lista "Em produção": entrada (início) e saída (fim) de cada vez que o cartão esteve lá
+function producoesOf(c) {
+  const out = []; let cur = null;
+  for (const m of c.moves) {
+    if (m.to === 'em_producao' && m.from !== 'em_producao') { cur = { ini: m.t, porIni: m.by, de: m.from, fim: null }; out.push(cur); }
+    else if (m.from === 'em_producao' && m.to !== 'em_producao' && cur && cur.fim == null) { cur.fim = m.t; cur.porFim = m.by; cur.para = m.to; cur = null; }
+  }
+  return out;
+}
+const hourBR = t => new Date(t - OFF).getUTCHours() + new Date(t - OFF).getUTCMinutes() / 60;
+const turnoOf = t => { const h = hourBR(t); return h < 7 || h >= 18 ? 'fora' : h < 12 ? 'manha' : 'tarde'; };
+const TURNO_N = { manha: 'Manhã (7h às 12h)', tarde: 'Tarde (12h às 18h)', fora: 'Fora do horário (antes das 7h ou depois das 18h)' };
 // leitura dos comentários: o que eles dizem sobre o pedido (pronto, saiu, pago, pendência). É evidência, não certeza.
 const COM_RE = {
   neg: /\bNAO\s+(?:FOI\s+|ESTA\s+|FICOU\s+|FICA\s+|SERA\s+)?(?:PRONTO|FEITO|ENTREGUE|PAGO|GRAVAD|PRODUZID|ENVIAD|RETIRAD)|AINDA\s+NAO|\bFALTA|\bFALTAM\b|REFAZER|REFAZENDO|\bERRO\b|ERRAD|PROBLEMA|DEFEITO|AVARIA/,
@@ -322,7 +359,10 @@ function build(raw, P) {
     if (!sec.length) { sec = sectorsFrom([c.desc]); if (sec.length) fonte = 'descrição'; }
     c.setores = sec.length ? sec : ['ND']; c.setorFonte = fonte || 'nenhuma';
     c.ops = c.setores.filter(s => s !== 'ND' && s !== 'SEMGRAV').length || 1;
-    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.links = linksOf(c); c.coment = comentOf(c);
+    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.logist = logistOf(c); c.producoes = producoesOf(c);
+    { const cfv = k => { for (const [n, v] of Object.entries(c.cf)) if (norm(n).trim() === k && v && v !== true && v !== 'true') return String(v).trim(); return ''; }; c.operador = cfv('OPERADOR'); c.ajudante = cfv('AJUDANTE'); }
+    // previsão que existia antes do material chegar, para medir se as previsões costumam se cumprir
+    if (c.chegada) { const pv = prevChegadaOf(c, now, c.chegada); if (pv && pv.day >= dayN(c.created) - 1) { const cd = dayN(c.chegada); c.prevHist = { day: pv.day, chegou: cd, atrasoDU: cd > pv.day ? bdBetween(dayStart(pv.day) + 12 * 3600e3, c.chegada) : 0, antes: cd < pv.day, txt: pv.txt }; } } c.links = linksOf(c); c.coment = comentOf(c);
     // auditoria de prazos
     const D = c.dues; const ch = [];
     let first = null, firstKnown = false;
@@ -464,5 +504,5 @@ function build(raw, P) {
   return model;
 }
 
-G.PainelModel = { COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
+G.PainelModel = { LOG_N, logistOf, producoesOf, hourBR, turnoOf, TURNO_N, COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
 })(typeof window !== 'undefined' ? window : globalThis);

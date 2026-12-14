@@ -19,8 +19,8 @@ const sorts = {};
 let alertSev = '';
 let prazoChip = '';
 
-const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['conferencia', 'Conferência com o Trello', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
-const ICO = { setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+const TABS = [['visao', 'Painel', 'op'], ['meta', 'Meta do dia', 'op'], ['prontos', 'Prontos e concluídos', 'op'], ['setores', 'Setores e equipe', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['turnos', 'Produção por turno', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['conferencia', 'Conferência com o Trello', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
+const ICO = { turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
@@ -416,6 +416,12 @@ const COLS = {
   pago: { h: 'Pagamento', v: c => c.pay.block ? 'Pendente' : c.pagoEv ? 'Pago' : 'Sem registro', html: c => c.pay.block ? '<span class="sev alto">Pendente</span>' : c.pagoEv ? 'Pago<div class="note">' + esc(c.pagoEv) + '</div>' : '<span class="note">sem registro</span>', csv: c => c.pay.block ? 'Pendente' : c.pagoEv || 'Sem registro' },
   saida: { h: 'Saída', v: c => c.saida ? (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) : '', html: c => c.saida ? esc(M.SAIDA_N[c.saida.tipo] || c.saida.tipo) + '<div class="note">pela ' + esc(c.saida.fonte === 'comentário' ? 'comentário' : c.saida.fonte === 'arquivado' ? 'cartão arquivado' : 'lista Finalizados') + '</div>' : '—' },
   saidaem: { h: 'Saiu em', v: c => c.saida ? c.saida.t || 0 : 0, html: c => c.saida && c.saida.t ? esc(fmtD(c.saida.t)) : '—', csv: c => c.saida ? fmtDY(c.saida.t) : '' },
+  logist: { h: 'Transporte do material', v: c => c.logist ? c.logist.k : '', html: c => c.logist && c.logist.k ? '<span class="pill lg-' + c.logist.k + '">' + esc(M.LOG_N[c.logist.k]) + '</span><div class="note">' + esc(c.logist.fonte) + (c.logist.txt && c.logist.fonte.startsWith('coment') ? ': "' + esc(String(c.logist.txt).slice(0, 90)) + '"' : '') + '</div>' : '<span class="note">sem informação</span>', csv: c => c.logist && c.logist.k ? M.LOG_N[c.logist.k] : '' },
+  prevst: { h: 'Previsão x hoje', v: c => c._pv ? c._pv.ord : 9, html: c => c._pv ? '<span class="sev ' + c._pv.cls + '">' + esc(c._pv.txt) + '</span>' : '—', csv: c => c._pv ? c._pv.txt : '' },
+  stini: { h: 'Entrou em produção', v: c => c._st.ini, html: c => esc(fmtDT(c._st.ini)) + '<div class="note">' + esc(c._st.porIni || '') + '</div>', csv: c => fmtDT(c._st.ini) },
+  stfim: { h: 'Saiu de produção', v: c => c._st.fim || 9e15, html: c => c._st.fim ? esc(fmtDT(c._st.fim)) + '<div class="note">' + esc(STAGES[c._st.para] ? STAGES[c._st.para].n : '') + '</div>' : '<span class="note">ainda em produção</span>', csv: c => c._st.fim ? fmtDT(c._st.fim) : '' },
+  stdur: { h: 'Tempo em produção', v: c => (c._st.fim || MODEL.now) - c._st.ini, html: c => esc(durTxt((c._st.fim || MODEL.now) - c._st.ini)) + (c._st.fim ? '' : '<div class="note">até agora</div>'), cls: 'n', csv: c => durTxt((c._st.fim || MODEL.now) - c._st.ini) },
+  oper: { h: 'Operador / ajudante', v: c => c.operador || '', html: c => c.operador || c.ajudante ? esc(c.operador || '—') + (c.ajudante ? '<div class="note">ajudante: ' + esc(c.ajudante) + '</div>' : '') : '<span class="note">não preenchido</span>', csv: c => [c.operador, c.ajudante].filter(Boolean).join(' + ') },
   sit: { h: 'Situação', v: c => c.open ? GROUPS[c.g] : (c.fim ? 'Finalizado' : c.closedAt ? 'Arquivado' : GROUPS[c.g]) }
 };
 function table(id, cards, colKeys, opts) {
@@ -523,6 +529,7 @@ function barSvg(el, cats, series, opts) {
   const ro = new ResizeObserver(draw); ro.observe(el); draw();
 }
 function legend(series) { return '<div class="legend">' + series.map(s => '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>').join('') + '</div>'; }
+function durTxt(ms) { const h = ms / 36e5; if (h < 1) return Math.max(1, Math.round(ms / 6e4)) + ' min'; if (h < 24) return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; return (Math.round(h / 24 * 10) / 10).toString().replace('.', ',') + ' dias'; }
 function hbars(rows, onClickKey) {
   const max = Math.max(1, ...rows.map(r => r.parts.reduce((s, p) => s + p.v, 0)));
   return rows.map(r => { const tot = r.parts.reduce((s, p) => s + p.v, 0); return '<div class="hb" data-hb="' + esc(r.key) + '" role="button" tabindex="0"><span class="lab">' + esc(r.label) + '</span><span class="bar">' + r.parts.map(p => '<i style="width:' + (100 * p.v / max).toFixed(1) + '%;background:' + p.color + '" title="' + esc(p.name + ': ' + p.v) + '"></i>').join('') + '</span><b style="text-align:right">' + tot + '</b></div>'; }).join('');
@@ -588,7 +595,7 @@ function renderNav() {
 function render() {
   if (!MODEL) return;
   renderViews(); renderNav();
-  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -1019,6 +1026,75 @@ function vPedidos(el) {
   $('#chkConcl').onchange = e => { LS.set('painel.inclConcl', e.target.checked); render(); };
 }
 
+/* ---------------- previsão de chegada do material ---------------- */
+// Pedidos esperando material de compra: listas de compras/comprado/aguardando chegar/pendência de mercadoria,
+// ou qualquer pedido antes do material que tenha previsão escrita ou informação de transporte.
+const MAT_STAGES = new Set(['compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
+function previsaoMat(o) {
+  const m = MODEL, hoje = dayN(m.now); let amanha = hoje + 1; while (!M.isBD(amanha)) amanha++;
+  const lim = M.addBD(hoje, 5);
+  const esp = o.filter(c => c.g === 'pre' && (MAT_STAGES.has(c.stage) || c.prevCheg || (c.logist && c.logist.k)));
+  for (const c of esp) {
+    const p = c.prevCheg, lk = c.logist ? c.logist.k : '';
+    if (!p) c._pv = { k: 'sem', ord: 8, cls: 'medio', txt: 'Sem previsão escrita' };
+    else if (p.day < hoje) c._pv = { k: 'vencida', ord: 0, cls: lk === 'coletado' || lk === 'entregue' ? 'medio' : 'alto', txt: 'Previsão era ' + fmtD(M.dayStart(p.day) + 12 * 3600e3) + ' e não chegou (' + M.bdBetween(M.dayStart(p.day) + 12 * 3600e3, m.now) + ' du)' };
+    else if (p.day === hoje) c._pv = { k: 'hoje', ord: 1, cls: 'baixo', txt: 'Previsto para hoje' };
+    else if (p.day === amanha) c._pv = { k: 'amanha', ord: 2, cls: 'baixo', txt: 'Previsto para amanhã' };
+    else if (p.day <= lim) c._pv = { k: 'prox', ord: 3, cls: 'baixo', txt: 'Previsto para ' + diaNome(p.day) };
+    else c._pv = { k: 'depois', ord: 4, cls: 'baixo', txt: 'Previsto para ' + fmtD(M.dayStart(p.day) + 12 * 3600e3) };
+    if (lk === 'falta') { c._pv.cls = 'alto'; c._pv.txt += ' · em falta no fornecedor'; }
+  }
+  const by = k => esp.filter(c => c._pv.k === k);
+  // já chegaram hoje (entraram no estoque/produção hoje vindo de antes do material)
+  const chegaramHoje = filt(m.cards, { noPeriod: true }).filter(c => c.chegada && dayN(c.chegada) === hoje);
+  // histórico: pedidos cujo material chegou na janela lida e tinham previsão escrita antes de chegar
+  const hist = filt(m.cards, { noPeriod: true }).filter(c => c.prevHist && c.chegada >= m.wStart);
+  const noDia = hist.filter(c => c.prevHist.chegou === c.prevHist.day), antes = hist.filter(c => c.prevHist.antes), atras = hist.filter(c => c.prevHist.chegou > c.prevHist.day);
+  const atrasoMed = atras.length ? median(atras.map(c => c.prevHist.atrasoDU)) : null;
+  const pOk = hist.length ? (noDia.length + antes.length) / hist.length : null;
+  // próximos dias úteis com previsão
+  const dias = []; for (let d = hoje; dias.length < 6; d++) if (M.isBD(d) || d === hoje) dias.push(d);
+  const porDia = dias.map(d => ({ d, cs: esp.filter(c => c.prevCheg && c.prevCheg.day === d) }));
+  const venc = by('vencida');
+  return { esp, by, hoje, amanha, chegaramHoje, hist, noDia, antes, atras, atrasoMed, pOk, porDia, venc,
+    vencCol: venc.filter(c => c.logist && (c.logist.k === 'coletado' || c.logist.k === 'entregue')), vencFor: venc.filter(c => !c.logist || !['coletado', 'entregue'].includes(c.logist.k)) };
+}
+function previsaoMatHtml(X) {
+  const pc = v => Math.round(100 * v) + '%';
+  const est = n => X.pOk != null && X.hist.length >= 8 && n ? ' · pelo histórico, cerca de ' + Math.round(n * X.pOk) + ' devem chegar no dia' : '';
+  const colsP = ['pedido', 'prevst', 'logist', 'etapa', 'setor', 'prazo', 'link'];
+  const hojeN = X.by('hoje').length, amN = X.by('amanha').length;
+  return '<h2>Previsão de chegada de material</h2><p class="note">Pedidos esperando material comprado. A data vem do que está escrito no cartão ("PREVISÃO DE CHEGADA DIA 14-12"), sempre a mais recente. O transporte vem do campo STE e do último comentário sobre fornecedor ou transportadora ("AGUARDANDO TRANSPORTADORA COLETAR", "TRANSPORTADORA COLETOU"). "Chegou" só conta quando o cartão é movido para o estoque.</p>' +
+    '<div class="kpis">' + kpi('pv_chegou', 'Já chegaram hoje', X.chegaramHoje.length, 'cartões movidos hoje para o estoque/produção', 'teal') +
+    kpi('pv_hoje', 'Previstos para hoje', hojeN, 'ainda não chegaram' + est(hojeN), hojeN ? 'amb' : '') +
+    kpi('pv_amanha', 'Previstos para amanhã', amN, diaNome(X.amanha) + est(amN), '') +
+    kpi('pv_prox', 'Próximos 5 dias úteis', X.by('prox').length, 'depois de amanhã até ' + fmtD(M.dayStart(M.addBD(X.hoje, 5)) + 12 * 3600e3), '') +
+    kpi('pv_venc', 'Previsão vencida', X.venc.length, X.vencCol.length + ' já coletados pela transportadora · ' + X.vencFor.length + ' sem coleta registrada', X.venc.length ? 'red' : '') +
+    kpi('pv_sem', 'Sem previsão escrita', X.by('sem').length, 'comprar ou cobrar a data do fornecedor', X.by('sem').length ? 'amb' : '') + '</div>' +
+    '<div class="grid2"><div class="panel"><h3>Chegadas previstas por dia</h3><table class="stack"><thead><tr><th>Dia</th><th>Pedidos</th><th>Peças (descr.)</th><th>Já coletados</th><th>Setores</th></tr></thead><tbody>' +
+    '<tr data-drill="pv_venc" class="clk"><td><b>Atrasados</b> (previsão já passou)</td><td class="n">' + X.venc.length + '</td><td class="n">' + X.venc.reduce((a, c) => a + (c.qtd || 0), 0).toLocaleString('pt-BR') + '</td><td class="n">' + X.vencCol.length + '</td><td>' + esc([...new Set(X.venc.flatMap(c => c.setores))].filter(s => s !== 'ND').map(s => SECTOR_N[s]).join(', ')) + '</td></tr>' +
+    X.porDia.map((r, i) => '<tr data-drill="pv_d' + i + '" class="clk"><td>' + esc(i === 0 ? 'Hoje · ' + diaNome(r.d) : diaNome(r.d)) + '</td><td class="n">' + r.cs.length + '</td><td class="n">' + r.cs.reduce((a, c) => a + (c.qtd || 0), 0).toLocaleString('pt-BR') + '</td><td class="n">' + r.cs.filter(c => c.logist && ['coletado', 'entregue'].includes(c.logist.k)).length + '</td><td>' + esc([...new Set(r.cs.flatMap(c => c.setores))].filter(s => s !== 'ND').map(s => SECTOR_N[s]).join(', ')) + '</td></tr>').join('') +
+    '</tbody></table><p class="note">Clique numa linha para ver os pedidos. Peças = quantidade escrita na descrição do cartão, quando há.</p></div>' +
+    '<div class="panel"><h3>As previsões costumam se cumprir?</h3>' + (X.hist.length ? '<dl class="kv"><dt>Pedidos medidos</dt><dd>' + X.hist.length + ' com previsão escrita antes de o material chegar (últimos ' + MODEL.windowDays + ' dias)</dd>' +
+      '<dt>Chegou no dia previsto</dt><dd><button type="button" class="lnk" data-drill="pv_hdia">' + X.noDia.length + ' (' + pc(X.noDia.length / X.hist.length) + ')</button></dd>' +
+      '<dt>Chegou antes</dt><dd><button type="button" class="lnk" data-drill="pv_hantes">' + X.antes.length + ' (' + pc(X.antes.length / X.hist.length) + ')</button></dd>' +
+      '<dt>Chegou depois</dt><dd><button type="button" class="lnk" data-drill="pv_hatras">' + X.atras.length + ' (' + pc(X.atras.length / X.hist.length) + ')</button>' + (X.atrasoMed != null ? ' · atraso mediano de ' + X.atrasoMed + ' du' : '') + '</dd></dl>' +
+      '<p class="note">Compara a última previsão escrita antes da chegada com o dia em que o cartão foi movido para o estoque. Se o estoque move o cartão um dia depois de receber, o atraso aparece maior do que foi.</p>' : '<p class="note">Ainda não há pedidos com previsão escrita e chegada registrada no período lido.</p>') +
+    '<h3>Transporte dos que esperam material</h3><div id="hbLog"></div></div></div>' +
+    '<div class="toolbar">' + csvBtn('pvTodos') + '</div>' + table('pvTodos', X.esp.slice().sort((a, b) => a._pv.ord - b._pv.ord || ((a.prevCheg || {}).day || 9e9) - ((b.prevCheg || {}).day || 9e9)), colsP, { sort: null, title: 'Esperando material', csv: true });
+}
+function previsaoMatBind(el, X, D) {
+  const colsP = ['pedido', 'prevst', 'logist', 'etapa', 'setor', 'prazo', 'link'], colsH = ['pedido', 'prevcheg', 'chegou', 'setor', 'link'];
+  Object.assign(D, { pv_chegou: ['Material que chegou hoje', X.chegaramHoje, ['pedido', 'chegou', 'origem', 'setor', 'prazo', 'link']], pv_hoje: ['Material previsto para hoje', X.by('hoje'), colsP], pv_amanha: ['Material previsto para amanhã', X.by('amanha'), colsP],
+    pv_prox: ['Material previsto nos próximos dias', X.by('prox'), colsP], pv_venc: ['Previsão de chegada vencida', X.venc, colsP], pv_sem: ['Esperando material sem previsão escrita', X.by('sem'), colsP],
+    pv_hdia: ['Chegaram no dia previsto', X.noDia, colsH], pv_hantes: ['Chegaram antes do previsto', X.antes, colsH], pv_hatras: ['Chegaram depois do previsto', X.atras, colsH] });
+  X.porDia.forEach((r, i) => { D['pv_d' + i] = ['Material previsto para ' + diaNome(r.d), r.cs, colsP]; });
+  const LK = ['falta', 'fornecedor', 'aguard_coleta', 'coletado', 'entregue', ''];
+  const box = el.querySelector('#hbLog'); if (!box) return;
+  box.innerHTML = hbars(LK.map(k => ({ key: k || 'nd', label: M.LOG_N[k], parts: [{ name: 'pedidos', v: X.esp.filter(c => (c.logist ? c.logist.k : '') === k).length, color: k === 'falta' ? 'var(--cla)' : k === 'coletado' || k === 'entregue' ? 'var(--teal)' : 'var(--amb)' }] })));
+  box.querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { const k = b.dataset.hb === 'nd' ? '' : b.dataset.hb; openList('Transporte: ' + M.LOG_N[k], X.esp.filter(c => (c.logist ? c.logist.k : '') === k), colsP); });
+}
+
 function vMaterial(el) {
   const m = MODEL; const o = filt(m.open);
   const Q = { A: o.filter(c => c.fila === 'A'), B: o.filter(c => c.fila === 'B'), C: o.filter(c => c.fila === 'C'), D: o.filter(c => c.fila === 'D') };
@@ -1033,7 +1109,8 @@ function vMaterial(el) {
   const colsCasa = ['sev', 'pedido', 'origem', 'chegou', 'nacasa', 'prazo'];
   const D0 = { casaSem: ['Material na casa para fazer', casaSem, colsCasa] }; OG.forEach(k => { D0['o_' + k] = [M.ORIG_N[k] + ': na casa para fazer', casaSem.filter(c => c.origem.k === k), colsCasa]; });
   D0.prontos = ['Ficaram prontos ' + R.nome, prontos, ['pedido', 'chegou', 'pronto', 'ciclo']];
-  el.innerHTML = '<div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
+  const PV = previsaoMat(o);
+  el.innerHTML = previsaoMatHtml(PV) + '<h2>Material na casa</h2><div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
     '<div class="kpis">' + kpi('casaSem', 'Na casa para fazer', casaSem.length, casaSem.filter(c => c.vencido).length + ' já vencidos', 'teal') + kpi('o_estoque', 'Do estoque próprio', casaSem.filter(c => c.origem.k === 'estoque').length, 'campo/etiqueta Estoque ou foi direto ao estoque', '') + kpi('o_transp', 'Chegou de fornecedor', casaSem.filter(c => c.origem.k === 'transp').length, 'passou por compras / transportadora', '') + kpi('o_cliente', 'Material do cliente', casaSem.filter(c => c.origem.k === 'cliente').length, 'campo/etiqueta Do cliente', '') + kpi('o_nd', 'Origem não registrada', casaSem.filter(c => c.origem.k === 'nd').length, 'conferir no cartão', casaSem.some(c => c.origem.k === 'nd') ? 'amb' : '') + kpi('prontos', 'Ficaram prontos', prontos.length, R.nome + (ciclos.length ? ' · mediana de ' + median(ciclos) + ' du da chegada ao pronto' : ''), 'teal') + '</div>' +
     '<h2>Material na casa para fazer (' + casaSem.length + ')</h2><p class="note">Ordenado pela chegada mais antiga. "du" = dias úteis.</p><div class="chips" id="ogChips">' + [['', 'Todas as origens']].concat(OG.map(k => [k, M.ORIG_N[k]])).map(([k, n]) => '<button type="button" data-og="' + k + '" aria-pressed="' + ((window.__og || '') === k) + '">' + esc(n) + ' (' + (k ? casaSem.filter(c => c.origem.k === k).length : casaSem.length) + ')</button>').join('') + '</div><div class="toolbar">' + csvBtn('casaSem') + '</div>' +
     table('casaSem', window.__og ? casaSem.filter(c => c.origem.k === window.__og) : casaSem, colsCasa, { sort: null, title: 'Material na casa para fazer', csv: true }) +
@@ -1051,7 +1128,65 @@ function vMaterial(el) {
   $('#hbIdade').querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { const bd = bands.find(x => x[2] === b.dataset.hb); openList('Esperando ' + bd[2], casaAll.filter(c => c.esperaDU >= bd[0] && c.esperaDU <= bd[1]), cols); });
   el.querySelectorAll('[data-og]').forEach(b => b.onclick = () => { window.__og = b.dataset.og; render(); });
   el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  previsaoMatBind(el, PV, D0);
   bindDrill(el, Object.assign(D0, { A: ['Fila A', Q.A, cols], B: ['Fila B', Q.B, cols], C: ['Fila C', Q.C], D: ['Fila D', Q.D, cols] }));
+}
+
+/* ---------------- produção por turno ---------------- */
+// Cada passagem pela lista "Em produção" vira um registro: entrada = início, saída = fim. Horário de Brasília.
+function turnosDados() {
+  const m = MODEL, R = perRange(); const cs = filt(m.cards, { noPeriod: true });
+  const st = []; for (const c of cs) for (const p of c.producoes || []) st.push(Object.assign(Object.create(c), { _st: p }));
+  const ini = st.filter(x => x._st.ini >= R.a && x._st.ini <= R.b);
+  const fins = st.filter(x => x._st.fim && x._st.fim >= R.a && x._st.fim <= R.b);
+  // movimentos em lote: 4 ou mais cartões movidos para "Em produção" pela mesma pessoa em até 3 minutos
+  const lote = new Set(); const srt = ini.slice().sort((a, b) => a._st.ini - b._st.ini);
+  for (let i = 0; i < srt.length; i++) { const g = srt.filter(y => y._st.porIni === srt[i]._st.porIni && y._st.ini >= srt[i]._st.ini && y._st.ini - srt[i]._st.ini <= 180e3); if (g.length >= 4) g.forEach(y => lote.add(y)); }
+  // concluídos no período que não passaram por "Em produção" (sem horário de início)
+  const semIni = cs.filter(c => c.concl && c.concl >= R.a && c.concl <= R.b && !(c.producoes || []).length);
+  return { R, st, ini, fins, lote, semIni };
+}
+function vTurnos(el) {
+  const T = turnosDados(), R = T.R; const TN = M.TURNO_N, TK = ['manha', 'tarde', 'fora'];
+  const hr = x => M.hourBR(x), hTxt = h => h == null ? '—' : String(Math.floor(h)).padStart(2, '0') + 'h' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+  const fechados = T.ini.filter(x => x._st.fim), dur = x => x._st.fim - x._st.ini;
+  const rows = TK.map(k => { const a = T.ini.filter(x => M.turnoOf(x._st.ini) === k), f = a.filter(x => x._st.fim);
+    const mesmo = f.filter(x => dayN(x._st.fim) === dayN(x._st.ini)), mt = f.filter(x => dayN(x._st.fim) === dayN(x._st.ini) && M.turnoOf(x._st.fim) === k);
+    return { k, n: a.length, f: f.length, med: f.length ? median(f.map(dur)) : null, medMesmo: mesmo.length ? median(mesmo.map(dur)) : null, mesmo: mesmo.length, mt: mt.length, aberto: a.length - f.length, concl: T.fins.filter(x => M.turnoOf(x._st.fim) === k).length, cs: a }; });
+  const horas = []; for (let h = 6; h <= 20; h++) horas.push(h);
+  const hIni = horas.map(h => T.ini.filter(x => Math.floor(hr(x._st.ini)) === h).length), hFim = horas.map(h => T.fins.filter(x => Math.floor(hr(x._st.fim)) === h).length);
+  const primeiro = {}; for (const x of T.ini) { const d = dayN(x._st.ini); if (!primeiro[d] || x._st.ini < primeiro[d]) primeiro[d] = x._st.ini; }
+  const prim = Object.values(primeiro).map(hr);
+  const sectors = [...new Set(T.ini.flatMap(x => x.setores))];
+  const rowsS = sectors.map(s => { const a = T.ini.filter(x => x.setores.includes(s)), f = a.filter(x => x._st.fim); return { s, n: a.length, man: a.filter(x => M.turnoOf(x._st.ini) === 'manha').length, tar: a.filter(x => M.turnoOf(x._st.ini) === 'tarde').length, hMed: a.length ? median(a.map(x => hr(x._st.ini))) : null, med: f.length ? median(f.map(dur)) : null, cs: a }; }).sort((a, b) => b.n - a.n);
+  const pess = {}; for (const x of T.ini) for (const nm of [x.operador, x.ajudante].filter(Boolean)) { (pess[nm] = pess[nm] || { nm, n: 0, f: [], cs: [], op: 0 }); pess[nm].n++; pess[nm].cs.push(x); if (x.operador === nm) pess[nm].op++; if (x._st.fim) pess[nm].f.push(dur(x)); }
+  const comOp = T.ini.filter(x => x.operador || x.ajudante).length;
+  const td = (v, cls) => '<td class="' + (cls || 'n') + '">' + esc(v == null ? '—' : v) + '</td>';
+  const colsT = ['pedido', 'stini', 'stfim', 'stdur', 'oper', 'setor', 'link'];
+  el.innerHTML = '<h2>Produção por turno</h2><p class="note">Início = hora em que o cartão foi movido para "Em produção". Fim = hora em que saiu de lá (para pronto, embalar etc.). Horário de Brasília. É a hora do clique no Trello: se a equipe move o cartão depois de começar ou de terminar, o tempo fica diferente do real.</p>' +
+    '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="kpis">' + kpi('t_ini', 'Pedidos iniciados ' + R.nome, T.ini.length, fechados.length + ' já saíram de produção', 'teal') +
+    rows.slice(0, 2).map(r => kpi('t_' + r.k, r.k === 'manha' ? 'Começaram de manhã' : 'Começaram à tarde', r.n, r.f ? 'tempo mediano ' + durTxt(r.med) + ' · ' + r.mesmo + (r.mesmo === 1 ? ' terminou' : ' terminaram') + ' no mesmo dia' : 'nenhum terminou ainda', '')).join('') +
+    kpi('t_prim', 'Primeiro início do dia', prim.length ? hTxt(median(prim)) : '—', prim.length ? 'mediana de ' + prim.length + ' dia(s) · mais cedo ' + hTxt(Math.min(...prim)) + ', mais tarde ' + hTxt(Math.max(...prim)) : 'sem inícios no período', '') +
+    kpi('t_sem', 'Concluídos sem passar por "Em produção"', T.semIni.length, 'sem hora de início: o cartão pulou a lista', T.semIni.length ? 'amb' : '') + '</div>' +
+    (T.lote.size ? '<div class="banner">' + T.lote.size + ' dos ' + T.ini.length + ' inícios foram movidos em lote (4 ou mais cartões pela mesma pessoa em até 3 minutos). Nesses, a hora mostra quando o cartão foi atualizado, não quando a produção começou.</div>' : '') +
+    '<div class="grid2"><div class="panel"><h3>A que horas os pedidos começam e terminam</h3>' + legend([{ name: 'Entraram em produção', color: PAL[0] }, { name: 'Saíram de produção', color: PAL[1] }]) + '<div class="fig" id="figHora"></div><p class="note">Por hora cheia (8 = das 8h00 às 8h59). Clique numa barra para ver os pedidos.</p></div>' +
+    '<div class="panel"><h3>Manhã x tarde</h3><div class="scroll"><table class="stack"><thead><tr><th>Começou</th><th>Pedidos</th><th>Já saíram</th><th>Tempo mediano em produção</th><th>Mediano dos que terminaram no mesmo dia</th><th>Terminaram no mesmo turno</th><th>Ainda em produção</th><th>Saíram de produção nesse turno</th></tr></thead><tbody>' +
+    rows.map(r => '<tr data-drill="t_' + r.k + '" class="clk"><td>' + esc(TN[r.k]) + '</td>' + td(r.n) + td(r.f) + td(r.med != null ? durTxt(r.med) : null) + td(r.medMesmo != null ? durTxt(r.medMesmo) : null) + td(r.f ? r.mt + ' (' + Math.round(100 * r.mt / r.f) + '%)' : null) + td(r.aberto) + td(r.concl) + '</tr>').join('') +
+    '</tbody></table></div><p class="note">Tempo em produção = do início ao fim, em horas corridas (inclui almoço, noite e fim de semana quando o pedido passa de um dia para outro). Por isso a coluna "mesmo dia" mostra o tempo dos pedidos feitos dentro do dia.</p></div></div>' +
+    '<h3>Por setor</h3><div class="scroll"><table class="stack"><thead><tr><th>Setor</th><th>Iniciados</th><th>Manhã</th><th>Tarde</th><th>Hora mediana de início</th><th>Tempo mediano em produção</th></tr></thead><tbody>' +
+    rowsS.map(r => '<tr data-drill="ts_' + esc(r.s) + '" class="clk"><td>' + esc(SECTOR_N[r.s]) + '</td>' + td(r.n) + td(r.man) + td(r.tar) + td(hTxt(r.hMed)) + td(r.med != null ? durTxt(r.med) : null) + '</tr>').join('') + '</tbody></table></div>' +
+    '<h3>Por pessoa (campos Operador e Ajudante)</h3>' + (Object.keys(pess).length ? '<div class="scroll"><table class="stack"><thead><tr><th>Pessoa</th><th>Pedidos</th><th>Como operador</th><th>Como ajudante</th><th>Tempo mediano em produção</th></tr></thead><tbody>' +
+      Object.values(pess).sort((a, b) => b.n - a.n).map(p => '<tr data-drill="tp_' + esc(p.nm) + '" class="clk"><td>' + esc(p.nm) + '</td>' + td(p.n) + td(p.op) + td(p.n - p.op) + td(p.f.length ? durTxt(median(p.f)) : null) + '</tr>').join('') + '</tbody></table></div><p class="note">' + comOp + ' de ' + T.ini.length + ' pedidos iniciados no período têm Operador ou Ajudante preenchido.</p>'
+      : '<p class="note">Nenhum pedido iniciado ' + esc(R.nome) + ' tem os campos "Operador" ou "Ajudante" preenchidos no Trello. Quando a equipe preencher ao mover o cartão para "Em produção", esta tabela mostra pedidos e tempo por pessoa.</p>') +
+    '<h3>Pedidos iniciados ' + esc(R.nome) + '</h3><div class="toolbar">' + csvBtn('turnos') + '</div>' + table('turnos', T.ini.slice().sort((a, b) => b._st.ini - a._st.ini), colsT, { sort: null, title: 'Iniciados', csv: true });
+  barSvg($('#figHora'), horas.map(h => h + 'h'), [{ name: 'Entraram', vals: hIni, color: PAL[0] }, { name: 'Saíram', vals: hFim, color: PAL[1] }], { label: 'Inícios e fins por hora', onClick: (i, j) => openList((j ? 'Saíram de produção' : 'Entraram em produção') + ' entre ' + horas[i] + 'h e ' + horas[i] + 'h59', (j ? T.fins.filter(x => Math.floor(hr(x._st.fim)) === horas[i]) : T.ini.filter(x => Math.floor(hr(x._st.ini)) === horas[i])), colsT) });
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  const D = { t_ini: ['Iniciados ' + R.nome, T.ini, colsT], t_sem: ['Concluídos sem passar por "Em produção"', T.semIni, ['pedido', 'pronto', 'setor', 'link']], t_prim: ['Iniciados ' + R.nome, T.ini, colsT] };
+  rows.forEach(r => { D['t_' + r.k] = ['Começaram · ' + TN[r.k], r.cs, colsT]; });
+  rowsS.forEach(r => { D['ts_' + r.s] = ['Iniciados · ' + SECTOR_N[r.s], r.cs, colsT]; });
+  Object.values(pess).forEach(p => { D['tp_' + p.nm] = ['Iniciados · ' + p.nm, p.cs, colsT]; });
+  bindDrill(el, D);
 }
 
 function vPrazos(el) {
