@@ -340,7 +340,8 @@ function build(raw, P) {
       if (m.to === 'material_chegou' && !c.chegada) { c.chegada = m.t; c.chegadaLista = m.toN; c.chegadaPor = m.by; c.chegadaDe = m.from; }
       if (m.to === 'fila_producao') c.liberado = m.t;
       if (m.to === 'em_producao') c.inicio = m.t;
-      if (gt === 'concl' && !c.concl && gf !== 'concl') { c.concl = m.t; }
+      // pronto = primeira vez que sai para "Pronto aguardando embalar" ou qualquer lista depois dela, inclusive direto para Finalizados
+      if (!c.concl && (gt === 'concl' || gt === 'fim') && gf !== 'concl' && gf !== 'fim' && gf !== 'canc') { c.concl = m.t; }
       if (m.to === 'finalizado' && !c.fim) c.fim = m.t;
       if (m.toId === c.listId) lastInto = m.t;
       const of = (STAGES[m.from] || {}).o, ot = (STAGES[m.to] || {}).o;
