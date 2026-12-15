@@ -43,6 +43,12 @@
     (c.labels || []).forEach(l => fontes.push({ txt: l, fonte: 'etiqueta' }));
     (c.comments || []).filter(x => x.t >= desde).forEach(x => fontes.push({ txt: x.txt, fonte: 'comentário de ' + new Date(x.t - 3 * 3600e3).toISOString().slice(8, 10) + '/' + new Date(x.t - 3 * 3600e3).toISOString().slice(5, 7), t: x.t }));
     const gruposPed = gruposDoPedido(eq, c).map(g => g.id);
+    // campos Operador/Ajudante (também "Operador 2", "Ajudante 2"... ou texto com vários nomes): valem na hora, sem esperar comentário
+    for (const [n, v] of Object.entries(c.cf || {})) {
+      if (v == null || v === true || v === 'true' || v === false) continue; const kn = norm(n); const op = /OPERADOR/.test(kn), aj = /AJUDANTE/.test(kn); if (!op && !aj) continue;
+      const u = norm(String(v));
+      for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u)) (op ? fazendo : ajudando).set(k, { nome: p.nome, fonte: 'campo ' + n });
+    }
     for (const f of fontes) {
       // "SILK RYAN" é o nome da máquina/setor, não da pessoa
       const u = norm(f.txt).replace(/SILK\s*RYAN/g, ' ');
@@ -51,6 +57,7 @@
       for (const [k, p] of P) {
         const re = new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)');
         if (!re.test(u)) continue;
+        if (fazendo.has(k) && /^campo /.test(fazendo.get(k).fonte) || ajudando.has(k) && /^campo /.test(ajudando.get(k).fonte)) continue;
         const reg = { nome: p.nome, fonte: f.fonte };
         if (mAj && re.test(mAj[1])) { ajudando.set(k, reg); continue; }
         if (mFz && re.test(mFz[1])) { fazendo.set(k, reg); continue; }

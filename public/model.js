@@ -368,7 +368,7 @@ function build(raw, P) {
     c.setores = sec.length ? sec : ['ND']; c.setorFonte = fonte || 'nenhuma';
     c.ops = c.setores.filter(s => s !== 'ND' && s !== 'SEMGRAV').length || 1;
     c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.logist = logistOf(c); c.producoes = producoesOf(c);
-    { const cfv = k => { for (const [n, v] of Object.entries(c.cf)) if (norm(n).trim() === k && v && v !== true && v !== 'true') return String(v).trim(); return ''; }; c.operador = cfv('OPERADOR'); c.ajudante = cfv('AJUDANTE'); }
+    { const cfv = k => { for (const [n, v] of Object.entries(c.cf)) if (norm(n).trim() === k && v && v !== true && v !== 'true') return String(v).trim(); return ''; }; c.operador = cfv('OPERADOR'); c.ajudante = cfv('AJUDANTE'); const todos = re => Object.entries(c.cf).filter(([n, v]) => re.test(norm(n)) && v && v !== true && v !== 'true').map(([, v]) => String(v).trim()).join(', '); c.operador = todos(/OPERADOR/) || c.operador; c.ajudante = todos(/AJUDANTE/) || c.ajudante; }
     // previsão que existia antes do material chegar, para medir se as previsões costumam se cumprir
     if (c.chegada) { const pv = prevChegadaOf(c, now, c.chegada); if (pv && pv.day >= dayN(c.created) - 1) { const cd = dayN(c.chegada); c.prevHist = { day: pv.day, chegou: cd, atrasoDU: cd > pv.day ? bdBetween(dayStart(pv.day) + 12 * 3600e3, c.chegada) : 0, antes: cd < pv.day, txt: pv.txt }; } } c.links = linksOf(c); c.coment = comentOf(c);
     // auditoria de prazos

@@ -28,3 +28,13 @@ test('quem está fazendo e quem ajuda', () => {
   p = E.pessoasDe(eq, card(['LASER'], ['DAVIDSON ligou']));
   assert.equal(p.ajudando.length, 0);
 });
+
+test('campos Operador/Ajudante (vários) contam como responsáveis na hora', () => {
+  require('../public/equipe.js'); const E = globalThis.Equipe; const eq = E.valida(null);
+  const c = { cf: { Operador: 'Guilherme', 'Operador 2': 'Kaique', Ajudante: 'Davi, Bia' }, members: [], labels: [], comments: [], setores: [] };
+  const p = E.pessoasDe(eq, c);
+  assert.deepEqual(p.fazendo.map(x => x.nome).sort(), ['Guilherme', 'Kaique']);
+  assert.deepEqual(p.ajudando.map(x => x.nome).sort(), ['Bia', 'Davi']);
+  const pc = E.pessoasCampos(eq, c);
+  assert.equal(pc.length, 4); assert.equal(pc.find(x => x.nome === 'Bia').papel, 'ajudante');
+});
