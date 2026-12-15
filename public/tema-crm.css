@@ -141,3 +141,8 @@ h2[id^="mt-"] { scroll-margin-top: 90px; }
 @keyframes rk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (max-width: 640px) { .rk-podio { grid-template-columns: repeat(3, 1fr); gap: 6px; } .rk-av.big { width: 48px; height: 48px; font-size: 17px; } .rk-pts b { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .rk-pd, .rk-lista li, .rk-bar i, .rk-pd.p1 .rk-medal { animation: none; } }
+/* tempo entre etapas */
+.etp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.etp h3{margin:0 0 4px}
+.etp-v{font:400 34px/1.1 var(--serif,Georgia,serif);color:var(--acc,#c4673f);margin:4px 0}
+.etp p{margin:6px 0 0}

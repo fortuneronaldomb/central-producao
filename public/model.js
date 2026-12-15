@@ -202,6 +202,22 @@ function producoesOf(c) {
   }
   return out;
 }
+// passagens por etapas (lista a lista): quando entrou, quando saiu e para onde foi
+const ETAPAS_T = ['material_chegou', 'fila_producao', 'em_producao', 'embalar'];
+function etapasOf(c, stages) {
+  stages = stages || ETAPAS_T; const out = []; const cur = {};
+  for (const m of c.moves) {
+    if (m.from !== m.to && cur[m.from] && cur[m.from].fim == null) { const x = cur[m.from]; x.fim = m.t; x.porFim = m.by; x.para = m.to; cur[m.from] = null; }
+    if (stages.includes(m.to) && m.from !== m.to) { const x = { st: m.to, ini: m.t, porIni: m.by, de: m.from, fim: null, para: null }; out.push(x); cur[m.to] = x; }
+  }
+  return out;
+}
+// horas úteis entre dois instantes: 7h às 18h (Brasília), dias úteis
+function horasUteis(a, b) {
+  if (!(b > a)) return 0; let h = 0;
+  for (let d = dayN(a); d <= dayN(b); d++) { if (!isBD(d)) continue; const s = dayStart(d); const ini = Math.max(a, s + 7 * 36e5), fim = Math.min(b, s + 18 * 36e5); if (fim > ini) h += (fim - ini) / 36e5; }
+  return h;
+}
 const hourBR = t => new Date(t - OFF).getUTCHours() + new Date(t - OFF).getUTCMinutes() / 60;
 const turnoOf = t => { const h = hourBR(t); return h < 7 || h >= 18 ? 'fora' : h < 12 ? 'manha' : 'tarde'; };
 const TURNO_N = { manha: 'Manhã (7h às 12h)', tarde: 'Tarde (12h às 18h)', fora: 'Fora do horário (antes das 7h ou depois das 18h)' };
@@ -513,5 +529,5 @@ function build(raw, P) {
   return model;
 }
 
-G.PainelModel = { LOG_N, logistOf, producoesOf, hourBR, turnoOf, TURNO_N, COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
+G.PainelModel = { ETAPAS_T, etapasOf, horasUteis, LOG_N, logistOf, producoesOf, hourBR, turnoOf, TURNO_N, COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,7 +23,7 @@ let prazoChip = '';
 const PERM = window.Perm;
 const TABS = PERM.TABS.filter(t => PERM.abaOk(t[0]));
 if (!TABS.some(t => t[0] === TAB)) TAB = TABS[0][0];
-const ICO = { ranking: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+const ICO = { etapas: '<path d="M4 6h6v4H4zM14 14h6v4h-6z"/><path d="M10 8h3a2 2 0 0 1 2 2v4"/><path d="M13 12l2 2 2-2"/>', ranking: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
@@ -423,6 +423,12 @@ const COLS = {
   pulou: { h: 'Chegou por', v: c => c.chegada || 0, html: c => c.chegada ? esc(fmtDT(c.chegada)) + '<div class="note">' + esc((c.chegadaPor || '') + ' · de "' + (c.chegadaDe && STAGES[c.chegadaDe] ? STAGES[c.chegadaDe].n : '') + '" direto para "' + (c.chegadaLista || '') + '"') + '</div>' : '—', csv: c => fmtDT(c.chegada) },
   logist: { h: 'Transporte do material', v: c => c.logist ? c.logist.k : '', html: c => c.logist && c.logist.k ? '<span class="pill lg-' + c.logist.k + '">' + esc(M.LOG_N[c.logist.k]) + '</span><div class="note">' + esc(c.logist.fonte) + (c.logist.txt && c.logist.fonte.startsWith('coment') ? ': "' + esc(String(c.logist.txt).slice(0, 90)) + '"' : '') + '</div>' : '<span class="note">sem informação</span>', csv: c => c.logist && c.logist.k ? M.LOG_N[c.logist.k] : '' },
   prevst: { h: 'Previsão x hoje', v: c => c._pv ? c._pv.ord : 9, html: c => c._pv ? '<span class="sev ' + c._pv.cls + '">' + esc(c._pv.txt) + '</span>' : '—', csv: c => c._pv ? c._pv.txt : '' },
+  etst: { h: 'Etapa', v: c => (ETP_N[c._et.st] || c._et.st), html: c => '<span class="pill">' + esc(ETP_N[c._et.st] || c._et.st) + '</span>' },
+  etini: { h: 'Entrou', v: c => c._et.ini, html: c => esc(fmtDT(c._et.ini)) + '<div class="note">' + esc((STAGES[c._et.de] ? 'de ' + STAGES[c._et.de].n : '') + (c._et.porIni ? ' · ' + c._et.porIni : '')) + '</div>', csv: c => fmtDT(c._et.ini) },
+  etfim: { h: 'Saiu', v: c => c._et.fim || 9e15, html: c => c._et.fim ? esc(fmtDT(c._et.fim)) + '<div class="note">para ' + esc(STAGES[c._et.para] ? STAGES[c._et.para].n : '?') + (c._et.porFim ? ' · ' + esc(c._et.porFim) : '') + '</div>' : '<span class="note">ainda nesta etapa</span>', csv: c => c._et.fim ? fmtDT(c._et.fim) : '' },
+  etpara: { h: 'Foi para', v: c => c._et.para ? (STAGES[c._et.para] || {}).n || '' : '', csv: c => c._et.para ? (STAGES[c._et.para] || {}).n || '' : 'ainda nesta etapa' },
+  etdur: { h: 'Tempo corrido', v: c => (c._et.fim || MODEL.now) - c._et.ini, html: c => esc(durTxt((c._et.fim || MODEL.now) - c._et.ini)) + (c._et.fim ? '' : '<div class="note">até agora</div>'), cls: 'n', csv: c => ((((c._et.fim || MODEL.now) - c._et.ini) / 36e5).toFixed(1) + ' h').replace('.', ',') },
+  etutil: { h: 'Horas úteis', v: c => M.horasUteis(c._et.ini, c._et.fim || MODEL.now), html: c => esc(hUt(M.horasUteis(c._et.ini, c._et.fim || MODEL.now))), cls: 'n', csv: c => hUt(M.horasUteis(c._et.ini, c._et.fim || MODEL.now)) },
   stini: { h: 'Entrou em produção', v: c => c._st.ini, html: c => esc(fmtDT(c._st.ini)) + '<div class="note">' + esc(c._st.porIni || '') + '</div>', csv: c => fmtDT(c._st.ini) },
   stfim: { h: 'Saiu de produção', v: c => c._st.fim || 9e15, html: c => c._st.fim ? esc(fmtDT(c._st.fim)) + '<div class="note">' + esc(STAGES[c._st.para] ? STAGES[c._st.para].n : '') + '</div>' : '<span class="note">ainda em produção</span>', csv: c => c._st.fim ? fmtDT(c._st.fim) : '' },
   stdur: { h: 'Tempo em produção', v: c => (c._st.fim || MODEL.now) - c._st.ini, html: c => esc(durTxt((c._st.fim || MODEL.now) - c._st.ini)) + (c._st.fim ? '' : '<div class="note">até agora</div>'), cls: 'n', csv: c => durTxt((c._st.fim || MODEL.now) - c._st.ini) },
@@ -557,6 +563,8 @@ function registrosTodos() {
   _rgCache = { m: MODEL, eq: EQUIPE, v }; return v;
 }
 const rgPessoas = r => r.pessoas.map(p => p.nome + (p.papel === 'ajudante' ? ' (aj.)' : '')).join(', ');
+const ETP_N = { material_chegou: 'Material chegou', fila_producao: 'Aguardando produção', em_producao: 'Em produção', embalar: 'Aguardando embalar' };
+const hUt = h => h == null ? '—' : h < 1 ? Math.round(h * 60) + ' min' : (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h' + (h >= 11 ? ' (' + (Math.round(h / 11 * 10) / 10).toString().replace('.', ',') + ' dias úteis)' : '');
 function durTxt(ms) { const h = ms / 36e5; if (h < 1) return Math.max(1, Math.round(ms / 6e4)) + ' min'; if (h < 24) return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; return (Math.round(h / 24 * 10) / 10).toString().replace('.', ',') + ' dias'; }
 function hbars(rows, onClickKey) {
   const max = Math.max(1, ...rows.map(r => r.parts.reduce((s, p) => s + p.v, 0)));
@@ -624,7 +632,7 @@ function render() {
   if (!MODEL) return;
   if (!TABS.some(t => t[0] === TAB)) TAB = TABS[0][0];
   renderViews(); renderNav();
-  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, ranking: vRanking, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, etapas: vEtapas, ranking: vRanking, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -1221,6 +1229,36 @@ function turnosDados() {
   // concluídos no período que não passaram por "Em produção" (sem horário de início)
   const semIni = cs.filter(c => c.concl && c.concl >= R.a && c.concl <= R.b && !(c.producoes || []).length);
   return { R, st, ini, fins, lote, semIni };
+}
+/* ---------------- tempo entre etapas (mudanças de lista) ---------------- */
+let ETP_SEL = 'todas';
+function vEtapas(el) {
+  const R = perRange(); const cs = filt(MODEL.cards, { noPeriod: true });
+  const all = []; for (const c of cs) for (const e of M.etapasOf(c)) all.push(Object.assign(Object.create(c), { _et: e }));
+  const saiu = all.filter(x => x._et.fim && x._et.fim >= R.a && x._et.fim <= R.b);
+  const agora = all.filter(x => !x._et.fim && x.open && x.stage === x._et.st);
+  const ut = x => M.horasUteis(x._et.ini, x._et.fim || MODEL.now);
+  const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  const cards = M.ETAPAS_T.map(st => { const s = saiu.filter(x => x._et.st === st), a = agora.filter(x => x._et.st === st); const hs = s.map(ut).sort((p, q) => p - q);
+    const para = {}; s.forEach(x => { const k = (STAGES[x._et.para] || {}).n || '?'; para[k] = (para[k] || 0) + 1; });
+    return { st, s, a, med: hs.length ? median(hs) : null, media: avg(hs), p90: hs.length ? hs[Math.min(hs.length - 1, Math.floor(hs.length * 0.9))] : null, aMed: a.length ? median(a.map(ut)) : null, para }; });
+  // caminho completo: do material chegar até começar a produzir e até sair da produção (por pedido, no período)
+  const cad = []; for (const c of cs) { const es = M.etapasOf(c); const ch = es.find(e => e.st === 'material_chegou'); if (!ch) continue; const pr = es.find(e => e.st === 'em_producao' && e.ini >= ch.ini); if (pr && pr.ini >= R.a && pr.ini <= R.b) cad.push({ c, h: M.horasUteis(ch.ini, pr.ini), hp: pr.fim ? M.horasUteis(ch.ini, pr.fim) : null }); }
+  const sel = ETP_SEL === 'todas' ? saiu.concat(agora) : saiu.concat(agora).filter(x => x._et.st === ETP_SEL);
+  TABLES.etapas = { rows: sel, colKeys: ['emp', 'ped', 'cli', 'setor', 'etst', 'etini', 'etfim', 'etdur', 'etutil', 'link'], csvCols: ['emp', 'ped', 'cli', 'setor', 'etst', 'etini', 'etfim', 'etpara', 'etdur', 'etutil', 'link'], title: 'Tempo entre etapas' };
+  const D = {};
+  el.innerHTML = '<div class="dateline"><span class="note">Quanto tempo os pedidos ficam em cada lista, pela data e hora exata em que o cartão foi movido no Trello. Horas úteis = 7h às 18h em dias úteis (Brasília); tempo corrido conta noites e fins de semana. Período (' + esc(R.nome) + ') = pedidos que saíram da etapa no período; "agora" = os que ainda estão lá.</span>' + perSeg() + '</div>' +
+    '<div class="etp-grid">' + cards.map((k, i) => { D['s' + i] = [ETP_N[k.st] + ': saíram ' + R.nome, k.s, null]; D['a' + i] = [ETP_N[k.st] + ': ainda na etapa', k.a, null];
+      return '<section class="panel etp"><h3>' + esc(ETP_N[k.st]) + '</h3><div class="etp-v">' + hUt(k.med) + '</div><p class="note">mediana em horas úteis' + (k.media != null ? ' · média ' + hUt(k.media) : '') + (k.p90 != null && k.s.length >= 5 ? ' · 9 em cada 10 até ' + hUt(k.p90) : '') + '</p>' +
+        '<p><a href="#" data-drill="s' + i + '"><b>' + k.s.length + '</b> saíram ' + esc(R.nome) + '</a> · <a href="#" data-drill="a' + i + '"><b>' + k.a.length + '</b> ainda na etapa</a>' + (k.aMed != null ? ' (há ' + hUt(k.aMed) + ', mediana)' : '') + '</p>' +
+        (Object.keys(k.para).length ? '<p class="note">Foram para: ' + Object.entries(k.para).sort((a, b) => b[1] - a[1]).map(([n, v]) => esc(n) + ' ' + v).join(' · ') + '</p>' : '') + '</section>'; }).join('') + '</div>' +
+    (cad.length ? '<div class="panel" style="margin-top:14px"><h3>Do material chegar até a produção</h3><p>Dos <b>' + cad.length + '</b> pedidos que começaram a produção ' + esc(R.nome) + ' depois de passar por Material chegou: mediana de <b>' + hUt(median(cad.map(x => x.h))) + '</b> do material chegar até entrar em produção' + (cad.some(x => x.hp != null) ? ', e <b>' + hUt(median(cad.filter(x => x.hp != null).map(x => x.hp))) + '</b> até sair da produção' : '') + '.</p></div>' : '') +
+    '<h2 style="margin-top:18px">Pedido por pedido</h2><div class="toolbar"><div class="seg" role="group" aria-label="Etapa">' + [['todas', 'Todas']].concat(M.ETAPAS_T.map(s => [s, ETP_N[s]])).map(([k, n]) => '<button type="button" data-etp="' + k + '" aria-pressed="' + (ETP_SEL === k) + '">' + esc(n) + '</button>').join('') + '</div>' + csvBtn('etapas', 'Exportar (CSV)') + '</div>' +
+    table('etapas', sel, TABLES.etapas.colKeys) +
+    '<p class="note" style="margin-top:10px">Só entram as passagens com a entrada registrada no histórico lido (' + MODEL.windowDays + ' dias). Cartão criado direto numa lista, sem mudança, não tem hora de entrada.</p>';
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  el.querySelectorAll('[data-etp]').forEach(b => b.onclick = () => { ETP_SEL = b.dataset.etp; render(); });
+  bindDrill(el, Object.fromEntries(Object.entries(D).map(([k, v]) => [k, [v[0], v[1], ['emp', 'ped', 'cli', 'etst', 'etini', 'etfim', 'etdur', 'etutil', 'link']]])));
 }
 function vTurnos(el) {
   const T = turnosDados(), R = T.R; const TN = M.TURNO_N, TK = ['manha', 'tarde', 'fora'];
