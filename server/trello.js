@@ -168,6 +168,13 @@ function createTrello(opts) {
       const last = acts[acts.length - 1];
       return { activity: acts.map(activity), pageInfo: { hasNextPage: acts.length === limit, endCursor: last ? last.id : null } };
     }
+    if (a === 'list_comments') {
+      const id = oid(input.cardIdOrUrl); await cardBoard(id); userCheck(ctx, boardOfCard.get(id));
+      const limit = Math.min(Math.max(parseInt(input.limit, 10) || 50, 1), 1000);
+      const acts = await get('/cards/' + id + '/actions', { filter: 'commentCard', limit, before: input.cursor || undefined, memberCreator_fields: 'fullName' });
+      const last = acts[acts.length - 1];
+      return { comments: acts.map(x => ({ id: x.id, text: (x.data && x.data.text) || '', createdAt: x.date, creator: { fullName: x.memberCreator && x.memberCreator.fullName } })), pageInfo: { hasNextPage: acts.length === limit, endCursor: last ? last.id : null } };
+    }
     if (a === 'list_attachments') {
       const id = oid(input.cardIdOrUrl); await cardBoard(id); userCheck(ctx, boardOfCard.get(id));
       const at = await get('/cards/' + id + '/attachments', { fields: 'name,fileName,url,isUpload,date' });

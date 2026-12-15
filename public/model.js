@@ -336,7 +336,10 @@ function build(raw, P) {
     for (const e of E.due || []) { const c = touch(e); c.dues.push({ t: Date.parse(e.date), due: e.dueDate ? Date.parse(e.dueDate) : null, by: e.creator && e.creator.fullName }); counts.events++; }
     for (const e of E.create || []) { const c = touch(e); c.createdEv = Date.parse(e.date); counts.events++; }
     for (const e of E.close || []) { const c = touch(e); const t = Date.parse(e.date); if (!c.closedAt || t > c.closedAt) c.closedAt = t; counts.events++; }
-    for (const e of E.comment || []) { const c = touch(e); c.comments.push({ t: Date.parse(e.date), txt: String(e.commentText || '').slice(0, 300), by: e.creator && e.creator.fullName }); counts.events++; }
+    const vistos = new Set();
+    for (const e of E.comment || []) { vistos.add(oid(e.id)); const c = touch(e); c.comments.push({ t: Date.parse(e.date), txt: String(e.commentText || '').slice(0, 2000), by: e.creator && e.creator.fullName }); counts.events++; }
+    // comentários antigos (antes da janela) dos cartões abertos, lidos cartão a cartão
+    for (const [id, ca] of Object.entries(B.comAntigos || {})) { const c = cards.get(id); if (!c) continue; for (const e of (ca && ca.lista) || []) { if (vistos.has(e.id)) continue; vistos.add(e.id); c.comments.push({ t: Date.parse(e.date), txt: String(e.txt || '').slice(0, 2000), by: e.by }); counts.comAntigos = (counts.comAntigos || 0) + 1; } }
   }
   const out = []; const ignorados = [];
   for (const c of cards.values()) {

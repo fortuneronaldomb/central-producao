@@ -89,3 +89,13 @@ test('sem chave configurada avisa server_not_connected', async () => {
   const t = createTrello({ boards: [FG] });
   await assert.rejects(t.callTool('trelloReadCard', { action: 'get', cardIdOrUrl: 'C1' }), e => e.code === 'server_not_connected');
 });
+
+test('list_comments lê todos os comentários do cartão, sem corte', async () => {
+  const longo = 'X'.repeat(900);
+  const t = mk([
+    [/^\/1\/cards\/C1$/, () => ({ id: 'C1', idBoard: FG })],
+    [/^\/1\/cards\/C1\/actions$/, u => { assert.equal(u.searchParams.get('filter'), 'commentCard'); return [{ id: 'A2', date: '2026-10-02T10:00:00Z', data: { text: longo }, memberCreator: { fullName: 'Bia' } }, { id: 'A1', date: '2026-10-01T10:00:00Z', data: { text: 'FEITO: RUAN - 10 COPOS - LASER' }, memberCreator: { fullName: 'Beto' } }]; }]
+  ]);
+  const p = await t.callTool('trelloReadCard', { action: 'list_comments', cardIdOrUrl: 'C1', limit: 1000 });
+  assert.equal(p.comments.length, 2); assert.equal(p.comments[0].text.length, 900); assert.equal(p.comments[1].creator.fullName, 'Beto'); assert.equal(p.pageInfo.hasNextPage, false);
+});

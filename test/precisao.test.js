@@ -40,3 +40,14 @@ test('pronto produção (aguardando embalar) e pronto total (embalado) são marc
   assert.equal(by(b).concl, t2); assert.equal(by(b).embalado, undefined); assert.equal(by(b).status2, 'embalar');
   assert.ok(!m.open.some(c => c.id === b)); // produção concluída: não conta como "a produzir"
 });
+
+test('comentários antigos dos cartões abertos entram, sem duplicar e sem corte', () => {
+  const now = Date.now(), wStart = now - 60 * DAY; const PROD = '637be0a9dd5d550422bbd73f';
+  const id = hex(now - 200 * DAY).slice(0, 23) + '7';
+  const raw = { fetchedAt: now, windowDays: 60, windowStart: wStart, boards: { FG: {
+    open: [{ id, name: '19143 - LEAGUE - DOUGLAS', url: 'u', desc: '', labels: [], due: null, list: { id: PROD, name: 'EM PRODUÇÃO' }, members: [] }],
+    events: { move: [], due: [], create: [], close: [], comment: [{ id: 'ab1', date: new Date(now - DAY).toISOString(), creator: { fullName: 'Leo' }, card: { id }, commentText: 'novo' }] }, cf: {}, extra: {},
+    comAntigos: { [id]: { ate: now, lista: [{ id: 'ab1', date: new Date(now - DAY).toISOString(), by: 'Leo', txt: 'novo' }, { id: 'ab0', date: new Date(now - 100 * DAY).toISOString(), by: 'Ana', txt: 'Y'.repeat(800) }] } } } } };
+  const c = M.build(raw, {}).cards.find(x => x.id === id);
+  assert.equal(c.comments.length, 2); assert.equal(c.comments[0].txt.length, 800); assert.equal(c.comments[1].txt, 'novo');
+});

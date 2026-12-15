@@ -71,7 +71,7 @@ function slimEv(e) {
   if (e.listBefore) o.listBefore = { id: M.oid(e.listBefore.id), name: e.listBefore.name };
   if (e.listAfter) o.listAfter = { id: M.oid(e.listAfter.id), name: e.listAfter.name };
   if ('dueDate' in e) o.dueDate = e.dueDate;
-  if (e.commentText) o.commentText = String(e.commentText).slice(0, 300);
+  if (e.commentText) o.commentText = String(e.commentText).slice(0, 2000);
   return o;
 }
 async function readOpen(bk) {
@@ -160,6 +160,8 @@ async function loadAll(incremental) {
     }));
     // 4) data exata de entrada na lista para quem entrou antes do histórico lido (lê o histórico do próprio cartão)
     await lerEntradas(raw, prev || RAW);
+    // 4b) comentários de antes da janela, dos cartões abertos que nasceram antes dela (todos os comentários do pedido)
+    await lerComentariosAntigos(raw, prev || RAW);
     // 5) conferência: leitura direta e independente dos cartões abertos de cada quadro
     raw.conferencia = await conferir(raw);
     lastFullAt = Date.now();
@@ -171,6 +173,30 @@ async function loadAll(incremental) {
     raw.errors.push(msg); showBanner(msg, e && e.code);
     if (MODEL) rebuild(''); else prog('');
   } finally { loading = false; $('#btnRefresh').disabled = false; }
+}
+async function lerComentariosAntigos(raw, old) {
+  for (const bk of Object.keys(BOARDS)) {
+    const B = raw.boards[bk]; const prevC = (old && old.boards && old.boards[bk] && old.boards[bk].comAntigos) || {};
+    B.comAntigos = {};
+    const antigos = MODEL.cards.filter(c => c.open && c.bk === bk && parseInt(c.id.slice(0, 8), 16) * 1000 < raw.windowStart).slice(0, 300);
+    stepsTotal += antigos.length;
+    await pool(antigos, 3, async c => {
+      // comentário de antes da janela não muda mais: reaproveita a leitura anterior
+      if (prevC[c.id] && prevC[c.id].ate >= raw.windowStart) { B.comAntigos[c.id] = prevC[c.id]; stepsDone++; return; }
+      try {
+        const out = []; let cursor = null;
+        for (let pg = 0; pg < 20; pg++) {
+          const inp = { action: 'list_comments', cardIdOrUrl: cardAri(bk, c.id), limit: 1000 }; if (cursor) inp.cursor = cursor;
+          const p = await call('trelloReadCard', inp, { cache: false });
+          for (const x of (p && p.comments) || []) out.push({ id: M.oid(x.id), date: x.createdAt, by: x.creator && x.creator.fullName, txt: String(x.text || '').slice(0, 2000) });
+          if (!p || !p.pageInfo || !p.pageInfo.hasNextPage) break; cursor = p.pageInfo.endCursor;
+        }
+        // guarda tudo o que leu até agora; o modelo descarta os repetidos do histórico da janela
+        B.comAntigos[c.id] = { ate: Date.now(), lista: out };
+      } catch (e) { if (e && ERRMSG[e.code]) throw e; }
+      stepsDone++; prog('Lendo os comentários antigos dos pedidos abertos');
+    });
+  }
 }
 async function lerEntradas(raw, old) {
   for (const bk of Object.keys(BOARDS)) {
@@ -1549,6 +1575,7 @@ function vQualidade(el) {
     '<dt>Cartões ativos lidos</dt><dd>' + m.counts.open + ' cartões abertos nas listas de fluxo (todas as páginas). Listas de índice (Painel de controle, Gravações hoje/semana) foram ignoradas: seus cartões são títulos de setor, não pedidos.</dd>' +
     '<dt>Cartões arquivados lidos</dt><dd>' + m.counts.archivedRead + ' cartões concluídos ou arquivados no período, lidos um a um para obter etiquetas e setor (de ' + conc.length + ' identificados no histórico).</dd>' +
     '<dt>Histórico</dt><dd>' + evC + ' eventos (movimentações, prazos, criações, arquivamentos e comentários) de ' + esc(fmtDY(m.wStart)) + ' a ' + esc(fmtDY(m.now)) + ' (' + m.windowDays + ' dias). Pode ampliar para 90 ou 120 dias no topo.</dd>' +
+    '<dt>Comentários</dt><dd>Todos os comentários dos dois quadros no período, completos (sem cortar o texto), mais o histórico inteiro de comentários dos pedidos abertos criados antes do período' + (m.counts.comAntigos ? ' (' + m.counts.comAntigos + ' comentários antigos lidos cartão a cartão)' : '') + '.</dd>' +
     '<dt>Campos personalizados</dt><dd>' + m.counts.cfRead + ' de ' + m.counts.open + ' cartões abertos com campos lidos.</dd></dl></div>' +
     (m.errors.length ? '<div class="banner">' + m.errors.map(esc).join('<br>') + '</div>' : '') +
     '<h3>Cobertura de campos sensíveis (pedidos abertos com produção não concluída)</h3><div class="scroll"><table><thead><tr><th>Campo</th><th>Preenchido</th><th>%</th></tr></thead><tbody>' +
