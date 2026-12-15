@@ -60,3 +60,12 @@ td.acao{white-space:nowrap;text-align:right}td.acao button{min-height:32px;font-
 textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line2,var(--line));border-radius:9px;padding:8px 11px;resize:vertical}
 #entrada .scroll{margin-top:16px}
 .gr.novo{border-color:var(--acc);box-shadow:0 0 0 3px var(--tint,#FBEDE5)}
+.abas-perm{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px}
+.abas-perm .sec{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut,#6f6862);margin-top:6px}
+.abas-perm.off{opacity:.45;pointer-events:none}
+#pAcoes label.ck small{display:block;color:var(--mut,#6f6862);font-size:12px}
+.pill.ger{background:color-mix(in srgb,var(--acc,#c4673f) 14%,transparent)}
+#dlgP{max-width:720px;width:calc(100% - 24px)}
+#fP .dlg-b.grid{grid-template-columns:1fr;display:grid}
+#pAcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px}
+#pAcoes label.ck{align-items:flex-start}#pAcoes label.ck input{margin-top:3px}

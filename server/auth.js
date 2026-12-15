@@ -13,13 +13,30 @@ function createAuth(opts) {
   const save = u => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(u, null, 2)); fs.renameSync(file + '.tmp', file); };
   const norm = s => String(s || '').trim().toLowerCase();
   const QUADROS = opts.quadros || ['FG', 'EV'];
-  const PAPEIS = ['admin', 'usuario'];
-  // perfil público (sem senha); usuários antigos sem papel viram administradores
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: PAPEIS.includes(x.papel) ? x.papel : 'admin', quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null });
+  // perfis de acesso (categorias): admin é fixo; os outros o administrador cria e ajusta
+  const pfile = path.join(opts.dataDir, 'perfis.json');
+  const ACOES = ['relatorio', 'exportar', 'meta', 'alertas', 'equipe', 'recados'];
+  const PADRAO = {
+    usuario: { nome: 'Usuário', abas: null, acoes: ['relatorio', 'exportar'] },
+    gerente: { nome: 'Gerente', abas: null, acoes: ['relatorio', 'exportar', 'meta'] }
+  };
+  const loadPerfis = () => { let p = null; try { p = JSON.parse(fs.readFileSync(pfile, 'utf8')); } catch (e) { } p = p && typeof p === 'object' ? p : JSON.parse(JSON.stringify(PADRAO)); if (!p.usuario) p.usuario = JSON.parse(JSON.stringify(PADRAO.usuario)); delete p.admin; return p; };
+  const savePerfis = p => { fs.mkdirSync(path.dirname(pfile), { recursive: true }); fs.writeFileSync(pfile + '.tmp', JSON.stringify(p, null, 2)); fs.renameSync(pfile + '.tmp', pfile); };
+  const papelOk = id => id === 'admin' || Object.prototype.hasOwnProperty.call(loadPerfis(), id);
+  const ADMIN_PERM = { nome: 'Administrador', abas: null, acoes: ACOES.slice() };
+  function permDe(papel) {
+    if (papel === 'admin') return ADMIN_PERM;
+    const x = loadPerfis()[papel] || loadPerfis().usuario;
+    return { nome: x.nome, abas: Array.isArray(x.abas) ? x.abas.slice() : null, acoes: (x.acoes || []).filter(a => ACOES.includes(a)) };
+  }
+  // usuários antigos sem papel viram administradores; papel de perfil apagado cai para usuário
+  const papelDe = x => x.papel == null ? 'admin' : papelOk(x.papel) ? x.papel : 'usuario';
+  // perfil público (sem senha)
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
-    if (d.papel != null) { if (!PAPEIS.includes(d.papel)) throw new Error('Papel inválido'); o.papel = d.papel; }
+    if (d.papel != null) { if (!papelOk(d.papel)) throw new Error('Perfil de acesso inválido'); o.papel = d.papel; }
     if (d.quadros != null) { if (!Array.isArray(d.quadros)) throw new Error('Quadros inválidos'); o.quadros = QUADROS.filter(q => d.quadros.includes(q)); if (!o.quadros.length) throw new Error('Marque pelo menos um quadro'); }
     if (d.ativo != null) o.ativo = !!d.ativo;
     if (d.telefone != null) { o.telefone = String(d.telefone).replace(/\D/g, '').slice(0, 15); if (o.telefone && o.telefone.length < 10) throw new Error('Telefone incompleto: use DDD + número'); }
@@ -93,6 +110,26 @@ function createAuth(opts) {
   }
   function touch(login) { const u = load(); const x = u[norm(login)]; if (x) { x.ultimoAcesso = new Date().toISOString(); save(u); } }
 
+  function listPerfis() { const p = loadPerfis(); return [{ id: 'admin', nome: 'Administrador', fixo: true, abas: null, acoes: ACOES.slice() }].concat(Object.entries(p).map(([id, x]) => ({ id, nome: x.nome, base: id === 'usuario', abas: Array.isArray(x.abas) ? x.abas : null, acoes: (x.acoes || []).filter(a => ACOES.includes(a)) }))); }
+  function savePerfil(id, d) {
+    const p = loadPerfis();
+    if (!id) { id = norm(d.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'perfil'; let i = 2; const b = id; while (p[id] || id === 'admin') id = b + '-' + i++; }
+    if (id === 'admin') throw new Error('O perfil Administrador não muda: ele vê e edita tudo');
+    const nome = String(d.nome || '').trim().slice(0, 40); if (!nome) throw new Error('Dê um nome ao perfil');
+    if (Object.entries(p).some(([k, x]) => k !== id && norm(x.nome) === norm(nome)) || norm(nome) === 'administrador') throw new Error('Já existe um perfil com esse nome');
+    const abas = d.abas == null ? null : Array.isArray(d.abas) ? d.abas.map(String).filter(a => /^[a-z]{2,20}$/.test(a)).slice(0, 60) : null;
+    if (abas && !abas.length) throw new Error('Marque pelo menos uma aba');
+    p[id] = { nome, abas, acoes: Array.isArray(d.acoes) ? ACOES.filter(a => d.acoes.includes(a)) : [] };
+    savePerfis(p); return listPerfis().find(x => x.id === id);
+  }
+  function removePerfil(id) {
+    const p = loadPerfis(); if (!p[id]) throw new Error('Perfil não encontrado');
+    if (id === 'usuario') throw new Error('O perfil Usuário é o padrão e não pode ser excluído (pode ser ajustado)');
+    const usam = Object.values(load()).filter(x => x.papel === id).map(x => x.nome);
+    if (usam.length) throw new Error('Mude antes o perfil de: ' + usam.join(', '));
+    delete p[id]; savePerfis(p); return true;
+  }
+
   function listUsers() { const u = load(); return Object.entries(u).map(([login, x]) => perfil(login, x)).sort((a, b) => a.nome.localeCompare(b.nome)); }
   function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
@@ -120,7 +157,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };

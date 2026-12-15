@@ -100,3 +100,60 @@ test('equipe e metas: só administrador grava', async t => {
   }
   assert.equal((await fetch(base + '/api/db/resumo/atual', { method: 'PUT', headers: U, body: '{"x":1}' })).status, 200);
 });
+
+test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e ações por perfil', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
+  const secret = 's';
+  createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  const srv = createServer({ dataDir, sessionSecret: secret, trello: { callTool: async () => ({}) }, boards: [FG, EV] });
+  await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const J = { 'Content-Type': 'application/json' };
+  const login = async (l, s) => { const r = await fetch(base + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ login: l, senha: s }) }); return r.ok ? Object.assign({ Cookie: r.headers.get('set-cookie').split(';')[0] }, J) : null; };
+  const call = (h, m, u, d) => fetch(base + u, { method: m, headers: h, body: d === undefined ? undefined : JSON.stringify(d) });
+  const A = await login('ronaldo', 'senha-forte-1');
+
+  let r = await call(A, 'GET', '/api/perfis'); let j = await r.json();
+  assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente']);
+  assert.deepEqual(j.perfis.find(p => p.id === 'gerente').acoes, ['relatorio', 'exportar', 'meta']);
+
+  await call(A, 'POST', '/api/usuarios', { login: 'beto', nome: 'Beto', senha: 'senha-do-beto', papel: 'gerente' });
+  await call(A, 'POST', '/api/usuarios', { login: 'ana', nome: 'Ana', senha: 'senha-da-ana1' });
+  r = await call(A, 'POST', '/api/usuarios', { login: 'zz', nome: 'Z', senha: 'senha-do-zzz', papel: 'chefao' }); assert.equal(r.status, 400);
+  const B = await login('beto', 'senha-do-beto'), U = await login('ana', 'senha-da-ana1');
+
+  const eu = await (await call(B, 'GET', '/api/eu')).json();
+  assert.equal(eu.papel, 'gerente'); assert.equal(eu.perm.nome, 'Gerente'); assert.ok(eu.perm.acoes.includes('meta'));
+  r = await call(B, 'GET', '/'); assert.match(await r.text(), /"perm":\{"nome":"Gerente"/);
+
+  // gerente ajusta a meta do dia; usuário comum não; ninguém além do admin mexe em alertas/equipe por padrão
+  assert.equal((await call(B, 'PUT', '/api/db/metas/config', { dia: 1, producao: 20 })).status, 200);
+  assert.equal((await call(U, 'PUT', '/api/db/metas/config', { dia: 1, producao: 5 })).status, 403);
+  assert.equal((await call(B, 'PUT', '/api/db/metas/alertas', { x: 1 })).status, 403);
+  assert.equal((await call(B, 'PUT', '/api/db/equipe/config', {})).status, 403);
+  assert.equal((await call(B, 'GET', '/api/perfis')).status, 403);
+
+  // admin cria um perfil novo só com algumas abas e libera a equipe
+  r = await call(A, 'POST', '/api/perfis', { nome: 'Produção', abas: ['meta', 'ranking', 'xx-1'], acoes: ['equipe', 'hackear'] }); j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.id, 'producao'); assert.deepEqual(j.abas, ['meta', 'ranking']); assert.deepEqual(j.acoes, ['equipe']);
+  assert.equal((await call(A, 'POST', '/api/perfis', { nome: 'produção', abas: null })).status, 400);
+  assert.equal((await call(A, 'PUT', '/api/perfis/admin', { nome: 'X' })).status, 400);
+  assert.equal((await call(A, 'PUT', '/api/usuarios/ana', { papel: 'producao' })).status, 200);
+  const U2 = await login('ana', 'senha-da-ana1');
+  assert.equal((await call(U2, 'PUT', '/api/db/equipe/config', { grupos: [] })).status, 200);
+  assert.equal((await call(U2, 'PUT', '/api/db/metas/config', {})).status, 403);
+  // perfil em uso não pode ser apagado; o padrão Usuário também não
+  assert.equal((await call(A, 'DELETE', '/api/perfis/producao')).status, 400);
+  assert.equal((await call(A, 'DELETE', '/api/perfis/usuario')).status, 400);
+  await call(A, 'PUT', '/api/usuarios/ana', { papel: 'usuario' });
+  assert.equal((await call(A, 'DELETE', '/api/perfis/producao')).status, 200);
+});
+
+test('permissoes.js: abas e ações no navegador', () => {
+  require('../public/permissoes.js'); const P = globalThis.Perm;
+  const g = { papel: 'gerente', perm: { abas: ['meta'], acoes: ['relatorio'] } };
+  assert.equal(P.pode('relatorio', g), true); assert.equal(P.pode('meta', g), false);
+  assert.equal(P.abaOk('meta', g), true); assert.equal(P.abaOk('ranking', g), false); assert.equal(P.abaOk('como', g), true);
+  assert.equal(P.abaOk('ranking', { papel: 'usuario', perm: { abas: null, acoes: [] } }), true);
+  assert.equal(P.pode('alertas', { papel: 'admin' }), true);
+});

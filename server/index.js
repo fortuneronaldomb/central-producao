@@ -28,6 +28,9 @@ function createServer(cfg) {
   const todosQuadros = u => Object.keys(BOARD_KEYS).every(k => u.quadros.includes(k));
   const ctxOf = u => ({ boards: new Set(u.quadros.map(k => BOARD_KEYS[k]).filter(Boolean)) });
   const isAdmin = u => u.papel === 'admin';
+  const pode = (u, a) => isAdmin(u) || !!(u.perm && u.perm.acoes.includes(a));
+  // documento gravável -> ação que libera a gravação para quem não é administrador
+  const PERM_DOC = [[/^metas\/config$/, 'meta'], [/^metas\/alertas$/, 'alertas'], [/^equipe\/config$/, 'equipe'], [/^entrada\/recados$/, 'recados']];
 
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
   const SEC = {
@@ -142,7 +145,8 @@ function createServer(cfg) {
         if (/^(snap|resumo)\//.test(dp) && !todosQuadros(user)) return req.method === 'GET' ? json(res, 200, { exists: false, data: null }) : json(res, 200, { ok: true, ignorado: true });
         // configurações da equipe e metas: só administradores alteram
         // usuário comum só grava o que o próprio painel salva ao ler o Trello (cópia, resumo e controle do backup); o resto é do administrador
-        if ((req.method === 'PUT' || req.method === 'DELETE') && !isAdmin(user) && !/^(snap|resumo|backup)\//.test(dp)) return json(res, 403, { erro: 'Só administradores alteram esta configuração' });
+        // perfis com permissão de edição gravam a configuração correspondente (ex.: gerente ajusta a meta do dia)
+        if ((req.method === 'PUT' || req.method === 'DELETE') && !isAdmin(user) && !/^(snap|resumo|backup)\//.test(dp) && !PERM_DOC.some(([re, a]) => re.test(dp) && pode(user, a))) return json(res, 403, { erro: 'Seu perfil não pode alterar esta configuração' });
         try {
           if (req.method === 'GET') return json(res, 200, store.get(dp));
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }
@@ -155,11 +159,22 @@ function createServer(cfg) {
         res.setHeader('Set-Cookie', setCookie(req, auth.issue(user), Math.floor(auth.ttlMs / 1000)));
         return json(res, 200, { ok: true });
       }
+      if (p === '/api/perfis' || p.startsWith('/api/perfis/')) {
+        if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores gerenciam perfis' });
+        const id = decodeURIComponent(p.slice('/api/perfis/'.length));
+        try {
+          if (p === '/api/perfis' && req.method === 'GET') return json(res, 200, { perfis: auth.listPerfis(), acoes: auth.ACOES });
+          if (p === '/api/perfis' && req.method === 'POST') { const d = JSON.parse(await body(req, 20e3)); const r = auth.savePerfil(null, d); console.log('perfil criado', r.id, 'por', user.login); return json(res, 200, r); }
+          if (id && req.method === 'PUT') { const d = JSON.parse(await body(req, 20e3)); const r = auth.savePerfil(id, d); console.log('perfil alterado', id, 'por', user.login); return json(res, 200, r); }
+          if (id && req.method === 'DELETE') { auth.removePerfil(id); console.log('perfil removido', id, 'por', user.login); return json(res, 200, { ok: true }); }
+        } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
+        return json(res, 405, { erro: 'Método não permitido' });
+      }
       if (p === '/api/usuarios' || p.startsWith('/api/usuarios/')) {
         if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores gerenciam usuários' });
         const alvo = decodeURIComponent(p.slice('/api/usuarios/'.length));
         try {
-          if (p === '/api/usuarios' && req.method === 'GET') return json(res, 200, { usuarios: auth.listUsers(), quadros: Object.keys(BOARD_KEYS) });
+          if (p === '/api/usuarios' && req.method === 'GET') return json(res, 200, { usuarios: auth.listUsers(), quadros: Object.keys(BOARD_KEYS), perfis: auth.listPerfis() });
           if (p === '/api/usuarios' && req.method === 'POST') {
             const d = JSON.parse(await body(req, 10e3)); const l = auth.createUser(d); console.log('usuário criado', l, 'por', user.login);
             const c = d.senha ? null : auth.invite(l); const out = auth.getUser(l);
@@ -183,7 +198,7 @@ function createServer(cfg) {
       if (p === '/' || p === '/index.html') {
         return fs.readFile(path.join(PUB, 'index.html'), 'utf8', (err, html) => {
           if (err) return send(res, 500, 'Erro');
-          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, quadros: user.quadros }).replace(/</g, '\\u003c');
+          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, perm: user.perm, quadros: user.quadros }).replace(/</g, '\\u003c');
           send(res, 200, html.replace('<script src="plataforma.js"></script>', '<script>window.USUARIO=' + eu + '</script>\n<script src="plataforma.js"></script>'), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         });
       }

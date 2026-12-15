@@ -19,7 +19,7 @@
   const iniciais = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || '?';
   function me(u, ativo) {
     const d = document.createElement('div'); d.className = 'me';
-    d.innerHTML = '<a class="eu' + (ativo ? ' on' : '') + '" href="/configuracoes#conta" title="Minha conta"><span class="eu-av">' + esc(iniciais(u.nome || u.login)) + '</span><span class="eu-txt"><b>' + esc(u.nome || u.login) + '</b><span>' + (u.papel === 'admin' ? 'Administrador' : 'Usuário') + '</span></span></a>' +
+    d.innerHTML = '<a class="eu' + (ativo ? ' on' : '') + '" href="/configuracoes#conta" title="Minha conta"><span class="eu-av">' + esc(iniciais(u.nome || u.login)) + '</span><span class="eu-txt"><b>' + esc(u.nome || u.login) + '</b><span>' + (u.papel === 'admin' ? 'Administrador' : esc((u.perm && u.perm.nome) || 'Usuário')) + '</span></span></a>' +
       '<a class="sair" href="/sair" title="Sair" aria-label="Sair">' + ic(I.sair) + '</a>';
     return d;
   }

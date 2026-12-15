@@ -17,6 +17,7 @@
   <p class="grupo" id="gAdm">Configurações</p>
   <nav class="cfg" id="navCfg" aria-label="Configurações">
     <a href="#usuarios" id="navUsuarios" hidden></a>
+    <a href="#perfis" id="navPerfis" hidden></a>
     <a href="#equipe" id="navEquipe" hidden></a>
     <a href="#entrada" id="navEntrada" hidden></a>
     <a href="#conta" id="navConta"></a>
@@ -41,12 +42,22 @@
   <section class="panel convite" id="convite" role="status" hidden></section>
   <section class="panel" id="usuarios" hidden>
     <div class="head">
-      <div><h2>Usuários e permissões</h2><p class="note">Administradores veem tudo e gerenciam usuários. Usuários comuns só veem o painel dos quadros marcados.</p></div>
+      <div><h2>Usuários e permissões</h2><p class="note">Cada pessoa tem um perfil de acesso (Administrador, Gerente, Usuário ou outro que você criar em Perfis de acesso) e vê só os quadros marcados.</p></div>
       <button class="pri" type="button" id="btnNovo">Novo usuário</button>
     </div>
     <div class="scroll"><table>
-      <thead><tr><th>Nome</th><th>Login</th><th>Papel</th><th>Quadros</th><th>Situação</th><th></th></tr></thead>
+      <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Quadros</th><th>Situação</th><th></th></tr></thead>
       <tbody id="tbU"><tr><td colspan="6" class="note">Carregando…</td></tr></tbody>
+    </table></div>
+  </section>
+<section class="panel" id="perfis" hidden>
+    <div class="head">
+      <div><h2>Perfis de acesso</h2><p class="note">Categorias de usuário: o que cada perfil vê no painel e o que pode fazer. O Administrador vê e edita tudo. Exemplo: Gerente vê a meta do dia, ajusta a meta e gera o relatório do dia.</p></div>
+      <button class="pri" type="button" id="btnNovoP">Novo perfil</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Perfil</th><th>Abas que vê</th><th>O que pode fazer</th><th>Pessoas</th><th></th></tr></thead>
+      <tbody id="tbP"><tr><td colspan="5" class="note">Carregando…</td></tr></tbody>
     </table></div>
   </section>
 <section class="panel" id="entrada" hidden>
@@ -83,7 +94,7 @@
     <div class="dlg-b grid">
       <label>Nome<input name="nome" required maxlength="60" placeholder="Ex.: Sinara"></label>
       <label>Login<input name="login" required pattern="[A-Za-z0-9._\-]{2,40}" placeholder="Ex.: sinara" autocomplete="off"></label>
-      <label>Papel<select name="papel"><option value="usuario">Usuário (só vê o painel)</option><option value="admin">Administrador (vê tudo e gerencia usuários)</option></select></label>
+      <label>Perfil de acesso<select name="papel"><option value="usuario">Usuário</option><option value="admin">Administrador (vê e edita tudo)</option></select></label>
       <fieldset><legend>Quadros que pode ver</legend>
         <label class="ck"><input type="checkbox" name="q" value="FG" checked> FORTUNE GERAL</label>
         <label class="ck"><input type="checkbox" name="q" value="EV" checked> PRODUCAO EVOLUTE</label>
@@ -100,8 +111,24 @@
     <div class="dlg-f"><button type="button" class="danger" id="btnExcluir" hidden>Excluir usuário</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvar">Salvar</button></div>
   </form>
 </dialog>
+<dialog id="dlgP">
+  <form id="fP" method="dialog">
+    <div class="dlg-h"><strong id="dlgPT">Novo perfil</strong><button type="button" id="dlgPX">Fechar</button></div>
+    <div class="dlg-b grid">
+      <label>Nome do perfil<input name="nome" required maxlength="40" placeholder="Ex.: Gerente, Produção, Vendas"></label>
+      <fieldset><legend>O que pode fazer</legend><div id="pAcoes"></div></fieldset>
+      <fieldset><legend>Abas que vê no painel</legend>
+        <label class="ck"><input type="checkbox" id="pTodas"> Todas as abas (inclusive as que forem criadas depois)</label>
+        <div id="pAbas" class="abas-perm"></div>
+      </fieldset>
+      <p class="msg err" id="mP" role="alert"></p>
+    </div>
+    <div class="dlg-f"><button type="button" class="danger" id="btnExcluirP" hidden>Excluir perfil</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvarP">Salvar perfil</button></div>
+  </form>
+</dialog>
 <script src="/model.js"></script>
 <script src="/equipe.js"></script>
+<script src="/permissoes.js"></script>
 <script src="/configuracoes.js"></script>
 </body>
 </html>

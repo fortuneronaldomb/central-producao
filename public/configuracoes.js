@@ -3,7 +3,9 @@
   const $ = s => document.querySelector(s);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const QN = { FG: 'Fortune Geral', EV: 'Produção Evolute' };
-  let EU = null, LISTA = [], editando = null;
+  let EU = null, LISTA = [], editando = null, PERFIS = [];
+  const pnome = id => (PERFIS.find(x => x.id === id) || { nome: id === 'admin' ? 'Administrador' : 'Usuário' }).nome;
+  const podeEu = a => EU && (EU.papel === 'admin' || (EU.perm && EU.perm.acoes.includes(a)));
 
   async function api(method, url, data) {
     const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: data !== undefined ? JSON.stringify(data) : undefined });
@@ -25,7 +27,7 @@
   function linha(u) {
     const eu = u.login === EU.login;
     return '<tr><td><b>' + esc(u.nome) + '</b>' + (eu ? ' <span class="note">(você)</span>' : '') + '</td><td>' + esc(u.login) + '</td>' +
-      '<td>' + (u.papel === 'admin' ? '<span class="pill adm">Administrador</span>' : '<span class="pill">Usuário</span>') + '</td>' +
+      '<td>' + (u.papel === 'admin' ? '<span class="pill adm">Administrador</span>' : '<span class="pill' + (u.papel !== 'usuario' ? ' ger' : '') + '">' + esc(pnome(u.papel)) + '</span>') + '</td>' +
       '<td>' + u.quadros.map(q => '<span class="pill">' + esc(QN[q] || q) + '</span>').join('') + '</td>' +
       '<td>' + (!u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
       '<td class="acao"><button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
@@ -33,7 +35,7 @@
   }
   async function carregar() {
     try {
-      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios;
+      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios; if (j.perfis) { PERFIS = j.perfis; opcoesPerfil(); desenhaPerfis(); }
       $('#tbU').innerHTML = LISTA.map(linha).join('') || '<tr><td colspan="6" class="note">Nenhum usuário.</td></tr>';
       $('#tbU').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => abrir(LISTA.find(u => u.login === b.dataset.ed)));
       $('#tbU').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => acesso(LISTA.find(u => u.login === b.dataset.cv)));
@@ -52,6 +54,54 @@
     $('#dlg').showModal(); (u ? f.nome : f.nome).focus();
   }
   $('#btnNovo').onclick = () => abrir(null);
+  function opcoesPerfil() {
+    const sel = $('#fU').papel, v = sel.value;
+    sel.innerHTML = PERFIS.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + (p.id === 'admin' ? ' (vê e edita tudo)' : '') + '</option>').join('');
+    if (PERFIS.some(p => p.id === v)) sel.value = v;
+  }
+
+  /* ----- perfis de acesso (categorias) ----- */
+  const P = window.Perm; const ACN = Object.fromEntries(P.ACOES.map(a => [a[0], a[1]])); const ABN = Object.fromEntries(P.TABS.map(t => [t[0], t[1]]));
+  let editP = null;
+  function desenhaPerfis() {
+    $('#tbP').innerHTML = PERFIS.map(p => {
+      const n = LISTA.filter(u => u.papel === p.id).length;
+      const abas = p.abas == null ? 'Todas' : p.abas.filter(a => ABN[a]).map(a => ABN[a]).join(', ');
+      return '<tr><td><b>' + esc(p.nome) + '</b>' + (p.fixo ? ' <span class="note">(fixo)</span>' : p.base ? ' <span class="note">(padrão de novos usuários)</span>' : '') + '</td><td>' + esc(abas) + '</td><td>' + (p.id === 'admin' ? 'Tudo, inclusive usuários e perfis' : (p.acoes.map(a => esc(ACN[a] || a)).join(', ') || '<span class="note">Só consulta</span>')) + '</td><td>' + n + '</td><td class="acao">' + (p.fixo ? '' : '<button type="button" data-pe="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
+    }).join('');
+    $('#tbP').querySelectorAll('[data-pe]').forEach(b => b.onclick = () => abrirP(PERFIS.find(p => p.id === b.dataset.pe)));
+  }
+  function abrirP(p) {
+    editP = p || null; const f = $('#fP'); f.reset(); $('#mP').textContent = '';
+    $('#dlgPT').textContent = p ? 'Perfil ' + p.nome : 'Novo perfil';
+    f.nome.value = p ? p.nome : '';
+    const ac = p ? p.acoes : ['relatorio', 'exportar'];
+    $('#pAcoes').innerHTML = P.ACOES.map(([k, n, d]) => '<label class="ck"><input type="checkbox" data-ac="' + k + '"' + (ac.includes(k) ? ' checked' : '') + '><span>' + esc(n) + '<small>' + esc(d) + '</small></span></label>').join('');
+    let sec = '', h = '';
+    for (const [k, n, g] of P.TABS) { if (g !== sec) { sec = g; h += '<div class="sec">' + (g === 'op' ? 'Operação' : 'Análise') + '</div>'; } h += '<label class="ck"><input type="checkbox" data-ab="' + k + '"' + (!p || p.abas == null || p.abas.includes(k) || k === 'como' ? ' checked' : '') + (k === 'como' ? ' disabled' : '') + '> ' + esc(n) + '</label>'; }
+    $('#pAbas').innerHTML = h;
+    const todas = $('#pTodas'); todas.checked = !p || p.abas == null; const sync = () => $('#pAbas').classList.toggle('off', todas.checked); todas.onchange = sync; sync();
+    $('#btnExcluirP').hidden = !p || p.base;
+    $('#dlgP').showModal(); f.nome.focus();
+  }
+  $('#btnNovoP').onclick = () => abrirP(null);
+  $('#dlgPX').onclick = () => $('#dlgP').close();
+  $('#fP').addEventListener('submit', async ev => {
+    ev.preventDefault(); const f = ev.target, m = $('#mP'); m.textContent = '';
+    const d = { nome: f.nome.value, acoes: [...document.querySelectorAll('#pAcoes [data-ac]:checked')].map(c => c.dataset.ac), abas: $('#pTodas').checked ? null : [...document.querySelectorAll('#pAbas [data-ab]:checked')].map(c => c.dataset.ab) };
+    if (d.abas && !d.abas.filter(a => a !== 'como').length) { m.textContent = 'Marque pelo menos uma aba.'; return; }
+    $('#btnSalvarP').disabled = true;
+    try { if (editP) await api('PUT', '/api/perfis/' + encodeURIComponent(editP.id), d); else await api('POST', '/api/perfis', d); $('#dlgP').close(); await carregar(); }
+    catch (e) { m.textContent = e.message; }
+    $('#btnSalvarP').disabled = false;
+  });
+  $('#btnExcluirP').onclick = async () => {
+    if (!editP) return; const b = $('#btnExcluirP');
+    if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Clique de novo para confirmar'; setTimeout(() => { b.dataset.conf = ''; b.textContent = 'Excluir perfil'; }, 4000); return; }
+    try { await api('DELETE', '/api/perfis/' + encodeURIComponent(editP.id)); $('#dlgP').close(); await carregar(); }
+    catch (e) { $('#mP').textContent = e.message; }
+    b.dataset.conf = ''; b.textContent = 'Excluir perfil';
+  };
   // convite (padrão) ou senha provisória, como no CRM
   function modo() {
     const f = $('#fU'), conv = !editando && f.acesso.value === 'convite';
@@ -185,7 +235,11 @@
     $('#navConta').innerHTML = C.ic(C.I.conta) + '<span>Minha conta</span>';
     const marca = () => document.querySelectorAll('#navCfg a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (location.hash || '#conta')));
     window.addEventListener('hashchange', marca); marca();
-    $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · ' + (EU.papel === 'admin' ? 'Administrador' : 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
-    if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; carregar(); $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); $('#entrada').hidden = false; $('#navEntrada').hidden = false; carregaRec(); if (location.hash && $(location.hash)) setTimeout(() => $(location.hash).scrollIntoView(), 50); }
+    $('#navPerfis').innerHTML = C.ic('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/>') + '<span>Perfis de acesso</span>';
+    $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · Perfil: ' + (EU.papel === 'admin' ? 'Administrador' : (EU.perm && EU.perm.nome) || 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
+    if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; $('#perfis').hidden = false; $('#navPerfis').hidden = false; carregar(); }
+    if (podeEu('equipe')) { $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); }
+    if (podeEu('recados')) { $('#entrada').hidden = false; $('#navEntrada').hidden = false; carregaRec(); }
+    if (location.hash && $(location.hash) && !$(location.hash).hidden) setTimeout(() => $(location.hash).scrollIntoView(), 50);
   })();
 })();
