@@ -24,3 +24,19 @@ test('precisão: avisos fora das contas, vários números e data exata na etapa'
   assert.equal(by(novo).stageSince, by(novo).created); // nasceu na lista dentro da janela
   assert.equal(by(old2).stageSince, null);             // sem como saber: aparece com ">"
 });
+
+test('pronto produção (aguardando embalar) e pronto total (embalado) são marcos separados', () => {
+  const now = Date.now(), wStart = now - 60 * DAY;
+  const PROD = '637be0a9dd5d550422bbd73f', EMB = '6883d8743078c63b5dde904c', PRONTO = '5ce3f3aa614e950e05b08fbe';
+  const a = hex(now - 10 * DAY).slice(0, 23) + '4', b = hex(now - 10 * DAY).slice(0, 23) + '5';
+  const card = (id, name, list, ln) => ({ id, name, url: 'u', desc: '', labels: [], due: null, list: { id: list, name: ln }, members: [] });
+  const mv = (id, t, f, to, by) => ({ id: 'm' + id + t, date: new Date(t).toISOString(), creator: { fullName: by }, card: { id }, listBefore: { id: f }, listAfter: { id: to } });
+  const t1 = now - 5 * DAY, t2 = now - 4 * DAY, t3 = now - 3 * DAY;
+  const raw = { fetchedAt: now, windowDays: 60, windowStart: wStart, boards: { FG: {
+    open: [card(a, '30001 - A - ALICE', PRONTO, 'PEDIDOS PRONTOS'), card(b, '30002 - B - ALICE', EMB, 'AGUARDANDO EMBALAR')],
+    events: { move: [mv(a, t1, PROD, EMB, 'Kaique'), mv(a, t3, EMB, PRONTO, 'Bia'), mv(b, t2, PROD, EMB, 'Ruan')], due: [], create: [], close: [], comment: [] }, cf: {}, extra: {} } } };
+  const m = M.build(raw, {}); const by = id => m.cards.find(c => c.id === id);
+  assert.equal(by(a).concl, t1); assert.equal(by(a).embalado, t3); assert.equal(by(a).embaladoPor, 'Bia'); assert.equal(by(a).status2, 'pronto');
+  assert.equal(by(b).concl, t2); assert.equal(by(b).embalado, undefined); assert.equal(by(b).status2, 'embalar');
+  assert.ok(!m.open.some(c => c.id === b)); // produção concluída: não conta como "a produzir"
+});

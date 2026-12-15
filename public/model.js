@@ -42,7 +42,7 @@ const STAGES = {
   compras: { n: 'No compras', g: 'pre', o: 4 }, comprado: { n: 'Material comprado', g: 'pre', o: 5 }, aguard_chegada: { n: 'Estoque: aguardando chegar', g: 'pre', o: 6 },
   pendencia_merc: { n: 'Pendência de mercadoria', g: 'pre', o: 6.5 }, material_chegou: { n: 'Estoque: material chegou/separado', g: 'casa', o: 7 },
   fila_producao: { n: 'Aguardando produção', g: 'casa', o: 8 }, em_producao: { n: 'Em produção', g: 'prod', o: 9 }, pendente: { n: 'Pendente', g: 'bloq', o: null },
-  embalar: { n: 'Gravado: aguardando embalar', g: 'prod', o: 10 }, pronto: { n: 'Pedido pronto', g: 'concl', o: 11 }, pronto_cliente: { n: 'Pronto: aguardando retorno do cliente', g: 'concl', o: 12 },
+  embalar: { n: 'Pronto produção: aguardando embalar', g: 'concl', o: 10 }, pronto: { n: 'Pedido pronto', g: 'concl', o: 11 }, pronto_cliente: { n: 'Pronto: aguardando retorno do cliente', g: 'concl', o: 12 },
   expedicao: { n: 'Expedição: entrega/retirada/envio', g: 'concl', o: 13 }, finalizado: { n: 'Finalizado', g: 'fim', o: 14 },
   cancelado: { n: 'Cancelado', g: 'canc', o: null }, fora: { n: 'Fora do fluxo', g: 'fora', o: null }, painel: { n: 'Painel/índice', g: 'fora', o: null }, desconhecida: { n: 'Lista desconhecida', g: 'fora', o: null }
 };
@@ -360,9 +360,10 @@ function build(raw, P) {
       if (m.to === 'material_chegou' && m.from !== 'material_chegou') (c.entrouChegou = c.entrouChegou || []).push(m);
       if (m.to === 'fila_producao') c.liberado = m.t;
       if (m.to === 'em_producao') c.inicio = m.t;
-      // pronto (definido por Ronaldo em 14/12) = depois de embalado: primeira entrada em "Pedidos prontos" ou qualquer lista depois dela,
-      // inclusive direto para Finalizados. "Aguardando embalar" ainda é produção não terminada.
+      // dois marcos (Ronaldo, 15/12): PRONTO PRODUÇÃO (c.concl) = 1ª entrada em "Pedido pronto - aguardando embalar" ou qualquer lista depois
+      // (inclusive direto para Finalizados): é o que mede os operadores. PRONTO TOTAL (c.embalado) = 1ª entrada em "Pedidos prontos" ou depois.
       if (!c.concl && (gt === 'concl' || gt === 'fim') && gf !== 'concl' && gf !== 'fim' && gf !== 'canc') { c.concl = m.t; }
+      if (!c.embalado && (gt === 'concl' || gt === 'fim') && m.to !== 'embalar' && (m.from === 'embalar' || (gf !== 'concl' && gf !== 'fim')) && gf !== 'canc') { c.embalado = m.t; c.embaladoPor = m.by; }
       if (m.to === 'finalizado' && !c.fim) c.fim = m.t;
       if (m.toId === c.listId) lastInto = m.t;
       const of = (STAGES[m.from] || {}).o, ot = (STAGES[m.to] || {}).o;
@@ -432,8 +433,8 @@ function build(raw, P) {
     else if (c.open && c.g === 'concl' && cm.sit === 'saiu' && comNovo) c.saida = { tipo: cm.saida.tipo, t: cm.saida.t, fonte: 'comentário' };
     c.pagoEv = cm.pago ? 'Comentário: "' + cm.pago.txt.slice(0, 80) + '"' : (/PAGO|QUITADO|RECEBIDO/.test(norm(c.cf.Pagamento || c.cf.PAGAMENTO || '')) ? 'Campo Pagamento: ' + (c.cf.Pagamento || c.cf.PAGAMENTO) : '');
     if (c.saida) c.status2 = 'concluido';
-    else if (c.open && c.g === 'concl') c.status2 = 'pronto';
     else if (c.open && c.stage === 'embalar') c.status2 = 'embalar';
+    else if (c.open && c.g === 'concl') c.status2 = 'pronto';
     else if (c.open && OPEN_G.has(c.g) && comNovo && (cm.sit === 'pronto' || (cm.sit === 'saiu' && c.g !== 'pre'))) c.status2 = 'feito_coment';
     else if (c.open && OPEN_G.has(c.g)) c.status2 = 'produzir';
     else c.status2 = '';
@@ -477,7 +478,7 @@ function build(raw, P) {
       else add('alto', 'VENCE_SEM_MATERIAL', 'Entrega ' + quando + '; ' + matTxt + '; etapa: ' + STAGES[c.stage].n.toLowerCase());
     }
     if (c.g === 'casa' && c.esperaDU > P.paradoDU) add(c.venceLogo || c.venceHoje ? 'alto' : 'medio', 'PARADO_FILA', 'Na lista "' + c.lista + '" há ' + (c.stageSince ? c.esperaDU + ' dias úteis' : 'mais de ' + c.esperaDU + ' dias úteis (entrou antes do histórico lido)'));
-    if (c.g === 'prod' && c.esperaDU > P.paradoDU) add('medio', 'PARADO_PROD', (c.stage === 'embalar' ? 'Aguardando embalar há ' : 'Em produção há ') + (c.stageSince ? c.esperaDU : 'mais de ' + c.esperaDU) + ' dias úteis sem mudar de etapa');
+    if ((c.g === 'prod' || c.stage === 'embalar') && c.esperaDU > P.paradoDU) add('medio', 'PARADO_PROD', (c.stage === 'embalar' ? 'Aguardando embalar há ' : 'Em produção há ') + (c.stageSince ? c.esperaDU : 'mais de ' + c.esperaDU) + ' dias úteis sem mudar de etapa');
     if (c.furado) add('medio', 'FURA_FILA', 'Liberado em ' + fmtD(c.liberado) + ' e ainda na fila; ' + c.furado.n + ' pedido(s) de ' + SECTOR_N[c.furado.setor] + ' liberados depois já começaram');
     if (c.retornos && c.retornos.length) add((c.venceLogo || c.venceHoje || c.vencido) ? 'alto' : 'baixo', 'RETORNO', 'Voltou de "' + c.retornos[c.retornos.length - 1].fromN + '" para "' + c.retornos[c.retornos.length - 1].toN + '" em ' + fmtD(c.retornos[c.retornos.length - 1].t));
     if (c.nMud >= P.remarcMin && c.mudancas.every(x => x.motivo === 'Não informado')) add('medio', 'REMARC', 'Prazo alterado ' + c.nMud + ' vezes (+' + c.diasAdd + ' dias) sem motivo registrado em comentário');
