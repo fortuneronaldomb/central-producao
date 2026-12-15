@@ -20,3 +20,11 @@ test('comentários: pronto, saída, pago e pendência', () => {
   assert.equal(M.comentOf(c('deu erro na gravação', 'refeito e pronto')).sit, 'pronto');
   assert.equal(M.comentOf(c('ok, recebido o layout')).sit, '');
 });
+
+test('comentários de logística do material não contam como pedido pronto ou entregue', () => {
+  assert.equal(M.comentOf(c('**NF** 123524 TRANSPORTADORA COLETOU NA SEXTA (11/12) NO FORNECEDOR.')).sit, '');
+  assert.equal(M.comentOf(c('**NF** 123524 Saida da unidade GUARULHOS em 14/12/26, 21:20h. Previsao de chegada na unidade BRASILIA (GUARA) em 16/12/26')).sit, '');
+  assert.equal(M.comentOf(c('**120-Caneca cerâmica** - ENTREGUE (04 CAIXAS)')).sit, '');
+  assert.equal(M.comentOf(c('BLOCO E ECOBAG PRONTOS')).sit, 'pronto');
+  assert.equal(M.comentOf(c('pedido entregue ao cliente')).sit, 'saiu');
+});

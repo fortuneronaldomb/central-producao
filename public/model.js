@@ -213,7 +213,9 @@ const COM_RE = {
   enviado: /\bENVIAD[OA]S?\b|DESPACHAD|POSTAD[OA]|\bSEDEX\b|\bCOLETAD[OA]|TRANSPORTADORA\s+(?:COLETOU|RETIROU|BUSCOU)|RASTREIO|CODIGO\s+DE\s+RASTREIO/,
   pago: /\bPAGO\b|\bPAGA\b|PAGAMENTO\s+(?:CONFIRMADO|REALIZADO|OK|FEITO|RECEBIDO|EFETUADO)|PIX\s+(?:RECEBIDO|CAIU|CONFIRMADO)|COMPROVANTE|\bQUITAD/,
   pronto: /\bPRONTOS?\b|\bPRONTAS?\b|\bFEITOS?\b|FINALIZAD|PRODUZID|GRAVAD[OA]S?\b|CONCLUID|TERMINAD|\bEMBALAD/,
-  parcial: /PARCIAL|\bMETADE\b|\bPARTE\b|FALTA[MN]?\s+\d/
+  parcial: /PARCIAL|\bMETADE\b|\bPARTE\b|FALTA[MN]?\s+\d/,
+  // logística do MATERIAL (compras, fornecedor, transportadora, estoque): não é saída do pedido para o cliente
+  logist: /\bNF\b|NOTA\s+FISCAL|FORNECEDOR|TRANSPORTADORA|SAIDA\s+DA\s+UNIDADE|\bUNIDADE\s+[A-Z]|PREVISAO\s+DE\s+(?:CHEGADA|SAIDA)|\bCHEGOU\b|\bCAIXAS?\b|MERCADORIA|MATERIAL\s+(?:COMPRADO|CONFIRMADO|CHEGOU|ENTREGUE|RECEBIDO)/
 };
 function comentOf(c) {
   const out = { pronto: null, saida: null, pago: null, pend: null, n: c.comments.length };
@@ -222,11 +224,12 @@ function comentOf(c) {
     const ev = { t: x.t, by: x.by, txt: x.txt };
     const neg = COM_RE.neg.test(u);
     if (neg) { if (!out.pend) out.pend = ev; continue; }
-    if (!out.saida) { const tipo = COM_RE.entregue.test(u) ? 'entregue' : COM_RE.retirado.test(u) ? 'retirado' : COM_RE.enviado.test(u) ? 'enviado' : ''; if (tipo) out.saida = Object.assign({ tipo }, ev); }
+    const logist = COM_RE.logist.test(u);
+    if (!out.saida && !logist) { const tipo = COM_RE.entregue.test(u) ? 'entregue' : COM_RE.retirado.test(u) ? 'retirado' : COM_RE.enviado.test(u) ? 'enviado' : ''; if (tipo) out.saida = Object.assign({ tipo }, ev); }
     if (!out.pago && COM_RE.pago.test(u)) out.pago = ev;
     // "FEITO: KAIQUE - 50 CAMISETAS - DTF" é registro de uma parte do trabalho, não diz que o pedido inteiro está pronto
     const registro = /(^|\n)\s*FEIT[OA]S?\s*:/.test(u) && !/PRONTO|TUDO|FINALIZ|CONCLUID|COMPLET/.test(u);
-    if (!out.pronto && !registro && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
+    if (!out.pronto && !registro && !logist && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
   }
   // o que o comentário mais recente e relevante indica
   const ult = [out.saida && { k: 'saiu', e: out.saida }, out.pronto && !out.pronto.parcial && { k: 'pronto', e: out.pronto }, out.pronto && out.pronto.parcial && { k: 'parcial', e: out.pronto }, out.pend && { k: 'pendencia', e: out.pend }].filter(Boolean).sort((a, b) => b.e.t - a.e.t)[0];
@@ -415,7 +418,7 @@ function build(raw, P) {
     if (c.saida) c.status2 = 'concluido';
     else if (c.open && c.g === 'concl') c.status2 = 'pronto';
     else if (c.open && c.stage === 'embalar') c.status2 = 'embalar';
-    else if (c.open && OPEN_G.has(c.g) && comNovo && (cm.sit === 'pronto' || cm.sit === 'saiu')) c.status2 = 'feito_coment';
+    else if (c.open && OPEN_G.has(c.g) && comNovo && (cm.sit === 'pronto' || (cm.sit === 'saiu' && c.g !== 'pre'))) c.status2 = 'feito_coment';
     else if (c.open && OPEN_G.has(c.g)) c.status2 = 'produzir';
     else c.status2 = '';
     // pronto aguardando o quê
