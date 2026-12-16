@@ -75,7 +75,7 @@
     editP = p || null; const f = $('#fP'); f.reset(); $('#mP').textContent = '';
     $('#dlgPT').textContent = p ? 'Perfil ' + p.nome : 'Novo perfil';
     f.nome.value = p ? p.nome : '';
-    const ac = p ? p.acoes : ['relatorio', 'exportar'];
+    const ac = p ? p.acoes : [];
     $('#pAcoes').innerHTML = P.ACOES.map(([k, n, d]) => '<label class="ck"><input type="checkbox" data-ac="' + k + '"' + (ac.includes(k) ? ' checked' : '') + '><span>' + esc(n) + '<small>' + esc(d) + '</small></span></label>').join('');
     let sec = '', h = '';
     for (const [k, n, g] of P.TABS) { if (g !== sec) { sec = g; h += '<div class="sec">' + (g === 'op' ? 'Operação' : 'Análise') + '</div>'; } h += '<label class="ck"><input type="checkbox" data-ab="' + k + '"' + (!p || p.abas == null || p.abas.includes(k) || k === 'como' ? ' checked' : '') + (k === 'como' ? ' disabled' : '') + '> ' + esc(n) + '</label>'; }

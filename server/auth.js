@@ -15,10 +15,11 @@ function createAuth(opts) {
   const QUADROS = opts.quadros || ['FG', 'EV'];
   // perfis de acesso (categorias): admin é fixo; os outros o administrador cria e ajusta
   const pfile = path.join(opts.dataDir, 'perfis.json');
-  const ACOES = ['relatorio', 'exportar', 'meta', 'alertas', 'equipe', 'recados'];
+  // relatório, PDF e exportar são só do administrador (Ronaldo, 16/12): não entram nos perfis
+  const ACOES = ['meta', 'alertas', 'equipe', 'recados'];
   const PADRAO = {
-    usuario: { nome: 'Usuário', abas: null, acoes: ['relatorio', 'exportar'] },
-    gerente: { nome: 'Gerente', abas: null, acoes: ['relatorio', 'exportar', 'meta'] }
+    usuario: { nome: 'Usuário', abas: null, acoes: [] },
+    gerente: { nome: 'Gerente', abas: null, acoes: ['meta'] }
   };
   const loadPerfis = () => { let p = null; try { p = JSON.parse(fs.readFileSync(pfile, 'utf8')); } catch (e) { } p = p && typeof p === 'object' ? p : JSON.parse(JSON.stringify(PADRAO)); if (!p.usuario) p.usuario = JSON.parse(JSON.stringify(PADRAO.usuario)); delete p.admin; return p; };
   const savePerfis = p => { fs.mkdirSync(path.dirname(pfile), { recursive: true }); fs.writeFileSync(pfile + '.tmp', JSON.stringify(p, null, 2)); fs.renameSync(pfile + '.tmp', pfile); };

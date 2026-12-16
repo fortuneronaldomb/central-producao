@@ -115,7 +115,7 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
 
   let r = await call(A, 'GET', '/api/perfis'); let j = await r.json();
   assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente']);
-  assert.deepEqual(j.perfis.find(p => p.id === 'gerente').acoes, ['relatorio', 'exportar', 'meta']);
+  assert.deepEqual(j.perfis.find(p => p.id === 'gerente').acoes, ['meta']);
 
   await call(A, 'POST', '/api/usuarios', { login: 'beto', nome: 'Beto', senha: 'senha-do-beto', papel: 'gerente' });
   await call(A, 'POST', '/api/usuarios', { login: 'ana', nome: 'Ana', senha: 'senha-da-ana1' });
@@ -152,7 +152,7 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
 test('permissoes.js: abas e ações no navegador', () => {
   require('../public/permissoes.js'); const P = globalThis.Perm;
   const g = { papel: 'gerente', perm: { abas: ['meta'], acoes: ['relatorio'] } };
-  assert.equal(P.pode('relatorio', g), true); assert.equal(P.pode('meta', g), false);
+  assert.equal(P.pode('relatorio', g), false); assert.equal(P.pode('exportar', { papel: 'x', perm: { acoes: ['exportar'] } }), false); assert.equal(P.pode('relatorio', { papel: 'admin' }), true); assert.equal(P.pode('meta', g), false);
   assert.equal(P.abaOk('meta', g), true); assert.equal(P.abaOk('ranking', g), false); assert.equal(P.abaOk('como', g), true);
   assert.equal(P.abaOk('ranking', { papel: 'usuario', perm: { abas: null, acoes: [] } }), true);
   assert.equal(P.pode('alertas', { papel: 'admin' }), true);
