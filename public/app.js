@@ -450,6 +450,11 @@ const COLS = {
   pulou: { h: 'Chegou por', v: c => c.chegada || 0, html: c => c.chegada ? esc(fmtDT(c.chegada)) + '<div class="note">' + esc((c.chegadaPor || '') + ' · de "' + (c.chegadaDe && STAGES[c.chegadaDe] ? STAGES[c.chegadaDe].n : '') + '" direto para "' + (c.chegadaLista || '') + '"') + '</div>' : '—', csv: c => fmtDT(c.chegada) },
   logist: { h: 'Transporte do material', v: c => c.logist ? c.logist.k : '', html: c => c.logist && c.logist.k ? '<span class="pill lg-' + c.logist.k + '">' + esc(M.LOG_N[c.logist.k]) + '</span><div class="note">' + esc(c.logist.fonte) + (c.logist.txt && c.logist.fonte.startsWith('coment') ? ': "' + esc(String(c.logist.txt).slice(0, 90)) + '"' : '') + '</div>' : '<span class="note">sem informação</span>', csv: c => c.logist && c.logist.k ? M.LOG_N[c.logist.k] : '' },
   prevst: { h: 'Previsão x hoje', v: c => c._pv ? c._pv.ord : 9, html: c => c._pv ? '<span class="sev ' + c._pv.cls + '">' + esc(c._pv.txt) + '</span>' : '—', csv: c => c._pv ? c._pv.txt : '' },
+  mvtipo: { h: 'Movimento', v: c => MV_N[c._mv.tipo], html: c => '<span class="sev ' + (c._mv.tipo === 'pulou' ? 'critico' : c._mv.tipo === 'saiu' ? 'medio' : 'baixo') + '">' + esc(MV_N[c._mv.tipo]) + '</span>' },
+  mvquando: { h: 'Quando', v: c => c._mv.t, html: c => esc(fmtDT(c._mv.t)), csv: c => fmtDY(c._mv.t) + ' ' + fmtDT(c._mv.t).split(' ')[1] },
+  mvquem: { h: 'Quem moveu', v: c => c._mv.by },
+  mvde: { h: 'De', v: c => c._mv.de }, mvpara: { h: 'Para', v: c => c._mv.para },
+  mvdur: { h: 'Ficou no estoque', v: c => c._mv.dur || -1, html: c => c._mv.dur != null ? esc(durTxt(c._mv.dur)) : '<span class="note">—</span>', cls: 'n', csv: c => c._mv.dur != null ? durTxt(c._mv.dur) : '' },
   etst: { h: 'Etapa', v: c => (ETP_N[c._et.st] || c._et.st), html: c => '<span class="pill">' + esc(ETP_N[c._et.st] || c._et.st) + '</span>' },
   etini: { h: 'Entrou', v: c => c._et.ini, html: c => esc(fmtDT(c._et.ini)) + '<div class="note">' + esc((STAGES[c._et.de] ? 'de ' + STAGES[c._et.de].n : '') + (c._et.porIni ? ' · ' + c._et.porIni : '')) + '</div>', csv: c => fmtDT(c._et.ini) },
   etfim: { h: 'Saiu', v: c => c._et.fim || 9e15, html: c => c._et.fim ? esc(fmtDT(c._et.fim)) + '<div class="note">para ' + esc(STAGES[c._et.para] ? STAGES[c._et.para].n : '?') + (c._et.porFim ? ' · ' + esc(c._et.porFim) : '') + '</div>' : '<span class="note">ainda nesta etapa</span>', csv: c => c._et.fim ? fmtDT(c._et.fim) : '' },
@@ -1204,6 +1209,39 @@ function chegouLista() {
   const pulou = cs.filter(c => c.chegada && c.chegada >= R.a && c.chegada <= R.b && COMPRA.has(c.chegadaDe) && !(c.entrouChegou || []).length);
   return { R, ent, pulou };
 }
+// movimentos do estoque: tudo o que entrou e saiu de "Material chegou/separado" e o que pulou o estoque, com hora e quem moveu
+const EST_ANTES = new Set(['entrada', 'pagamento', 'pedido', 'compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
+const EST_DEPOIS = new Set(['fila_producao', 'em_producao', 'embalar', 'pronto', 'pronto_cliente', 'expedicao', 'finalizado']);
+function estoqueMov() {
+  const m = MODEL, R = perRange(), cs = filt(m.cards, { noPeriod: true }); const rows = [];
+  for (const c of cs) {
+    const ms = c.moves || [];
+    ms.forEach((x, i) => {
+      if (x.t < R.a || x.t > R.b || x.from === x.to) return;
+      let tipo = null, dur = null;
+      if (x.to === 'material_chegou') tipo = 'entrou';
+      else if (x.from === 'material_chegou') { tipo = 'saiu'; for (let j = i - 1; j >= 0; j--) if (ms[j].to === 'material_chegou') { dur = x.t - ms[j].t; break; } }
+      else if (EST_ANTES.has(x.from) && EST_DEPOIS.has(x.to)) tipo = 'pulou';
+      if (tipo) rows.push(Object.assign(Object.create(c), { _mv: { tipo, t: x.t, by: x.by || 'não registrado', de: x.fromN || '', para: x.toN || '', dur } }));
+    });
+  }
+  rows.sort((a, b) => b._mv.t - a._mv.t);
+  // material em casa que nunca deu entrada no estoque: aguardando produção sem passar por Material chegou
+  const semEntrada = filt(m.open).filter(c => c.stage === 'fila_producao' && !(c.entrouChegou || []).length && c.chegadaDe && EST_ANTES.has(c.chegadaDe));
+  return { R, rows, semEntrada };
+}
+const MV_N = { entrou: 'Entrou no estoque', saiu: 'Saiu do estoque', pulou: 'Pulou o estoque' };
+function estoqueMovHtml(X) {
+  const n = k => X.rows.filter(r => r._mv.tipo === k);
+  const quem = {}; n('pulou').forEach(r => { quem[r._mv.by] = (quem[r._mv.by] || 0) + 1; });
+  const quemS = {}; n('saiu').forEach(r => { quemS[r._mv.by] = (quemS[r._mv.by] || 0) + 1; });
+  const lst = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<b>' + esc(k) + '</b> ' + v).join(' · ') || '—';
+  return '<h2 id="mt-mov">Movimentos do estoque ' + esc(X.R.nome) + '</h2><p class="note">Cada vez que um cartão entrou ou saiu da lista <b>ESTOQUE - MATERIAL CHEGOU/SEPARADO</b>, e cada pedido que foi das compras direto para produção sem passar por ela, com a hora e quem moveu no Trello. Saída do estoque = o material foi tirado para ser feito.</p>' +
+    '<div class="kpis">' + kpi('mv_entrou', 'Entraram no estoque', n('entrou').length, X.R.nome, 'teal') + kpi('mv_saiu', 'Saíram do estoque', n('saiu').length, 'foram para produção ou outra lista') +
+    kpi('mv_pulou', 'Pularam o estoque', n('pulou').length, 'das compras direto para produção', n('pulou').length ? 'red' : '') + kpi('mv_sem', 'Aguardando produção sem entrada no estoque', X.semEntrada.length, 'agora, sem registro de chegada', X.semEntrada.length ? 'amb' : '') + '</div>' +
+    '<div class="panel"><p><b>Quem pulou o estoque:</b> ' + lst(quem) + '</p><p><b>Quem tirou do estoque:</b> ' + lst(quemS) + '</p></div>' +
+    (X.rows.length ? table('estMov', X.rows, ['mvtipo', 'mvquando', 'mvquem', 'emp', 'pedido', 'mvde', 'mvpara', 'mvdur', 'origem', 'link'], { sort: null, csv: true, title: 'Movimentos do estoque' }) : '<p class="note">Nenhum movimento ' + esc(X.R.nome) + '.</p>');
+}
 function chegouListaHtml(X) {
   const emp = ['Fortune', 'RMB', 'Evolute'];
   return '<h2 id="mt-chegou">Material que chegou em casa ' + esc(X.R.nome) + '</h2><p class="note">Conta cada cartão que entrou na lista <b>ESTOQUE - MATERIAL CHEGOU/SEPARADO</b> (nos dois quadros) no período, mesmo que já tenha seguido para produção. Horário de Brasília.</p>' +
@@ -1227,8 +1265,8 @@ function vMaterial(el) {
   const D0 = { casaSem: ['Material na casa para fazer', casaSem, colsCasa] }; OG.forEach(k => { D0['o_' + k] = [M.ORIG_N[k] + ': na casa para fazer', casaSem.filter(c => c.origem.k === k), colsCasa]; });
   D0.prontos = ['Ficaram prontos ' + R.nome, prontos, ['pedido', 'chegou', 'pronto', 'ciclo']];
   const PV = previsaoMat(o);
-  const CL = chegouLista();
-  el.innerHTML = '<div class="chips" role="navigation" aria-label="Partes desta aba"><a class="chip" href="#mt-prev">Previsão de chegada</a><a class="chip" href="#mt-chegou">Chegou em casa</a><a class="chip" href="#mt-casa">Na casa para fazer</a></div>' + previsaoMatHtml(PV) + chegouListaHtml(CL) + '<h2 id="mt-casa">Material na casa</h2><div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
+  const CL = chegouLista(); const MV = estoqueMov();
+  el.innerHTML = '<div class="chips" role="navigation" aria-label="Partes desta aba"><a class="chip" href="#mt-prev">Previsão de chegada</a><a class="chip" href="#mt-chegou">Chegou em casa</a><a class="chip" href="#mt-mov">Movimentos do estoque</a><a class="chip" href="#mt-casa">Na casa para fazer</a></div>' + previsaoMatHtml(PV) + chegouListaHtml(CL) + estoqueMovHtml(MV) + '<h2 id="mt-casa">Material na casa</h2><div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
     '<div class="kpis">' + kpi('casaSem', 'Na casa para fazer', casaSem.length, casaSem.filter(c => c.vencido).length + ' já vencidos', 'teal') + kpi('o_estoque', 'Do estoque próprio', casaSem.filter(c => c.origem.k === 'estoque').length, 'campo/etiqueta Estoque ou foi direto ao estoque', '') + kpi('o_transp', 'Chegou de fornecedor', casaSem.filter(c => c.origem.k === 'transp').length, 'passou por compras / transportadora', '') + kpi('o_cliente', 'Material do cliente', casaSem.filter(c => c.origem.k === 'cliente').length, 'campo/etiqueta Do cliente', '') + kpi('o_nd', 'Origem não registrada', casaSem.filter(c => c.origem.k === 'nd').length, 'conferir no cartão', casaSem.some(c => c.origem.k === 'nd') ? 'amb' : '') + kpi('prontos', 'Ficaram prontos', prontos.length, R.nome + (ciclos.length ? ' · mediana de ' + median(ciclos) + ' du da chegada ao pronto' : ''), 'teal') + '</div>' +
     '<h2>Material na casa para fazer (' + casaSem.length + ')</h2><p class="note">Ordenado pela chegada mais antiga. "du" = dias úteis.</p><div class="chips" id="ogChips">' + [['', 'Todas as origens']].concat(OG.map(k => [k, M.ORIG_N[k]])).map(([k, n]) => '<button type="button" data-og="' + k + '" aria-pressed="' + ((window.__og || '') === k) + '">' + esc(n) + ' (' + (k ? casaSem.filter(c => c.origem.k === k).length : casaSem.length) + ')</button>').join('') + '</div><div class="toolbar">' + csvBtn('casaSem') + '</div>' +
     table('casaSem', window.__og ? casaSem.filter(c => c.origem.k === window.__og) : casaSem, colsCasa, { sort: null, title: 'Material na casa para fazer', csv: true }) +
@@ -1251,6 +1289,7 @@ function vMaterial(el) {
   Object.assign(D0, { ch_all: ['Entraram em Material chegou ' + CL.R.nome, CL.ent, colsCh], ch_pulou: ['Chegaram sem passar por Material chegou ' + CL.R.nome, CL.pulou, ['emp', 'pedido', 'pulou', 'etapa', 'setor', 'link']] });
   ['Fortune', 'RMB', 'Evolute'].forEach(e => { D0['ch_' + e] = ['Entraram em Material chegou · ' + e, CL.ent.filter(c => c.empresa === e), colsCh]; });
   el.querySelectorAll('a.chip[href^="#mt-"]').forEach(a => a.onclick = ev => { ev.preventDefault(); const t = el.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  { const mc = ['mvtipo', 'mvquando', 'mvquem', 'pedido', 'mvde', 'mvpara', 'mvdur', 'link']; ['entrou', 'saiu', 'pulou'].forEach(k => { D0['mv_' + k] = [MV_N[k] + ' ' + MV.R.nome, MV.rows.filter(r => r._mv.tipo === k), mc]; }); D0.mv_sem = ['Aguardando produção sem entrada no estoque', MV.semEntrada, ['emp', 'pedido', 'pulou', 'origem', 'etapa', 'link']]; }
   bindDrill(el, Object.assign(D0, { A: ['Fila A', Q.A, cols], B: ['Fila B', Q.B, cols], C: ['Fila C', Q.C], D: ['Fila D', Q.D, cols] }));
 }
 
