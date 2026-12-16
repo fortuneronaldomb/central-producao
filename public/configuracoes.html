@@ -31,6 +31,18 @@
   <section class="panel" id="conta">
     <h2>Minha conta</h2>
     <p class="note" id="contaInfo"></p>
+    <form id="fPerfil" class="perfil-eu">
+      <div class="foto-eu"><span class="av-g" id="avEu"></span>
+        <label class="btn-arq">Trocar foto<input type="file" name="foto" accept="image/*" hidden></label>
+        <button type="button" class="lnk" id="tirarFoto" hidden>Tirar foto</button></div>
+      <div class="grid">
+        <label>Nome<input name="nome" maxlength="60" required></label>
+        <label>Cargo (aparece no menu)<input name="cargo" maxlength="60" placeholder="Ex.: Diretor"></label>
+        <label>WhatsApp<input name="telefone" inputmode="tel" maxlength="20" placeholder="(11) 98888-7777"></label>
+      </div>
+      <div class="acts"><button class="pri" type="submit">Salvar meu perfil</button><span class="msg" id="mPerfil" role="status"></span></div>
+    </form>
+    <h3 style="margin:18px 0 8px">Trocar senha</h3>
     <form id="fSenha" class="grid">
       <label>Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
       <label>Nova senha<input type="password" name="nova" autocomplete="new-password" minlength="8" required></label>

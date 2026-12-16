@@ -49,7 +49,7 @@ nav.adm,nav.cfg{display:flex;flex-direction:column;gap:2px}
 .me{display:flex;align-items:center;gap:8px;padding:12px 4px 0;border-top:1px solid var(--line);margin-top:8px}
 .me .eu{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:4px;border-radius:8px;text-decoration:none;color:inherit}
 .me .eu:hover,.me .eu.on{background:var(--soft)}
-.eu-av{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:11px;flex:none}
+.eu-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}.eu-av{overflow:hidden;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:11px;flex:none}
 .eu-txt{display:grid;min-width:0;line-height:1.3}
 .eu-txt b{color:var(--ink);font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eu-txt span{color:#8A8D92;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -35,7 +35,7 @@ function createServer(cfg) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
   const SEC = {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
   };
   const send = (res, code, body, headers) => { res.writeHead(code, Object.assign({}, SEC, headers || {})); res.end(body); };
   const json = (res, code, obj) => send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -160,7 +160,7 @@ function createServer(cfg) {
         if (p.startsWith('/api/')) return json(res, 403, { erro: 'Seu acesso à Central de Produção está desligado.' });
         return send(res, 302, '', { Location: '/entrar' });
       }
-      if (p === '/api/eu') return json(res, 200, Object.assign({}, user, { todosQuadros: todosQuadros(user) }));
+      if (p === '/api/eu' && req.method === 'GET') return json(res, 200, Object.assign({}, user, { todosQuadros: todosQuadros(user) }));
       if (p === '/configuracoes' && req.method === 'GET') return serveFile(res, path.join(PUB, 'configuracoes.html'));
       if (p.startsWith('/api/') && req.method !== 'GET' && !String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use JSON' });
 
@@ -187,6 +187,15 @@ function createServer(cfg) {
           if (req.method === 'PUT') { const d = JSON.parse(await body(req, 2e6)); store.set(dp, d); return json(res, 200, { ok: true }); }
         } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
         return json(res, 405, { erro: 'Método não permitido' });
+      }
+      if (p === '/api/eu' && req.method === 'PUT') {
+        let d; try { d = JSON.parse(await body(req, 600e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        try { return json(res, 200, auth.updateOwn(user.login, d)); } catch (e) { return json(res, 400, { erro: e.message }); }
+      }
+      if (p.startsWith('/foto/') && req.method === 'GET') {
+        const f = auth.fotoDe(decodeURIComponent(p.slice(6))); if (!f) return send(res, 404, '');
+        const m = f.match(/^data:([^;]+);base64,(.*)$/);
+        return send(res, 200, Buffer.from(m[2], 'base64'), { 'Content-Type': m[1], 'Cache-Control': 'private, max-age=86400' });
       }
       if (p === '/api/minha-senha' && req.method === 'POST') {
         let d; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
@@ -233,7 +242,7 @@ function createServer(cfg) {
       if (p === '/' || p === '/index.html') {
         return fs.readFile(path.join(PUB, 'index.html'), 'utf8', (err, html) => {
           if (err) return send(res, 500, 'Erro');
-          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, perm: user.perm, quadros: user.quadros, sistemas: user.sistemas }).replace(/</g, '\\u003c');
+          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, perm: user.perm, quadros: user.quadros, sistemas: user.sistemas, fotoV: user.fotoV, cargo: user.cargo }).replace(/</g, '\\u003c');
           send(res, 200, html.replace('<script src="plataforma.js"></script>', '<script>window.USUARIO=' + eu + '</script>\n<script src="plataforma.js"></script>'), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         });
       }

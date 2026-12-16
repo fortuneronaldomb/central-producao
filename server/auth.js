@@ -54,7 +54,7 @@ function createAuth(opts) {
   // quem é da Central sempre abre a Central, e o Trello Grupo só com a chave ligada aqui (admin sempre)
   const sistemasDe = x => x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true };
   // perfil público (sem senha)
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', sistemas: sistemasDe(x) });
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', cargo: x.cargo || '', fotoV: x.foto ? (x.fotoEm || 1) : 0, sistemas: sistemasDe(x) });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
@@ -170,10 +170,22 @@ function createAuth(opts) {
     const all = load(); const x = all[login];
     if (x && !x.origem && x.hash) return null; // já existe usuário da Central com esse login: entra pela senha daqui
     const novo = !x;
-    all[login] = Object.assign(x || { papel: categoriaCrm(c), criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', sistemas: { central: !c.sistemas || !!c.sistemas.producao, quadro: !!(c.sistemas && c.sistemas.quadro) }, empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
+    all[login] = Object.assign(x || { papel: categoriaCrm(c), criadoEm: new Date().toISOString() }, { nome: x && x.nomeProprio ? x.nome : String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', sistemas: { central: !c.sistemas || !!c.sistemas.producao, quadro: !!(c.sistemas && c.sistemas.quadro) }, empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
     save(all);
     const p = perfil(login, all[login]); p.novoDoCrm = novo; return p.ativo ? p : null;
   }
+  // Minha conta: a própria pessoa muda nome, WhatsApp, cargo e foto (nunca o perfil de acesso, os quadros ou o bloqueio)
+  const FOTO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/;
+  function updateOwn(login, d) {
+    login = norm(login); const u = load(); const x = u[login]; if (!x) throw new Error('Usuário não encontrado');
+    const o = limpa({ nome: d.nome, telefone: d.telefone });
+    if (d.cargo != null) o.cargo = String(d.cargo).trim().slice(0, 60);
+    if (d.foto === null || d.foto === '') { delete x.foto; x.fotoEm = Date.now(); }
+    else if (d.foto != null) { if (!FOTO_RE.test(d.foto) || d.foto.length > 400e3) throw new Error('Foto inválida ou grande demais'); x.foto = d.foto; x.fotoEm = Date.now(); }
+    if (o.nome) x.nomeProprio = true; // quem vem do CRM: o login não sobrescreve o nome escolhido aqui
+    Object.assign(x, o); save(u); return perfil(login, x);
+  }
+  function fotoDe(login) { const x = load()[norm(login)]; return x && x.foto ? x.foto : null; }
   function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
     const u = load()[norm(login)]; if (!u || !u.hash) { hash(senha, 'x'); return null; }
@@ -200,7 +212,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { updateOwn, fotoDe, ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };

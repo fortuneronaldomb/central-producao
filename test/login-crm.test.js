@@ -49,3 +49,21 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
     r = await login({ login: 'op@x.com', senha: 'certa' }); assert.equal(r.status, 401, 'bloqueado na Central não entra');
   } finally { srv.close(); crm.close(); }
 });
+
+test('Minha conta: muda nome, cargo, WhatsApp e foto, mas não o próprio perfil', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-eu-'));
+  const secret = 's'.repeat(40);
+  createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  const srv = createServer({ dataDir, sessionSecret: secret, trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  try {
+    const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'ronaldo', senha: 'senha-forte-1' }) });
+    const H = { cookie: r.headers.get('set-cookie').split(';')[0], 'Content-Type': 'application/json' };
+    const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a', 'hex').toString('base64');
+    let x = await fetch(base + '/api/eu', { method: 'PUT', headers: H, body: JSON.stringify({ nome: 'Ronaldo M.', cargo: 'Diretor', telefone: '11988887777', foto: png, papel: 'usuario' }) });
+    const u = await x.json(); assert.equal(x.status, 200); assert.equal(u.nome, 'Ronaldo M.'); assert.equal(u.cargo, 'Diretor'); assert.equal(u.papel, 'admin', 'papel não muda por aqui'); assert.ok(u.fotoV);
+    x = await fetch(base + '/foto/ronaldo', { headers: H }); assert.equal(x.headers.get('content-type'), 'image/png');
+    x = await fetch(base + '/api/eu', { method: 'PUT', headers: H, body: JSON.stringify({ foto: 'data:text/html;base64,PGI+' }) }); assert.equal(x.status, 400);
+    x = await fetch(base + '/foto/ronaldo', { redirect: 'manual' }); assert.notEqual(x.status, 200, 'foto só para quem está logado');
+  } finally { srv.close(); }
+});

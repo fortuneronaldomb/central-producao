@@ -15,6 +15,30 @@
     return j;
   }
 
+  /* ----- minha conta: nome, cargo, WhatsApp e foto ----- */
+  let fotoNova; // undefined = sem mudança, null = tirar, string = nova
+  const inic = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || '?';
+  function desenhaAv() {
+    const src = fotoNova || (fotoNova === undefined && EU.fotoV ? '/foto/' + encodeURIComponent(EU.login) + '?v=' + EU.fotoV : '');
+    $('#avEu').innerHTML = src ? '<img src="' + esc(src) + '" alt="Sua foto">' : esc(inic($('#fPerfil').nome.value || EU.nome));
+    $('#tirarFoto').hidden = !src;
+  }
+  function preencheConta() { const f = $('#fPerfil'); f.nome.value = EU.nome || ''; f.cargo.value = EU.cargo || ''; f.telefone.value = EU.telefone || ''; fotoNova = undefined; desenhaAv(); }
+  // reduz a foto para 256 px no navegador antes de mandar
+  $('#fPerfil').foto.addEventListener('change', ev => {
+    const arq = ev.target.files[0]; if (!arq) return; const img = new Image();
+    img.onload = () => { const s = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 256; const g2 = cv.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 256, 256); g2.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256); fotoNova = cv.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(img.src); desenhaAv(); };
+    img.onerror = () => { $('#mPerfil').className = 'msg err'; $('#mPerfil').textContent = 'Não consegui abrir essa imagem.'; };
+    img.src = URL.createObjectURL(arq);
+  });
+  $('#tirarFoto').onclick = () => { fotoNova = null; desenhaAv(); };
+  $('#fPerfil').addEventListener('submit', async ev => {
+    ev.preventDefault(); const f = ev.target, m = $('#mPerfil'); m.className = 'msg'; m.textContent = '';
+    const d = { nome: f.nome.value, cargo: f.cargo.value, telefone: f.telefone.value }; if (fotoNova !== undefined) d.foto = fotoNova;
+    try { const u = await api('PUT', '/api/eu', d); Object.assign(EU, { nome: u.nome, cargo: u.cargo, telefone: u.telefone, fotoV: u.fotoV }); preencheConta(); const me = document.querySelector('.side .me'); if (me) { const n = window.Casca.me(EU, true); n.style.marginTop = 'auto'; me.replaceWith(n); } m.textContent = 'Perfil salvo.'; }
+    catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+  });
+
   /* ----- minha conta ----- */
   $('#fSenha').addEventListener('submit', async ev => {
     ev.preventDefault(); const f = ev.target, m = $('#mSenha'); m.className = 'msg'; m.textContent = '';
@@ -246,6 +270,7 @@
     };
     window.addEventListener('hashchange', marca);
     $('#navPerfis').innerHTML = C.ic('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/>') + '<span>Perfis de acesso</span>';
+    preencheConta();
     $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · Perfil: ' + (EU.papel === 'admin' ? 'Administrador' : (EU.perm && EU.perm.nome) || 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
     if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; $('#perfis').hidden = false; $('#navPerfis').hidden = false; carregar(); }
     if (podeEu('equipe')) { $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); }
