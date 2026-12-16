@@ -17,12 +17,30 @@ function createAuth(opts) {
   const pfile = path.join(opts.dataDir, 'perfis.json');
   // relatório, PDF e exportar são só do administrador (Ronaldo, 16/12): não entram nos perfis
   const ACOES = ['meta', 'alertas', 'equipe', 'recados'];
+  // Categorias do Grupo RMB (Ronaldo, 16/12): ADM, Gerência, Produção, Compras, Vendedores, Logística e Financeiro.
+  // Os ids ficam fixos (o quadro Trello Grupo usa os mesmos); o admin ajusta abas e ações em Configurações.
   const PADRAO = {
     usuario: { nome: 'Usuário', abas: null, acoes: [] },
-    gerente: { nome: 'Gerente', abas: null, acoes: ['meta'] }
+    gerente: { nome: 'Gerência', abas: null, acoes: ['meta'] },
+    producao: { nome: 'Produção', abas: ['visao', 'meta', 'prontos', 'setores', 'funil', 'material', 'turnos', 'etapas', 'ranking', 'cronograma', 'gravacoes', 'pedidos', 'alertas'], acoes: [] },
+    compras: { nome: 'Compras', abas: ['visao', 'material', 'funil', 'pedidos', 'alertas', 'prazos'], acoes: [] },
+    vendedor: { nome: 'Vendedores', abas: ['visao', 'prontos', 'funil', 'carteira', 'pedidos', 'alertas', 'prazos'], acoes: [] },
+    logistica: { nome: 'Logística', abas: ['visao', 'prontos', 'pedidos', 'alertas', 'prazos'], acoes: [] },
+    financeiro: { nome: 'Financeiro', abas: ['visao', 'prontos', 'carteira', 'pedidos', 'prazos', 'produtividade'], acoes: [] }
   };
-  const loadPerfis = () => { let p = null; try { p = JSON.parse(fs.readFileSync(pfile, 'utf8')); } catch (e) { } p = p && typeof p === 'object' ? p : JSON.parse(JSON.stringify(PADRAO)); if (!p.usuario) p.usuario = JSON.parse(JSON.stringify(PADRAO.usuario)); delete p.admin; return p; };
-  const savePerfis = p => { fs.mkdirSync(path.dirname(pfile), { recursive: true }); fs.writeFileSync(pfile + '.tmp', JSON.stringify(p, null, 2)); fs.renameSync(pfile + '.tmp', pfile); };
+  const VERSAO_CATEGORIAS = 2;
+  const loadPerfis = () => {
+    let p = null; try { p = JSON.parse(fs.readFileSync(pfile, 'utf8')); } catch (e) { }
+    p = p && typeof p === 'object' ? p : JSON.parse(JSON.stringify(PADRAO));
+    // uma vez: entram as categorias que faltarem e "Gerente" vira "Gerência" (perfis já ajustados ficam como estão)
+    if ((p._v || 0) < VERSAO_CATEGORIAS) {
+      for (const [id, x] of Object.entries(PADRAO)) if (!p[id]) p[id] = JSON.parse(JSON.stringify(x));
+      if (p.gerente && p.gerente.nome === 'Gerente') p.gerente.nome = 'Gerência';
+      p._v = VERSAO_CATEGORIAS; try { savePerfis(p); } catch (e) { }
+    }
+    if (!p.usuario) p.usuario = JSON.parse(JSON.stringify(PADRAO.usuario)); delete p.admin; delete p._v; return p;
+  };
+  const savePerfis = p => { p = Object.assign({}, p, { _v: VERSAO_CATEGORIAS }); fs.mkdirSync(path.dirname(pfile), { recursive: true }); fs.writeFileSync(pfile + '.tmp', JSON.stringify(p, null, 2)); fs.renameSync(pfile + '.tmp', pfile); };
   const papelOk = id => id === 'admin' || Object.prototype.hasOwnProperty.call(loadPerfis(), id);
   const ADMIN_PERM = { nome: 'Administrador', abas: null, acoes: ACOES.slice() };
   function permDe(papel) {
@@ -139,12 +157,20 @@ function createAuth(opts) {
   // Login pelo CRM (ecossistema Grupo RMB): o CRM conferiu e-mail e senha e a chave da Central está ligada.
   // Cria ou atualiza o usuário daqui sem senha local; o que ele vê e faz é o perfil da Central.
   // Bloqueado aqui (ativo false) continua bloqueado, mesmo com a chave ligada no CRM.
+  // 1º login de quem vem do CRM: ADM vira administrador, Vendedor vira Vendedores e o setor do CRM escolhe a categoria
+  function categoriaCrm(c) {
+    if (c.perfil === 'ADM') return 'admin';
+    const st = norm(c.setor).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const porSetor = [[/produ/, 'producao'], [/compra/, 'compras'], [/logist|entrega|expedi/, 'logistica'], [/financ/, 'financeiro'], [/geren/, 'gerente'], [/vend|comercial/, 'vendedor']].find(([r]) => r.test(st));
+    const id = porSetor ? porSetor[1] : c.perfil === 'Vendedor' ? 'vendedor' : 'usuario';
+    return papelOk(id) ? id : 'usuario';
+  }
   function ligarCrm(c) {
     const login = norm(c && c.email); if (!login || !login.includes('@')) return null;
     const all = load(); const x = all[login];
     if (x && !x.origem && x.hash) return null; // já existe usuário da Central com esse login: entra pela senha daqui
     const novo = !x;
-    all[login] = Object.assign(x || { papel: c.perfil === 'ADM' ? 'admin' : 'usuario', criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', sistemas: { central: !c.sistemas || !!c.sistemas.producao, quadro: !!(c.sistemas && c.sistemas.quadro) }, empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
+    all[login] = Object.assign(x || { papel: categoriaCrm(c), criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', sistemas: { central: !c.sistemas || !!c.sistemas.producao, quadro: !!(c.sistemas && c.sistemas.quadro) }, empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
     save(all);
     const p = perfil(login, all[login]); p.novoDoCrm = novo; return p.ativo ? p : null;
   }

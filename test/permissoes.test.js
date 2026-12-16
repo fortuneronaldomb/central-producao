@@ -114,7 +114,8 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
   const A = await login('ronaldo', 'senha-forte-1');
 
   let r = await call(A, 'GET', '/api/perfis'); let j = await r.json();
-  assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente']);
+  assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente', 'producao', 'compras', 'vendedor', 'logistica', 'financeiro']);
+  assert.equal(j.perfis.find(p => p.id === 'gerente').nome, 'Gerência');
   assert.deepEqual(j.perfis.find(p => p.id === 'gerente').acoes, ['meta']);
 
   await call(A, 'POST', '/api/usuarios', { login: 'beto', nome: 'Beto', senha: 'senha-do-beto', papel: 'gerente' });
@@ -123,8 +124,8 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
   const B = await login('beto', 'senha-do-beto'), U = await login('ana', 'senha-da-ana1');
 
   const eu = await (await call(B, 'GET', '/api/eu')).json();
-  assert.equal(eu.papel, 'gerente'); assert.equal(eu.perm.nome, 'Gerente'); assert.ok(eu.perm.acoes.includes('meta'));
-  r = await call(B, 'GET', '/'); assert.match(await r.text(), /"perm":\{"nome":"Gerente"/);
+  assert.equal(eu.papel, 'gerente'); assert.equal(eu.perm.nome, 'Gerência'); assert.ok(eu.perm.acoes.includes('meta'));
+  r = await call(B, 'GET', '/'); assert.match(await r.text(), /"perm":\{"nome":"Gerência"/);
 
   // gerente ajusta a meta do dia; usuário comum não; ninguém além do admin mexe em alertas/equipe por padrão
   assert.equal((await call(B, 'PUT', '/api/db/metas/config', { dia: 1, producao: 20 })).status, 200);
@@ -134,19 +135,22 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
   assert.equal((await call(B, 'GET', '/api/perfis')).status, 403);
 
   // admin cria um perfil novo só com algumas abas e libera a equipe
-  r = await call(A, 'POST', '/api/perfis', { nome: 'Produção', abas: ['meta', 'ranking', 'xx-1'], acoes: ['equipe', 'hackear'] }); j = await r.json();
-  assert.equal(r.status, 200); assert.equal(j.id, 'producao'); assert.deepEqual(j.abas, ['meta', 'ranking']); assert.deepEqual(j.acoes, ['equipe']);
-  assert.equal((await call(A, 'POST', '/api/perfis', { nome: 'produção', abas: null })).status, 400);
+  r = await call(A, 'POST', '/api/perfis', { nome: 'Qualidade', abas: ['meta', 'ranking', 'xx-1'], acoes: ['equipe', 'hackear'] }); j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.id, 'qualidade'); assert.deepEqual(j.abas, ['meta', 'ranking']); assert.deepEqual(j.acoes, ['equipe']);
+  assert.equal((await call(A, 'POST', '/api/perfis', { nome: 'qualidade', abas: null })).status, 400);
   assert.equal((await call(A, 'PUT', '/api/perfis/admin', { nome: 'X' })).status, 400);
-  assert.equal((await call(A, 'PUT', '/api/usuarios/ana', { papel: 'producao' })).status, 200);
+  assert.equal((await call(A, 'PUT', '/api/usuarios/ana', { papel: 'qualidade' })).status, 200);
   const U2 = await login('ana', 'senha-da-ana1');
   assert.equal((await call(U2, 'PUT', '/api/db/equipe/config', { grupos: [] })).status, 200);
   assert.equal((await call(U2, 'PUT', '/api/db/metas/config', {})).status, 403);
   // perfil em uso não pode ser apagado; o padrão Usuário também não
-  assert.equal((await call(A, 'DELETE', '/api/perfis/producao')).status, 400);
+  assert.equal((await call(A, 'DELETE', '/api/perfis/qualidade')).status, 400);
   assert.equal((await call(A, 'DELETE', '/api/perfis/usuario')).status, 400);
   await call(A, 'PUT', '/api/usuarios/ana', { papel: 'usuario' });
-  assert.equal((await call(A, 'DELETE', '/api/perfis/producao')).status, 200);
+  assert.equal((await call(A, 'DELETE', '/api/perfis/qualidade')).status, 200);
+  // categoria apagada não volta sozinha
+  assert.equal((await call(A, 'DELETE', '/api/perfis/logistica')).status, 200);
+  j = await (await call(A, 'GET', '/api/perfis')).json(); assert.ok(!j.perfis.some(p => p.id === 'logistica'));
 });
 
 test('permissoes.js: abas e ações no navegador', () => {

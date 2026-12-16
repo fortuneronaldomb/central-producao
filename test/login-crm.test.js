@@ -6,7 +6,7 @@ const { createServer } = require('../server/index');
 const { createAuth } = require('../server/auth');
 
 test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código, bloqueado aqui não entra', async () => {
-  const usuarios = { 'op@x.com': { senha: 'certa', liga: true, totp: false }, 'des@x.com': { senha: 'certa', liga: false }, 'dois@x.com': { senha: 'certa', liga: true, totp: true, quadro: true }, 'sq@x.com': { senha: 'certa', liga: true, soQuadro: true } };
+  const usuarios = { 'op@x.com': { senha: 'certa', liga: true, totp: false }, 'des@x.com': { senha: 'certa', liga: false }, 'dois@x.com': { senha: 'certa', liga: true, totp: true, quadro: true }, 'sq@x.com': { senha: 'certa', liga: true, soQuadro: true, setor: 'Produção' } };
   const crm = http.createServer((req, res) => {
     let b = ''; req.on('data', c => { b += c; }); req.on('end', () => {
       if (req.headers['x-sistema-token'] !== 't'.repeat(40)) { res.writeHead(401); return res.end('{}'); }
@@ -14,7 +14,7 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
       if (!u || u.senha !== d.senha) return res.end(JSON.stringify({ ok: false, motivo: 'senha' }));
       if (!u.liga) return res.end(JSON.stringify({ ok: false, motivo: 'desligado' }));
       if (u.totp && d.codigo !== '123456') return res.end(JSON.stringify({ ok: false, motivo: 'codigo' }));
-      res.end(JSON.stringify({ ok: true, usuario: { id: 7, nome: 'Operador', email: d.email, perfil: 'Colaborador', empresa: 'fortune', sistemas: { producao: !u.soQuadro, quadro: !!u.quadro || !!u.soQuadro } } }));
+      res.end(JSON.stringify({ ok: true, usuario: { id: 7, nome: 'Operador', email: d.email, perfil: 'Colaborador', empresa: 'fortune', setor: u.setor || '', sistemas: { producao: !u.soQuadro, quadro: !!u.quadro || !!u.soQuadro } } }));
     });
   }).listen(0);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-crm-'));
@@ -37,6 +37,7 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
     const passe = JSON.parse(Buffer.from(b64, 'base64url').toString()); assert.equal(passe.l, 'dois@x.com'); assert.ok(passe.exp > Date.now());
     r = await login({ login: 'sq@x.com', senha: 'certa' }); assert.equal(r.j.destino, '/ir/quadro', 'só Trello Grupo: vai direto ao quadro');
     const ck3 = r.ck.split(';')[0];
+    assert.equal((await fetch(base + '/api/eu', { headers: { cookie: ck3 } }).then(x => x.json())).papel, 'producao', 'setor Produção do CRM vira a categoria Produção');
     x = await fetch(base + '/', { headers: { cookie: ck3 }, redirect: 'manual' }); assert.equal(x.headers.get('location'), '/entrar', 'sem a chave da Central não abre a Central');
     x = await fetch(base + '/api/mcp', { method: 'POST', headers: { cookie: ck3, 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(x.status, 403);
     r = await login({ login: 'OP@x.com ', senha: 'certa' }); assert.equal(r.status, 200); assert.equal(r.j.nome, 'Operador'); assert.equal(r.j.destino, '/', 'só Central: vai direto');
