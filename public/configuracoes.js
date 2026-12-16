@@ -24,12 +24,12 @@
     $('#tirarFoto').hidden = !src;
   }
   function preencheConta() { const f = $('#fPerfil'); f.nome.value = EU.nome || ''; f.cargo.value = EU.cargo || ''; f.telefone.value = EU.telefone || ''; fotoNova = undefined; desenhaAv(); }
-  // reduz a foto para 256 px no navegador antes de mandar
-  $('#fPerfil').foto.addEventListener('change', ev => {
-    const arq = ev.target.files[0]; if (!arq) return; const img = new Image();
-    img.onload = () => { const s = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 256; const g2 = cv.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 256, 256); g2.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256); fotoNova = cv.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(img.src); desenhaAv(); };
-    img.onerror = () => { $('#mPerfil').className = 'msg err'; $('#mPerfil').textContent = 'Não consegui abrir essa imagem.'; };
-    img.src = URL.createObjectURL(arq);
+  // escolher a foto abre o "Ajustar foto" (arrastar, zoom, círculo), igual ao CRM
+  $('#fPerfil').foto.addEventListener('change', async ev => {
+    const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const m = $('#mPerfil'); m.className = 'msg'; m.textContent = '';
+    if (!/^image\/(jpeg|png|webp)$/.test(arq.type)) { m.className = 'msg err'; m.textContent = 'Use uma foto JPG, PNG ou WEBP.'; return; }
+    try { const url = await window.FotoAjuste(await createImageBitmap(arq)); if (!url) return; fotoNova = url; desenhaAv(); m.textContent = 'Foto ajustada. Clique em Salvar meu perfil.'; }
+    catch (e) { m.className = 'msg err'; m.textContent = 'Não consegui abrir essa imagem.'; }
   });
   $('#tirarFoto').onclick = () => { fotoNova = null; desenhaAv(); };
   $('#fPerfil').addEventListener('submit', async ev => {
