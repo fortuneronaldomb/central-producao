@@ -67,3 +67,20 @@ test('Minha conta: muda nome, cargo, WhatsApp e foto, mas não o próprio perfil
     x = await fetch(base + '/foto/ronaldo', { redirect: 'manual' }); assert.notEqual(x.status, 200, 'foto só para quem está logado');
   } finally { srv.close(); }
 });
+
+test('usuário da Central: chaves Central e Trello Grupo; só o Trello vai direto ao quadro', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-sis-'));
+  const a = createAuth({ dataDir, secret: 's' });
+  a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  assert.throws(() => a.createUser({ login: 'x', nome: 'X', senha: 'senha-forte-9', centralGrupo: false, quadroGrupo: false }), /pelo menos um sistema/);
+  a.createUser({ login: 'op', nome: 'Op', senha: 'senha-forte-2', centralGrupo: false, quadroGrupo: true });
+  assert.deepEqual(a.getUser('op').sistemas, { central: false, quadro: true });
+  assert.deepEqual(a.updateUser('op', { centralGrupo: true }).sistemas, { central: true, quadro: true });
+  assert.deepEqual(a.getUser('ronaldo').sistemas, { central: true, quadro: true }, 'admin sempre os dois');
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  try {
+    a.updateUser('op', { centralGrupo: false });
+    const r = await fetch('http://127.0.0.1:' + srv.address().port + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'op', senha: 'senha-forte-2' }) });
+    assert.equal((await r.json()).destino, '/ir/quadro');
+  } finally { srv.close(); }
+});

@@ -52,7 +52,7 @@ function createAuth(opts) {
   const papelDe = x => x.papel == null ? 'admin' : papelOk(x.papel) ? x.papel : 'usuario';
   // quais sistemas a pessoa abre: quem é do CRM segue as chaves do CRM (atualizadas a cada login);
   // quem é da Central sempre abre a Central, e o Trello Grupo só com a chave ligada aqui (admin sempre)
-  const sistemasDe = x => x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true };
+  const sistemasDe = x => x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: papelDe(x) === 'admin' || x.semCentral !== true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true };
   // perfil público (sem senha)
   const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', cargo: x.cargo || '', fotoV: x.foto ? (x.fotoEm || 1) : 0, sistemas: sistemasDe(x) });
   function limpa(d) {
@@ -62,6 +62,9 @@ function createAuth(opts) {
     if (d.quadros != null) { if (!Array.isArray(d.quadros)) throw new Error('Quadros inválidos'); o.quadros = QUADROS.filter(q => d.quadros.includes(q)); if (!o.quadros.length) throw new Error('Marque pelo menos um quadro'); }
     if (d.ativo != null) o.ativo = !!d.ativo;
     if (d.quadroGrupo != null) o.quadroGrupo = !!d.quadroGrupo; // chave Trello Grupo RMB (usuários daqui)
+    if (d.centralGrupo != null) o.semCentral = !d.centralGrupo; // chave Central de Produção (padrão ligada)
+    else if (d.semCentral != null) o.semCentral = !!d.semCentral;
+    if (d.centralGrupo === false && d.quadroGrupo === false) throw new Error('Marque pelo menos um sistema: Central de Produção ou Trello Grupo RMB');
     if (d.telefone != null) { o.telefone = String(d.telefone).replace(/\D/g, '').slice(0, 15); if (o.telefone && o.telefone.length < 10) throw new Error('Telefone incompleto: use DDD + número'); }
     return o;
   }
@@ -80,7 +83,7 @@ function createAuth(opts) {
   function createUser(d) {
     const login = norm(d.login); const u = load();
     if (u[login]) throw new Error('Já existe um usuário com esse login');
-    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false, telefone: d.telefone || '', quadroGrupo: !!d.quadroGrupo });
+    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false, telefone: d.telefone || '', quadroGrupo: !!d.quadroGrupo, centralGrupo: d.centralGrupo !== false });
     if (d.senha) return setUser(login, d.senha, x.nome, x);
     // sem senha: a pessoa cria a própria pelo convite
     if (!/^[a-z0-9._-]{2,40}$/.test(login)) throw new Error('Login inválido (use letras, números, ponto, hífen)');
