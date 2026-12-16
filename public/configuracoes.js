@@ -191,11 +191,11 @@
   }
   function lerTela() {
     return { grupos: [...document.querySelectorAll('#grupos .gr')].map((d, i) => ({ id: (EQ.grupos[i] && EQ.grupos[i].id) || 'g' + Date.now() + i, nome: d.querySelector('[data-f=nome]').value.trim(), resp: lst(d.querySelector('[data-f=resp]').value), apoio: lst(d.querySelector('[data-f=apoio]').value), setores: [...d.querySelectorAll('[data-t]:checked')].map(c => c.dataset.t) })).filter(g => g.nome),
-      ajudantes: lst($('#eqAjud').value), estoque: lst($('#eqEst').value), gerente: lst($('#eqGer').value) };
+      ajudantes: lst($('#eqAjud').value), estoque: lst($('#eqEst').value), gerente: lst($('#eqGer').value), contasEstoque: lst($('#eqContasEst').value) };
   }
   function desenhaEquipe() {
     $('#grupos').innerHTML = EQ.grupos.map(grupoHtml).join('');
-    $('#eqAjud').value = EQ.ajudantes.join(', '); $('#eqEst').value = EQ.estoque.join(', '); $('#eqGer').value = EQ.gerente.join(', ');
+    $('#eqAjud').value = EQ.ajudantes.join(', '); $('#eqEst').value = EQ.estoque.join(', '); $('#eqGer').value = EQ.gerente.join(', '); $('#eqContasEst').value = EQ.contasEstoque.join(', ');
     $('#grupos').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { EQ = lerTela(); EQ.grupos.splice(+b.dataset.rm, 1); desenhaEquipe(); });
     // técnica marcada num setor sai dos outros (cada técnica tem um setor só)
     $('#grupos').querySelectorAll('[data-t]').forEach(cb => cb.onchange = () => {

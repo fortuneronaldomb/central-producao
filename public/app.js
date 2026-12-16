@@ -452,7 +452,7 @@ const COLS = {
   prevst: { h: 'Previsão x hoje', v: c => c._pv ? c._pv.ord : 9, html: c => c._pv ? '<span class="sev ' + c._pv.cls + '">' + esc(c._pv.txt) + '</span>' : '—', csv: c => c._pv ? c._pv.txt : '' },
   mvtipo: { h: 'Movimento', v: c => MV_N[c._mv.tipo], html: c => '<span class="sev ' + (c._mv.tipo === 'pulou' ? 'critico' : c._mv.tipo === 'saiu' ? 'medio' : 'baixo') + '">' + esc(MV_N[c._mv.tipo]) + '</span>' },
   mvquando: { h: 'Quando', v: c => c._mv.t, html: c => esc(fmtDT(c._mv.t)), csv: c => fmtDY(c._mv.t) + ' ' + fmtDT(c._mv.t).split(' ')[1] },
-  mvquem: { h: 'Quem moveu', v: c => c._mv.by },
+  mvquem: { h: 'Quem moveu', v: c => c._mv.by, html: c => esc(c._mv.by) + (c._mv.fora ? '<div class="note" style="color:var(--bad,#b42318)">fora da regra</div>' : '') },
   mvde: { h: 'De', v: c => c._mv.de }, mvpara: { h: 'Para', v: c => c._mv.para },
   mvdur: { h: 'Ficou no estoque', v: c => c._mv.dur || -1, html: c => c._mv.dur != null ? esc(durTxt(c._mv.dur)) : '<span class="note">—</span>', cls: 'n', csv: c => c._mv.dur != null ? durTxt(c._mv.dur) : '' },
   etst: { h: 'Etapa', v: c => (ETP_N[c._et.st] || c._et.st), html: c => '<span class="pill">' + esc(ETP_N[c._et.st] || c._et.st) + '</span>' },
@@ -1212,6 +1212,7 @@ function chegouLista() {
 // movimentos do estoque: tudo o que entrou e saiu de "Material chegou/separado" e o que pulou o estoque, com hora e quem moveu
 const EST_ANTES = new Set(['entrada', 'pagamento', 'pedido', 'compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
 const EST_DEPOIS = new Set(['fila_producao', 'em_producao', 'embalar', 'pronto', 'pronto_cliente', 'expedicao', 'finalizado']);
+const contaEst = by => { const ks = (eqAtual().contasEstoque || []).map(window.Equipe.norm); const u = window.Equipe.norm(by || ''); return !!u && ks.some(k => k && (u === k || u.includes(k))); };
 function estoqueMov() {
   const m = MODEL, R = perRange(), cs = filt(m.cards, { noPeriod: true }); const rows = [];
   for (const c of cs) {
@@ -1222,7 +1223,9 @@ function estoqueMov() {
       if (x.to === 'material_chegou') tipo = 'entrou';
       else if (x.from === 'material_chegou') { tipo = 'saiu'; for (let j = i - 1; j >= 0; j--) if (ms[j].to === 'material_chegou') { dur = x.t - ms[j].t; break; } }
       else if (EST_ANTES.has(x.from) && EST_DEPOIS.has(x.to)) tipo = 'pulou';
-      if (tipo) rows.push(Object.assign(Object.create(c), { _mv: { tipo, t: x.t, by: x.by || 'não registrado', de: x.fromN || '', para: x.toN || '', dur } }));
+      // regra (Ronaldo, 16/12): só o estoque tira de Material chegou; pular o estoque é sempre fora da regra
+      const fora = tipo === 'pulou' || (tipo === 'saiu' && EST_DEPOIS.has(x.to) && !contaEst(x.by));
+      if (tipo) rows.push(Object.assign(Object.create(c), { _mv: { tipo, t: x.t, by: x.by || 'não registrado', de: x.fromN || '', para: x.toN || '', dur, fora } }));
     });
   }
   rows.sort((a, b) => b._mv.t - a._mv.t);
@@ -1233,13 +1236,14 @@ function estoqueMov() {
 const MV_N = { entrou: 'Entrou no estoque', saiu: 'Saiu do estoque', pulou: 'Pulou o estoque' };
 function estoqueMovHtml(X) {
   const n = k => X.rows.filter(r => r._mv.tipo === k);
-  const quem = {}; n('pulou').forEach(r => { quem[r._mv.by] = (quem[r._mv.by] || 0) + 1; });
+  const quem = {}; X.rows.filter(r => r._mv.fora).forEach(r => { quem[r._mv.by] = (quem[r._mv.by] || 0) + 1; });
   const quemS = {}; n('saiu').forEach(r => { quemS[r._mv.by] = (quemS[r._mv.by] || 0) + 1; });
   const lst = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<b>' + esc(k) + '</b> ' + v).join(' · ') || '—';
   return '<h2 id="mt-mov">Movimentos do estoque ' + esc(X.R.nome) + '</h2><p class="note">Cada vez que um cartão entrou ou saiu da lista <b>ESTOQUE - MATERIAL CHEGOU/SEPARADO</b>, e cada pedido que foi das compras direto para produção sem passar por ela, com a hora e quem moveu no Trello. Saída do estoque = o material foi tirado para ser feito.</p>' +
     '<div class="kpis">' + kpi('mv_entrou', 'Entraram no estoque', n('entrou').length, X.R.nome, 'teal') + kpi('mv_saiu', 'Saíram do estoque', n('saiu').length, 'foram para produção ou outra lista') +
-    kpi('mv_pulou', 'Pularam o estoque', n('pulou').length, 'das compras direto para produção', n('pulou').length ? 'red' : '') + kpi('mv_sem', 'Aguardando produção sem entrada no estoque', X.semEntrada.length, 'agora, sem registro de chegada', X.semEntrada.length ? 'amb' : '') + '</div>' +
-    '<div class="panel"><p><b>Quem pulou o estoque:</b> ' + lst(quem) + '</p><p><b>Quem tirou do estoque:</b> ' + lst(quemS) + '</p></div>' +
+    kpi('mv_pulou', 'Pularam o estoque', n('pulou').length, 'das compras direto para produção', n('pulou').length ? 'red' : '') +
+    kpi('mv_fora', 'Fora da regra', X.rows.filter(r => r._mv.fora).length, 'pulou o estoque ou outra pessoa tirou', X.rows.some(r => r._mv.fora) ? 'red' : '') + kpi('mv_sem', 'Aguardando produção sem entrada no estoque', X.semEntrada.length, 'agora, sem registro de chegada', X.semEntrada.length ? 'amb' : '') + '</div>' +
+    '<div class="panel"><p><b>Regra:</b> o material sai do estoque para ser feito. Só as contas do estoque (' + esc((eqAtual().contasEstoque || []).join(', ') || 'nenhuma definida') + ') tiram o cartão de Material chegou para Aguardando produção. Ninguém leva das compras direto para produção.' + (pode('equipe') ? ' <a href="/configuracoes#equipe">Mudar as contas</a>' : '') + '</p><p><b>Fora da regra, por quem moveu:</b> ' + lst(quem) + '</p><p><b>Quem tirou do estoque:</b> ' + lst(quemS) + '</p></div>' +
     (X.rows.length ? table('estMov', X.rows, ['mvtipo', 'mvquando', 'mvquem', 'emp', 'pedido', 'mvde', 'mvpara', 'mvdur', 'origem', 'link'], { sort: null, csv: true, title: 'Movimentos do estoque' }) : '<p class="note">Nenhum movimento ' + esc(X.R.nome) + '.</p>');
 }
 function chegouListaHtml(X) {
@@ -1251,6 +1255,7 @@ function chegouListaHtml(X) {
     (X.ent.length ? table('chLista', X.ent.slice().sort((a, b) => b._ech.t - a._ech.t), ['emp', 'pedido', 'entrouch', 'etapa', 'setor', 'prazo', 'link'], { sort: null, title: 'Entraram em Material chegou', csv: true }) : '<p class="note">Nenhum cartão entrou nessa lista ' + esc(X.R.nome) + '.</p>');
 }
 function vMaterial(el) {
+  if (!EQUIPE) loadEquipe();
   const m = MODEL; const o = filt(m.open);
   const Q = { A: o.filter(c => c.fila === 'A'), B: o.filter(c => c.fila === 'B'), C: o.filter(c => c.fila === 'C'), D: o.filter(c => c.fila === 'D') };
   const cols = ['emp', 'ped', 'cli', 'origem', 'setor', 'etapa', 'evid', 'cheg', 'lib', 'falta', 'prazo', 'vend', 'link'];
@@ -1289,7 +1294,7 @@ function vMaterial(el) {
   Object.assign(D0, { ch_all: ['Entraram em Material chegou ' + CL.R.nome, CL.ent, colsCh], ch_pulou: ['Chegaram sem passar por Material chegou ' + CL.R.nome, CL.pulou, ['emp', 'pedido', 'pulou', 'etapa', 'setor', 'link']] });
   ['Fortune', 'RMB', 'Evolute'].forEach(e => { D0['ch_' + e] = ['Entraram em Material chegou · ' + e, CL.ent.filter(c => c.empresa === e), colsCh]; });
   el.querySelectorAll('a.chip[href^="#mt-"]').forEach(a => a.onclick = ev => { ev.preventDefault(); const t = el.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  { const mc = ['mvtipo', 'mvquando', 'mvquem', 'pedido', 'mvde', 'mvpara', 'mvdur', 'link']; ['entrou', 'saiu', 'pulou'].forEach(k => { D0['mv_' + k] = [MV_N[k] + ' ' + MV.R.nome, MV.rows.filter(r => r._mv.tipo === k), mc]; }); D0.mv_sem = ['Aguardando produção sem entrada no estoque', MV.semEntrada, ['emp', 'pedido', 'pulou', 'origem', 'etapa', 'link']]; }
+  { const mc = ['mvtipo', 'mvquando', 'mvquem', 'pedido', 'mvde', 'mvpara', 'mvdur', 'link']; ['entrou', 'saiu', 'pulou'].forEach(k => { D0['mv_' + k] = [MV_N[k] + ' ' + MV.R.nome, MV.rows.filter(r => r._mv.tipo === k), mc]; }); D0.mv_fora = ['Fora da regra ' + MV.R.nome, MV.rows.filter(r => r._mv.fora), mc]; D0.mv_sem = ['Aguardando produção sem entrada no estoque', MV.semEntrada, ['emp', 'pedido', 'pulou', 'origem', 'etapa', 'link']]; }
   bindDrill(el, Object.assign(D0, { A: ['Fila A', Q.A, cols], B: ['Fila B', Q.B, cols], C: ['Fila C', Q.C], D: ['Fila D', Q.D, cols] }));
 }
 

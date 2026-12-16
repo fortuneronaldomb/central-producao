@@ -21,7 +21,9 @@
     const lst = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()).filter(Boolean);
     return {
       grupos: e.grupos.map((g, i) => ({ id: g.id || 'g' + i, nome: String(g.nome || 'Setor').trim(), setores: lst(g.setores), resp: lst(g.resp), apoio: lst(g.apoio) })).filter(g => g.nome),
-      ajudantes: lst(e.ajudantes), estoque: lst(e.estoque), gerente: lst(e.gerente)
+      ajudantes: lst(e.ajudantes), estoque: lst(e.estoque), gerente: lst(e.gerente),
+      // contas do Trello que podem dar baixa no estoque (mover de Material chegou para Aguardando produção)
+      contasEstoque: e.contasEstoque != null ? lst(e.contasEstoque) : ['ESTOQUE']
     };
   }
   function grupoDe(eq, setor) { return eq.grupos.find(g => g.setores.includes(setor)) || null; }
