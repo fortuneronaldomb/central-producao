@@ -80,6 +80,14 @@ function createServer(cfg) {
     });
   }
 
+  async function conferirCrm(d) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(String(cfg.crmUrl || 'https://www.grupormbcrm.com.br').replace(/\/$/, '') + '/api/sistemas/conferir', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-sistema-token': cfg.crmToken }, body: JSON.stringify({ sistema: 'producao', email: String(d.login || '').trim().toLowerCase(), senha: String(d.senha || ''), codigo: String(d.codigo || '') }) });
+      if (!r.ok) return { ok: false, motivo: 'fora' };
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
@@ -110,7 +118,15 @@ function createServer(cfg) {
         const ip = ipOf(req);
         if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
         let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
-        const u = auth.check(d.login, d.senha);
+        let u = auth.check(d.login, d.senha);
+        if (!u && cfg.crmToken && String(d.login || '').includes('@')) {
+          // usuário do CRM com a chave "Central de Produção" ligada entra com o mesmo e-mail e senha
+          const r = await conferirCrm(d).catch(e => { console.error('CRM:', e.message); return { ok: false, motivo: 'fora' }; });
+          if (r.ok) u = auth.ligarCrm(r.usuario);
+          else if (r.motivo === 'codigo') return json(res, 401, { erro: d.codigo ? 'Código do autenticador incorreto.' : 'Digite o código do autenticador (verificação em 2 etapas do CRM).', codigo: true });
+          else if (r.motivo === 'desligado') { failed(ip); return json(res, 403, { erro: 'Seu acesso à Central de Produção está desligado. Peça ao administrador para ligar no cadastro do CRM.' }); }
+          else if (r.motivo === 'fora') return json(res, 503, { erro: 'Não consegui falar com o CRM agora. Tente de novo em instantes.' });
+        }
         if (u) auth.touch(u.login);
         if (!u) { failed(ip); return json(res, 401, { erro: 'Login ou senha incorretos' }); }
         tries.delete(ip);
@@ -224,6 +240,8 @@ function configFromEnv() {
     sessionSecret: secret, sessionDays: parseInt(env.SESSION_DAYS, 10) || 14,
     cookieSecure: env.COOKIE_SECURE === '1',
     publicUrl: env.PUBLIC_URL || '', // ex.: https://central.grupormbcrm.com.br (links de convite)
+    // login pelo CRM (chave Central de Produção no cadastro do CRM); sem token, só usuários daqui
+    crmUrl: env.CRM_URL || 'https://www.grupormbcrm.com.br', crmToken: env.SSO_PRODUCAO_TOKEN || '',
     trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,
     // FORTUNE GERAL e PRODUCAO EVOLUTE
     boards: String(env.TRELLO_BOARDS || '5ce2b1f7f1bdde76a1695e79,5ce2ce6eaa53978d1a1b1366').split(',').map(s => s.trim()).filter(Boolean)

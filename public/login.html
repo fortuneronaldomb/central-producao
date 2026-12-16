@@ -14,9 +14,10 @@
 <section class="ent-form">
   <div class="logos"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><i></i><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>
   <form id="f" novalidate>
-    <div><h1>Bem-vindo de volta à <em>Central</em></h1><p class="sub">Entre com o seu usuário e senha.</p></div>
-    <label>Usuário<input name="login" autocomplete="username" required autofocus></label>
+    <div><h1>Bem-vindo de volta à <em>Central</em></h1><p class="sub">Entre com o seu usuário e senha, ou com o e-mail e a senha do CRM.</p></div>
+    <label>Usuário ou e-mail do CRM<input name="login" autocomplete="username" required autofocus></label>
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <label id="lcod" hidden>Código do autenticador<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
     <p class="err" id="err" role="alert"></p>
     <button type="submit">Entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <p class="sub" style="font-size:13px;text-align:center">Sem acesso? Peça ao administrador para te mandar um convite.</p>
@@ -60,9 +61,10 @@ document.getElementById('f').addEventListener('submit', async ev => {
   const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');
   err.textContent = ''; b.disabled = true;
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value }) });
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value, codigo: f.codigo.value }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { location.href = '/'; return; }
+    if (j.codigo) { document.getElementById('lcod').hidden = false; f.codigo.focus(); }
     err.textContent = j.erro || 'Não foi possível entrar.';
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
   b.disabled = false;

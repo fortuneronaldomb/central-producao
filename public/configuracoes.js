@@ -29,9 +29,9 @@
     return '<tr><td><b>' + esc(u.nome) + '</b>' + (eu ? ' <span class="note">(você)</span>' : '') + '</td><td>' + esc(u.login) + '</td>' +
       '<td>' + (u.papel === 'admin' ? '<span class="pill adm">Administrador</span>' : '<span class="pill' + (u.papel !== 'usuario' ? ' ger' : '') + '">' + esc(pnome(u.papel)) + '</span>') + '</td>' +
       '<td>' + u.quadros.map(q => '<span class="pill">' + esc(QN[q] || q) + '</span>').join('') + '</td>' +
-      '<td>' + (!u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
+      '<td>' + (!u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.origem === 'crm' ? '<span class="pill ok" title="Entra com o e-mail e a senha do CRM">Ativo · login do CRM</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
       '<td class="acao"><button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
-      (u.ativo && !eu ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>';
+      (u.ativo && !eu && u.origem !== 'crm' ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>';
   }
   async function carregar() {
     try {

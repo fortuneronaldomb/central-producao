@@ -33,7 +33,7 @@ function createAuth(opts) {
   // usuários antigos sem papel viram administradores; papel de perfil apagado cai para usuário
   const papelDe = x => x.papel == null ? 'admin' : papelOk(x.papel) ? x.papel : 'usuario';
   // perfil público (sem senha)
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null });
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central' });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
@@ -132,6 +132,18 @@ function createAuth(opts) {
   }
 
   function listUsers() { const u = load(); return Object.entries(u).map(([login, x]) => perfil(login, x)).sort((a, b) => a.nome.localeCompare(b.nome)); }
+  // Login pelo CRM (ecossistema Grupo RMB): o CRM conferiu e-mail e senha e a chave da Central está ligada.
+  // Cria ou atualiza o usuário daqui sem senha local; o que ele vê e faz é o perfil da Central.
+  // Bloqueado aqui (ativo false) continua bloqueado, mesmo com a chave ligada no CRM.
+  function ligarCrm(c) {
+    const login = norm(c && c.email); if (!login || !login.includes('@')) return null;
+    const all = load(); const x = all[login];
+    if (x && !x.origem && x.hash) return null; // já existe usuário da Central com esse login: entra pela senha daqui
+    const novo = !x;
+    all[login] = Object.assign(x || { papel: c.perfil === 'ADM' ? 'admin' : 'usuario', criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
+    save(all);
+    const p = perfil(login, all[login]); p.novoDoCrm = novo; return p.ativo ? p : null;
+  }
   function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
     const u = load()[norm(login)]; if (!u || !u.hash) { hash(senha, 'x'); return null; }
@@ -158,7 +170,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };
