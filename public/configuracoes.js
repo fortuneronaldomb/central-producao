@@ -233,6 +233,7 @@
     $('#navUsuarios').innerHTML = C.ic(C.I.usuarios) + '<span>Usuários</span>';
     $('#navEquipe').innerHTML = C.ic(C.I.equipe) + '<span>Equipe da produção</span>';
     $('#navEntrada').innerHTML = C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Recados do login</span>';
+    $('#navTrello').innerHTML = C.ic('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>') + '<span>Trello Grupo</span>'; $('#navTrello').hidden = !(EU.sistemas && EU.sistemas.quadro);
     $('#navSistemas').innerHTML = C.ic('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>') + '<span>Trocar de sistema</span>';
     $('#navConta').innerHTML = C.ic(C.I.conta) + '<span>Minha conta</span>';
     // cada item do menu abre só a sua parte (antes era uma página comprida e o clique não levava ao lugar certo)

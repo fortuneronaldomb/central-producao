@@ -233,7 +233,7 @@ function createServer(cfg) {
       if (p === '/' || p === '/index.html') {
         return fs.readFile(path.join(PUB, 'index.html'), 'utf8', (err, html) => {
           if (err) return send(res, 500, 'Erro');
-          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, perm: user.perm, quadros: user.quadros }).replace(/</g, '\\u003c');
+          const eu = JSON.stringify({ login: user.login, nome: user.nome, papel: user.papel, perm: user.perm, quadros: user.quadros, sistemas: user.sistemas }).replace(/</g, '\\u003c');
           send(res, 200, html.replace('<script src="plataforma.js"></script>', '<script>window.USUARIO=' + eu + '</script>\n<script src="plataforma.js"></script>'), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         });
       }

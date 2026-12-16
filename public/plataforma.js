@@ -66,11 +66,19 @@
     const g = document.createElement('p'); g.className = 'grupo'; g.textContent = EU.papel === 'admin' ? 'Administração' : 'Conta';
     const nav = document.createElement('nav'); nav.className = 'adm'; nav.setAttribute('aria-label', 'Administração');
     nav.innerHTML = EU.papel === 'admin'
-      ? '<a href="/configuracoes#usuarios">' + C.ic(C.I.usuarios) + '<span>Usuários</span></a><a href="/configuracoes#equipe">' + C.ic(C.I.equipe) + '<span>Equipe da produção</span></a><a href="/configuracoes#entrada">' + C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Tela de entrada</span></a><a href="/configuracoes#conta">' + C.ic(C.I.config) + '<span>Configurações</span></a>'
+      ? '<a href="/configuracoes#usuarios">' + C.ic(C.I.usuarios) + '<span>Usuários</span></a><a href="/configuracoes#equipe">' + C.ic(C.I.equipe) + '<span>Equipe da produção</span></a><a href="/configuracoes#entrada">' + C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Recados do login</span></a><a href="/configuracoes#conta">' + C.ic(C.I.config) + '<span>Configurações</span></a>'
       : ((EU.perm && EU.perm.acoes.includes('equipe')) ? '<a href="/configuracoes#equipe">' + C.ic(C.I.equipe) + '<span>Equipe da produção</span></a>' : '') +
-        ((EU.perm && EU.perm.acoes.includes('recados')) ? '<a href="/configuracoes#entrada">' + C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Tela de entrada</span></a>' : '') +
+        ((EU.perm && EU.perm.acoes.includes('recados')) ? '<a href="/configuracoes#entrada">' + C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Recados do login</span></a>' : '') +
         '<a href="/configuracoes#conta">' + C.ic(C.I.conta) + '<span>Minha conta</span></a>';
     if (tabs) { tabs.after(g); g.after(nav); }
+    // caminho fixo para o Trello Grupo (quadro próprio), no topo do menu, para quem tem a chave ligada
+    if (tabs && EU.sistemas && EU.sistemas.quadro) {
+      const gq = document.createElement('p'); gq.className = 'grupo'; gq.textContent = 'Grupo RMB';
+      const nq = document.createElement('nav'); nq.className = 'adm'; nq.setAttribute('aria-label', 'Sistemas do Grupo RMB');
+      nq.innerHTML = '<a href="/ir/quadro" id="lnkTrelloGrupo">' + C.ic('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>') + '<span>Trello Grupo</span></a>';
+      const antes = tabs.previousElementSibling && tabs.previousElementSibling.classList.contains('grupo') ? tabs.previousElementSibling : tabs;
+      antes.before(gq); gq.after(nq);
+    }
     foot.after(C.me(EU));
     const rel = document.getElementById('btnRel'); if (rel) rel.before(C.temaBtn());
   });
