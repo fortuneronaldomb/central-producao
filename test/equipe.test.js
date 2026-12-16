@@ -38,3 +38,15 @@ test('campos Operador/Ajudante (vários) contam como responsáveis na hora', () 
   const pc = E.pessoasCampos(eq, c);
   assert.equal(pc.length, 4); assert.equal(pc.find(x => x.nome === 'Bia').papel, 'ajudante');
 });
+
+test('PRODUÇÃO: marca o início e FEITO: o fim; tempo de produção', () => {
+  const c = card(['SILK'], ['PRODUÇÃO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR', 'PRODUCAO: RUAN - 50 COPOS - LASER', 'FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR', 'FEITO: KAIQUE - 20 CAMISETAS - DTF TEXTIL']);
+  c.comments[0].t = 1000; c.comments[1].t = 2000; c.comments[2].t = 5000; c.comments[3].t = 6000;
+  const r = E.registrosDe(eq, c);
+  assert.equal(r.length, 2, 'PRODUÇÃO: não conta como feito');
+  assert.equal(r[0].ini, 1000); assert.equal(r[0].dur, 4000);
+  assert.equal(r[1].ini, null, 'FEITO: sozinho continua valendo, sem tempo'); assert.equal(r[1].qtd, 20);
+  const agora = E.emProducaoDe(eq, c);
+  assert.deepEqual(agora.map(x => x.pessoas), [['Ruan']], 'Ruan começou e ainda não registrou FEITO:');
+  assert.ok(E.pessoasDe(eq, card(['LASER'], ['PRODUCAO: RUAN - 50 COPOS'])).fazendo.some(p => p.nome === 'Ruan'));
+});

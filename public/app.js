@@ -468,6 +468,7 @@ const COLS = {
   rgquem: { h: 'Quem fez', v: c => rgPessoas(c._rg), html: c => c._rg.pessoas.map(p => p.papel === 'ajudante' ? '<span class="note">' + esc(p.nome) + ' (ajudante)</span>' : '<b>' + esc(p.nome) + '</b>').join(', '), csv: c => rgPessoas(c._rg) },
   rgqtd: { h: 'Quantidade', v: c => c._rg.qtd, html: c => esc(c._rg.qtd.toLocaleString('pt-BR')) + (c._rg.produto ? ' <span class="note">' + esc(c._rg.produto) + '</span>' : ''), cls: 'n', csv: c => c._rg.qtd + (c._rg.produto ? ' ' + c._rg.produto : '') },
   rgtec: { h: 'Técnica', v: c => c._rg.tec.map(s => SECTOR_N[s]).join(', '), html: c => c._rg.tec.length ? c._rg.tec.map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c._rg.cores ? ' <span class="note">' + c._rg.cores + ' cor' + (c._rg.cores > 1 ? 'es' : '') + '</span>' : '') + (c._rg.tecFonte === 'cartão' ? '<div class="note">técnica do cartão</div>' : '') : '<span class="note">não informada</span>', csv: c => c._rg.tec.map(s => SECTOR_N[s]).join(', ') },
+  rgdur: { h: 'Tempo (PRODUÇÃO: → FEITO:)', v: c => c._rg.dur, html: c => c._rg.dur != null ? esc(durTxt(c._rg.dur)) + '<div class="note">' + esc(hUt(M.horasUteis(c._rg.ini, c._rg.t))) + ' úteis · início ' + esc(fmtDT(c._rg.ini).slice(-5)) + '</div>' : '<span class="note">sem PRODUÇÃO:</span>', cls: 'n', csv: c => c._rg.dur != null ? durTxt(c._rg.dur) : '' },
   rgtxt: { h: 'Comentário', v: c => c._rg.txt, html: c => '<span class="note">"' + esc(c._rg.txt.slice(0, 120)) + '"</span>' },
   oper: { h: 'Quem fez', v: c => c.operador || '', html: c => (c._rgs || []).length ? c._rgs.map(r => esc(rgPessoas(r)) + ' <span class="note">' + r.qtd.toLocaleString('pt-BR') + (r.tec.length ? ' ' + esc(r.tec.map(s => SECTOR_N[s]).join('/')) : '') + '</span>').join('<br>') : c.operador || c.ajudante ? esc(c.operador || '—') + (c.ajudante ? '<div class="note">ajudante: ' + esc(c.ajudante) + '</div>' : '') : '<span class="note">sem registro "FEITO:"</span>', csv: c => (c._rgs || []).length ? c._rgs.map(rgPessoas).join(' | ') : [c.operador, c.ajudante].filter(Boolean).join(' + ') },
   sit: { h: 'Situação', v: c => c.open ? GROUPS[c.g] : (c.fim ? 'Finalizado' : c.closedAt ? 'Arquivado' : GROUPS[c.g]) }
@@ -1342,6 +1343,13 @@ function vEtapas(el) {
   el.querySelectorAll('[data-etp]').forEach(b => b.onclick = () => { ETP_SEL = b.dataset.etp; render(); });
   bindDrill(el, Object.fromEntries(Object.entries(D).map(([k, v]) => [k, [v[0], v[1], ['emp', 'ped', 'cli', 'etst', 'etini', 'etfim', 'etdur', 'etutil', 'link']]])));
 }
+// quem comentou PRODUÇÃO: e ainda não comentou FEITO: (pedidos abertos)
+function emProducaoHtml() {
+  const eq = eqAtual(); const L = [];
+  for (const c of filt(MODEL.cards, { noPeriod: true })) if (c.open) for (const s of window.Equipe.emProducaoDe(eq, c)) L.push({ c, s });
+  L.sort((a, b) => a.s.t - b.s.t);
+  return '<h2>Em produção agora (' + L.length + ')</h2>' + (L.length ? '<div class="scroll"><table><thead><tr><th>Pedido</th><th>Quem</th><th>Começou</th><th>Há</th><th>Comentário</th></tr></thead><tbody>' + L.map(({ c, s }) => '<tr><td>' + esc(pedidoTxt(c)) + '</td><td>' + esc(s.pessoas.join(', ')) + '</td><td>' + esc(fmtDT(s.t)) + '</td><td class="n">' + esc(durTxt(MODEL.now - s.t)) + '</td><td><span class="note">"' + esc(s.txt.slice(0, 100)) + '"</span></td></tr>').join('') + '</tbody></table></div>' : '<p class="note">Ninguém com PRODUÇÃO: aberto. Quando o operador pegar um pedido e comentar "PRODUÇÃO: NOME - QTD PRODUTO - TÉCNICA", ele aparece aqui até comentar FEITO:.</p>');
+}
 function vTurnos(el) {
   const T = turnosDados(), R = T.R; const TN = M.TURNO_N, TK = ['manha', 'tarde', 'fora'];
   const hr = x => M.hourBR(x), hTxt = h => h == null ? '—' : String(Math.floor(h)).padStart(2, '0') + 'h' + String(Math.round((h % 1) * 60)).padStart(2, '0');
@@ -1358,7 +1366,7 @@ function vTurnos(el) {
   const RG = registrosTodos(), rgP = RG.filter(x => x._rg.t >= R.a && x._rg.t <= R.b && filt([x], { noPeriod: true }).length);
   const pess = {}; for (const x of rgP) for (const pp of x._rg.pessoas) { const q = (pess[pp.nome] = pess[pp.nome] || { nm: pp.nome, n: 0, ped: new Set(), qtd: 0, op: 0, aj: 0, tec: {}, cs: [] }); q.n++; q.ped.add(x.id); q.qtd += x._rg.qtd; q[pp.papel === 'ajudante' ? 'aj' : 'op']++; q.cs.push(x); for (const t of x._rg.tec) q.tec[t] = (q.tec[t] || 0) + x._rg.qtd; }
   const tecTot = {}; for (const x of rgP) for (const t of (x._rg.tec.length ? x._rg.tec : ['ND'])) tecTot[t] = (tecTot[t] || 0) + x._rg.qtd;
-  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgtxt', 'link'];
+  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgdur', 'rgtxt', 'link'];
   const comOp = T.ini.filter(x => (x._rgs || []).length).length;
   const td = (v, cls) => '<td class="' + (cls || 'n') + '">' + esc(v == null ? '—' : v) + '</td>';
   const colsT = ['pedido', 'stini', 'stfim', 'stdur', 'oper', 'setor', 'link'];
@@ -1375,7 +1383,8 @@ function vTurnos(el) {
     '</tbody></table></div><p class="note">Tempo em produção = do início ao fim, em horas corridas (inclui almoço, noite e fim de semana quando o pedido passa de um dia para outro). Por isso a coluna "mesmo dia" mostra o tempo dos pedidos feitos dentro do dia.</p></div></div>' +
     '<h3>Por setor</h3><div class="scroll"><table class="stack"><thead><tr><th>Setor</th><th>Iniciados</th><th>Manhã</th><th>Tarde</th><th>Hora mediana de início</th><th>Tempo mediano em produção</th></tr></thead><tbody>' +
     rowsS.map(r => '<tr data-drill="ts_' + esc(r.s) + '" class="clk"><td>' + esc(SECTOR_N[r.s]) + '</td>' + td(r.n) + td(r.man) + td(r.tar) + td(hTxt(r.hMed)) + td(r.med != null ? durTxt(r.med) : null) + '</tr>').join('') + '</tbody></table></div>' +
-    '<h2>O que cada pessoa fez ' + esc(R.nome) + '</h2><p class="note">Vem dos comentários no padrão <b>FEITO: NOME E NOME - QUANTIDADE PRODUTO - TÉCNICA</b>, uma linha por trabalho (ex.: "FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR"). A quantidade conta inteira para cada pessoa da linha. Quem está na lista de ajudantes, ou vem depois da palavra AJUDANTE, conta como ajudante.</p>' +
+    emProducaoHtml() +
+    '<h2>O que cada pessoa fez ' + esc(R.nome) + '</h2><p class="note">Vem dos comentários. Ao pegar o pedido: <b>PRODUÇÃO: NOME E NOME - QUANTIDADE PRODUTO - TÉCNICA</b>. Ao terminar: <b>FEITO:</b> na mesma forma (ex.: "FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR"). O tempo de produção vai do PRODUÇÃO: ao FEITO: das mesmas pessoas; FEITO: sem PRODUÇÃO: conta, mas sem tempo. A quantidade conta inteira para cada pessoa da linha. Quem está na lista de ajudantes, ou vem depois da palavra AJUDANTE, conta como ajudante.</p>' +
     (Object.keys(pess).length ? '<div class="kpis">' + kpi('rg_all', 'Registros de produção', rgP.length, rgP.reduce((a, x) => a + x._rg.qtd, 0).toLocaleString('pt-BR') + ' peças em ' + new Set(rgP.map(x => x.id)).size + ' pedidos', 'teal') + Object.entries(tecTot).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, v]) => kpi('rg_t_' + t, SECTOR_N[t] || t, v.toLocaleString('pt-BR'), 'peças registradas', '')).join('') + '</div>' +
       '<div class="scroll"><table class="stack"><thead><tr><th>Pessoa</th><th>Registros</th><th>Pedidos</th><th>Peças</th><th>Como operador</th><th>Como ajudante</th><th>Por técnica (peças)</th></tr></thead><tbody>' +
       Object.values(pess).sort((a, b) => b.qtd - a.qtd).map(p => '<tr data-drill="tp_' + esc(p.nm) + '" class="clk"><td><b>' + esc(p.nm) + '</b></td>' + td(p.n) + td(p.ped.size) + td(p.qtd.toLocaleString('pt-BR')) + td(p.op) + td(p.aj) + '<td>' + esc(Object.entries(p.tec).sort((a, b) => b[1] - a[1]).map(([t, v]) => SECTOR_N[t] + ' ' + v.toLocaleString('pt-BR')).join(' · ') || '—') + '</td></tr>').join('') + '</tbody></table></div>' +
@@ -1473,7 +1482,7 @@ function vRanking(el) {
   el.querySelectorAll('[data-cnt]').forEach(b => { const v = +b.dataset.cnt; if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(v * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   el.querySelectorAll('[data-rkp]').forEach(b => b.onclick = () => { RK_PAPEL = b.dataset.rkp; render(); });
   el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
-  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgtxt', 'link'];
+  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgdur', 'rgtxt', 'link'];
   el.querySelectorAll('[data-rk]').forEach(n => { const f = () => { const s = grupo.find(x => x.nome === n.dataset.rk); if (!s) return; openList(s.nome + ' · o que fez ' + R.nome + (s.retrab.length ? ' (' + s.retrab.length + ' retrabalho' + (s.retrab.length > 1 ? 's' : '') + ')' : ''), s.regs.concat(s.retrab.map(r => Object.assign(Object.create(r), { _rg: { t: r._rt.t, por: r._rt.por, txt: '⚠ ' + r._rt.txt + ' (' + r._rt.fonte + ')', qtd: r._rt.qtd || 0, produto: 'retrabalho', pessoas: [{ nome: s.nome, papel: '' }], tec: [] } }))).sort((a, b) => b._rg.t - a._rg.t), colsR); }; n.onclick = f; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
 }
 

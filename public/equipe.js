@@ -55,7 +55,7 @@
       // "SILK RYAN" é o nome da máquina/setor, não da pessoa
       const u = norm(f.txt).replace(/SILK\s*RYAN/g, ' ');
       const mAj = u.match(/\bAJUD\w*\s*(?:POR|DE|:|-)?\s*([^\n.;]*)/);
-      const mFz = u.match(/\b(?:FAZENDO|FEITO\s+POR|QUEM\s+FAZ|RESPONSAVEL|PRODUZINDO|GRAVANDO|OPERADOR)\s*(?:POR|:|-)?\s*([^\n.;]*)/);
+      const mFz = u.match(/\b(?:PRODUCAO|FAZENDO|FEITO\s+POR|QUEM\s+FAZ|RESPONSAVEL|PRODUZINDO|GRAVANDO|OPERADOR)\s*(?:POR|:|-)?\s*([^\n.;]*)/);
       for (const [k, p] of P) {
         const re = new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)');
         if (!re.test(u)) continue;
@@ -77,6 +77,32 @@
      Também aceita a forma falada ("Ruan fez 50 copos gravação laser"). Precisa de: palavra FEITO/FEZ/FIZERAM,
      pelo menos uma pessoa da equipe e a quantidade. A técnica vem da linha; se não estiver lá e o pedido tiver
      uma técnica só, usa a do cartão. Ajudante = quem está na lista de ajudantes ou vem depois de "AJUDANTE". */
+  /* Início do trabalho (Ronaldo, 16/12): quando o operador pega o pedido, comenta
+       PRODUCAO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR
+     e, ao terminar, FEITO: com as mesmas pessoas. O tempo de produção é do PRODUCAO: ao FEITO:.
+     FEITO: sozinho continua valendo (sem início, sem tempo). */
+  const RE_INI = /^\W*(PRODUCAO|PRODUZINDO|INICIO|INICIEI|INICIADO|COMECOU|COMECEI|COMECAMOS)\s*[:\-]/;
+  function iniciosDe(eq, c) {
+    const P = todasPessoas(eq); const out = [];
+    (c.comments || []).forEach((x, ci) => String(x.txt || '').split(/\n+/).forEach((linha, li) => {
+      const u = norm(linha).replace(/SILK\s*RYAN/g, ' SILKCIL ');
+      if (!RE_INI.test(u)) return;
+      const pessoas = []; for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u)) pessoas.push(p.nome);
+      if (pessoas.length) out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), pessoas });
+    }));
+    return out.sort((a, b) => a.t - b.t);
+  }
+  // liga cada FEITO: ao PRODUCAO: mais recente (antes dele, no mesmo cartão) com alguém em comum
+  function ligarInicios(ini, regs) {
+    const usado = new Set();
+    for (const r of regs.slice().sort((a, b) => a.t - b.t)) {
+      const nomes = new Set(r.pessoas.map(p => p.nome));
+      const s = ini.filter(x => x.t <= r.t && !usado.has(x.id) && x.pessoas.some(n => nomes.has(n))).pop();
+      if (s) { usado.add(s.id); r.ini = s.t; r.iniTxt = s.txt; r.dur = r.t - s.t; }
+    }
+    return ini.filter(x => !usado.has(x.id)); // em produção agora (sem FEITO: depois)
+  }
+  function emProducaoDe(eq, c) { return ligarInicios(iniciosDe(eq, c), registrosDe(eq, c)); }
   const RE_FEZ = /(^|[^A-Z])(FEIT[OA]S?|FEZ|FIZ|FIZERAM|FIZEMOS|PRODUZI\w*)([^A-Z]|$)/;
   function registrosDe(eq, c) {
     const PM = G.PainelModel; const P = todasPessoas(eq); const out = [];
@@ -84,7 +110,7 @@
     (c.comments || []).forEach((x, ci) => {
       String(x.txt || '').split(/\n+/).forEach((linha, li) => {
         const u = norm(linha).replace(/SILK\s*RYAN/g, ' SILKCIL ');
-        if (!RE_FEZ.test(u)) return;
+        if (RE_INI.test(u) || !RE_FEZ.test(u)) return;
         // quantidade: primeiro número que não seja de cores, lados, horas ou data
         const sem = u.replace(/\d{1,2}\s*[\/\-]\s*\d{1,2}(\s*[\/\-]\s*\d{2,4})?/g, ' ').replace(/\b\d+\s*(COR(ES)?|LADOS?|H|HORAS?|MIN\w*|X)\b/g, ' ');
         const mq = sem.match(/(?:^|[^\d])(\d{1,3}(?:\.\d{3})+|\d{1,6})(?!\d)\s*(?:UN\w*\.?|P[CÇ]S?\.?|PECAS?)?\s*([A-Z][A-Z]{2,})?/);
@@ -102,9 +128,10 @@
         let tec = PM ? PM.sectorsFrom([u.replace(/SILKCIL/g, 'SILK RYAN CILINDRICO')]) : [], tecFonte = 'comentário';
         if (!tec.length) { const cs = (c.setores || []).filter(s => s !== 'ND'); if (cs.length === 1) { tec = cs; tecFonte = 'cartão'; } else tecFonte = ''; }
         const mc = u.match(/(\d)\s*COR(ES)?/);
-        out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), qtd, produto: mq[2] && !/^(DE|DA|DO|EM|NA|NO|COM|UNIDADES?|PECAS?)$/.test(mq[2]) ? mq[2].toLowerCase() : '', pessoas, tec, tecFonte, cores: mc ? +mc[1] : null });
+        out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), qtd, ini: null, dur: null, produto: mq[2] && !/^(DE|DA|DO|EM|NA|NO|COM|UNIDADES?|PECAS?)$/.test(mq[2]) ? mq[2].toLowerCase() : '', pessoas, tec, tecFonte, cores: mc ? +mc[1] : null });
       });
     });
+    ligarInicios(iniciosDe(eq, c), out);
     return out;
   }
   /* Retrabalho registrado no comentário: "RETRABALHO: KAIQUE - 10 CAMISETAS - GRAVAÇÃO TORTA" (ou REFAZER, DEFEITO).
@@ -132,5 +159,5 @@
     (c.members || []).forEach(m => add(m, '', 'membro do cartão'));
     return [...out.values()];
   }
-  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, registrosDe, retrabalhosDe, pessoasCampos, norm };
+  G.Equipe = { PADRAO, valida, grupoDe, gruposDoPedido, pessoasDe, registrosDe, iniciosDe, emProducaoDe, retrabalhosDe, pessoasCampos, norm };
 })(typeof window !== 'undefined' ? window : globalThis);
