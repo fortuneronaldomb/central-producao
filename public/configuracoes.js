@@ -232,15 +232,23 @@
     $('#navPainel').innerHTML = C.ic(C.I.painel) + '<span>Painel da produção</span>';
     $('#navUsuarios').innerHTML = C.ic(C.I.usuarios) + '<span>Usuários</span>';
     $('#navEquipe').innerHTML = C.ic(C.I.equipe) + '<span>Equipe da produção</span>';
-    $('#navEntrada').innerHTML = C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Tela de entrada</span>';
+    $('#navEntrada').innerHTML = C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Recados do login</span>';
+    $('#navSistemas').innerHTML = C.ic('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>') + '<span>Trocar de sistema</span>';
     $('#navConta').innerHTML = C.ic(C.I.conta) + '<span>Minha conta</span>';
-    const marca = () => document.querySelectorAll('#navCfg a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === (location.hash || '#conta')));
-    window.addEventListener('hashchange', marca); marca();
+    // cada item do menu abre só a sua parte (antes era uma página comprida e o clique não levava ao lugar certo)
+    const marca = () => {
+      const ok = h => h && $(h) && !$(h).hidden && document.querySelector('#navCfg a[href="' + h + '"]');
+      const alvo = ok(location.hash) ? location.hash : EU.papel === 'admin' ? '#usuarios' : '#conta';
+      document.querySelectorAll('#navCfg a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === alvo));
+      document.querySelectorAll('main section.panel').forEach(s => s.classList.toggle('fora', s.id !== 'convite' && '#' + s.id !== alvo));
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', marca);
     $('#navPerfis').innerHTML = C.ic('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/>') + '<span>Perfis de acesso</span>';
     $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · Perfil: ' + (EU.papel === 'admin' ? 'Administrador' : (EU.perm && EU.perm.nome) || 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
     if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; $('#perfis').hidden = false; $('#navPerfis').hidden = false; carregar(); }
     if (podeEu('equipe')) { $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); }
     if (podeEu('recados')) { $('#entrada').hidden = false; $('#navEntrada').hidden = false; carregaRec(); }
-    if (location.hash && $(location.hash) && !$(location.hash).hidden) setTimeout(() => $(location.hash).scrollIntoView(), 50);
+    marca();
   })();
 })();

@@ -13,7 +13,7 @@
 <aside class="side">
   <div class="brand"><span class="lgs"><img class="logo-dia" src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img class="logo-noite" src="/img/logo-fortune-noite.png" alt="Fortune Brindes"><i></i><img class="logo-dia" src="/img/logo-evolute-dia.png" alt="Evolute Brindes"><img class="logo-noite" src="/img/logo-evolute-noite.png" alt="Evolute Brindes"></span><b class="bt">Central de Produção</b></div>
   <p class="grupo">Operação</p>
-  <nav class="cfg" aria-label="Central"><a href="/" id="navPainel"></a></nav>
+  <nav class="cfg" aria-label="Central"><a href="/" id="navPainel"></a><a href="/entrar" id="navSistemas"></a></nav>
   <p class="grupo" id="gAdm">Configurações</p>
   <nav class="cfg" id="navCfg" aria-label="Configurações">
     <a href="#usuarios" id="navUsuarios" hidden></a>
@@ -42,7 +42,7 @@
   <section class="panel convite" id="convite" role="status" hidden></section>
   <section class="panel" id="usuarios" hidden>
     <div class="head">
-      <div><h2>Usuários e permissões</h2><p class="note">Cada pessoa tem um perfil de acesso (Administrador, Gerente, Usuário ou outro que você criar em Perfis de acesso) e vê só os quadros marcados.</p></div>
+      <div><h2>Usuários e permissões</h2><p class="note">Cada pessoa tem uma categoria de acesso (Administrador, Gerência, Produção, Compras, Vendedores, Logística, Financeiro ou outra que você criar em Perfis de acesso) e vê só os quadros marcados. Clique em Editar para trocar a categoria.</p></div>
       <button class="pri" type="button" id="btnNovo">Novo usuário</button>
     </div>
     <div class="scroll"><table>
@@ -52,7 +52,7 @@
   </section>
 <section class="panel" id="perfis" hidden>
     <div class="head">
-      <div><h2>Perfis de acesso</h2><p class="note">Categorias de usuário: o que cada perfil vê no painel e o que pode fazer. O Administrador vê e edita tudo e é o único que gera e baixa relatórios (PDF e planilhas). Exemplo: Gerente vê a meta do dia e ajusta a meta.</p></div>
+      <div><h2>Perfis de acesso</h2><p class="note">Categorias de usuário: o que cada perfil vê no painel e o que pode fazer. O Administrador vê e edita tudo e é o único que gera e baixa relatórios (PDF e planilhas). Exemplo: Gerência vê tudo e ajusta a meta do dia; Compras vê Material na casa, Funil e Pedidos.</p></div>
       <button class="pri" type="button" id="btnNovoP">Novo perfil</button>
     </div>
     <div class="scroll"><table>
@@ -61,7 +61,7 @@
     </table></div>
   </section>
 <section class="panel" id="entrada" hidden>
-    <div class="head"><div><h2>Tela de entrada</h2><p class="note">Recados que aparecem na tela de login para toda a equipe, ao lado dos alertas da produção. Os alertas mostram só os números (atrasados, vencem hoje, críticos, material sem iniciar), sem nome de cliente, porque a tela de login é aberta a qualquer um.</p></div></div>
+    <div class="head"><div><h2>Recados do login</h2><p class="note">Recados que aparecem na tela de login para toda a equipe, ao lado dos alertas da produção. Os alertas mostram só os números (atrasados, vencem hoje, críticos, material sem iniciar), sem nome de cliente, porque a tela de login é aberta a qualquer um.</p></div></div>
     <form id="fRec" class="grid">
       <label>Tipo<select name="tipo"><option value="recado">Recado</option><option value="aviso">Aviso importante</option><option value="parabens">Parabéns</option></select></label>
       <label style="grid-column:span 2">Título<input name="titulo" maxlength="120" required placeholder="Ex.: Prioridade hoje: pedidos da Polícia Federal"></label>
