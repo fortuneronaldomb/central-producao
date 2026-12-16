@@ -42,7 +42,7 @@ const STAGES = {
   compras: { n: 'No compras', g: 'pre', o: 4 }, comprado: { n: 'Material comprado', g: 'pre', o: 5 }, aguard_chegada: { n: 'Estoque: aguardando chegar', g: 'pre', o: 6 },
   pendencia_merc: { n: 'Pendência de mercadoria', g: 'pre', o: 6.5 }, material_chegou: { n: 'Estoque: material chegou/separado', g: 'casa', o: 7 },
   fila_producao: { n: 'Aguardando produção', g: 'casa', o: 8 }, em_producao: { n: 'Em produção', g: 'prod', o: 9 }, pendente: { n: 'Pendente', g: 'bloq', o: null },
-  embalar: { n: 'Pronto: aguardando embalar', g: 'concl', o: 10 }, pronto: { n: 'Pedido pronto', g: 'concl', o: 11 }, pronto_cliente: { n: 'Pronto: aguardando retorno do cliente', g: 'concl', o: 12 },
+  embalar: { n: 'Pronto produção: aguardando embalar', g: 'concl', o: 10 }, pronto: { n: 'Pedido pronto', g: 'concl', o: 11 }, pronto_cliente: { n: 'Pronto: aguardando retorno do cliente', g: 'concl', o: 12 },
   expedicao: { n: 'Expedição: entrega/retirada/envio', g: 'concl', o: 13 }, finalizado: { n: 'Finalizado', g: 'fim', o: 14 },
   cancelado: { n: 'Cancelado', g: 'canc', o: null }, fora: { n: 'Fora do fluxo', g: 'fora', o: null }, painel: { n: 'Painel/índice', g: 'fora', o: null }, desconhecida: { n: 'Lista desconhecida', g: 'fora', o: null }
 };
@@ -82,7 +82,7 @@ function parseName(name) {
   const rmb = /\bRMB\b/i.test(s);
   s = s.replace(/\*+\s*RMB\s*\*+/ig, ' ').replace(/\bRMB\b/ig, ' ').replace(/\*+/g, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/^PEDIDO\s*/i, '');
-  const m = s.match(/^((?:\d{3,6}\s*(?:\/|&|,|\be\b)\s*)*\d{3,6})(?!\d)/i);
+  const m = s.match(/^((?:\d{3,6}\s*(?:\/|&|,|\be\b|\s)\s*)*\d{3,6})(?!\d)/i);
   const nums = m ? m[1].match(/\d{3,6}/g) : [];
   let rest = s.slice(m ? m[0].length : 0).replace(/^[\s\-–:.]+/, '').trim();
   const parts = rest.split(/\s*[-–]\s*/).map(x => x.trim()).filter(Boolean);
@@ -154,8 +154,9 @@ function origemOf(c) {
   return { k: 'nd', ev: 'sem registro de origem' };
 }
 // previsão de chegada do material escrita em comentário ou descrição ("PREVISAO DE CHEGADA DIA 03-12", "Previsao de chegada em 11/12/26")
-function prevChegadaOf(c, now) {
-  const src = [...c.comments.slice().reverse().map(x => ({ t: x.t, s: x.txt })), { t: c.created, s: c.desc }];
+function prevChegadaOf(c, now, ate) {
+  // ate: só considera o que foi escrito até esse instante (para comparar a previsão com a chegada real)
+  const src = [...c.comments.filter(x => ate == null || x.t <= ate).reverse().map(x => ({ t: x.t, s: x.txt })), { t: c.created, s: c.desc }];
   const re = /PREVIS[AÃ]O\s+(?:DE\s+)?(?:CHEGADA|ENTREGA\s+DO\s+FORNECEDOR|DE\s+REPOSI[CÇ][AÃ]O)\s*(?:DIA|EM|PARA|:|-)?\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?/i;
   const nowY = new Date(now - OFF).getUTCFullYear();
   for (const x of src) {
@@ -168,6 +169,92 @@ function prevChegadaOf(c, now) {
   }
   return null;
 }
+// situação do transporte do material comprado: campo STE + comentário mais recente sobre fornecedor/transportadora.
+// Ordem de avanço: no fornecedor (1) → aguardando coleta (2) → coletado/em trânsito (3) → consta entregue (4). "Em falta" vale à parte.
+const LOG_N = { falta: 'Em falta no fornecedor', fornecedor: 'No fornecedor (separação/produção)', aguard_coleta: 'Aguardando a transportadora coletar', coletado: 'Coletado / em trânsito', entregue: 'Consta como entregue (conferir no estoque)', '': 'Sem informação de transporte' };
+const LOG_RANK = { fornecedor: 1, aguard_coleta: 2, coletado: 3, entregue: 4 };
+function logTxt(u) {
+  if (/EM FALTA|FALTA NO FORNECEDOR|SEM ESTOQUE NO FORNECEDOR|FORNECEDOR SEM ESTOQUE/.test(u)) return 'falta';
+  if (/CONSTA COMO ENTREGUE|CONSTA ENTREGUE|RASTREIO.*ENTREGUE/.test(u)) return 'entregue';
+  if (/AGUARDANDO\s+(?:A\s+)?(?:TRANSPORTADORA|COLETA)|AGUARDANDO\s+COLETAR/.test(u)) return 'aguard_coleta';
+  if (/TRANSPORTADORA\s+(?:JA\s+)?(?:COLETOU|RETIROU|BUSCOU|PEGOU)|MATERIAL\s+COLETADO|\bCOLETAD[OA]S?\b|EM\s+TRANSITO|SAIU\s+PARA\s+ENTREGA|DESPACHAD|\bPOSTAD[OA]/.test(u)) return 'coletado';
+  if (/EM\s+SEPARACAO|MATERIAL\s+EM\s+PRODUCAO|EM\s+PRODUCAO\s+NO\s+FORNECEDOR|FORNECEDOR\s+(?:PRODUZINDO|SEPARANDO)|ACOMPANHANDO/.test(u)) return 'fornecedor';
+  return '';
+}
+function logistOf(c) {
+  const ste = c.cf.STE || c.cf.Ste || '';
+  const cfK = ste ? logTxt(norm(ste)) : (/EM FALTA/.test(norm(c.cf.Material || '')) ? 'falta' : '');
+  let com = null;
+  for (let i = c.comments.length - 1; i >= 0; i--) { const k = logTxt(norm(c.comments[i].txt)); if (k) { com = { k, t: c.comments[i].t, by: c.comments[i].by, txt: c.comments[i].txt }; break; } }
+  if (com && com.k === 'falta') return { k: 'falta', fonte: 'comentário de ' + fmtDT(com.t), txt: com.txt, t: com.t };
+  const rc = LOG_RANK[cfK] || 0, rm = com ? (LOG_RANK[com.k] || 0) : 0;
+  if (!cfK && !com) return { k: '', fonte: '', txt: '' };
+  if (cfK === 'falta' && rm < 3) return { k: 'falta', fonte: 'campo ' + (ste ? 'STE' : 'Material'), txt: ste || c.cf.Material };
+  if (rm >= rc && com) return { k: com.k, fonte: 'comentário de ' + fmtDT(com.t), txt: com.txt, t: com.t };
+  return { k: cfK, fonte: 'campo STE', txt: ste };
+}
+// passagens pela lista "Em produção": entrada (início) e saída (fim) de cada vez que o cartão esteve lá
+function producoesOf(c) {
+  const out = []; let cur = null;
+  for (const m of c.moves) {
+    if (m.to === 'em_producao' && m.from !== 'em_producao') { cur = { ini: m.t, porIni: m.by, de: m.from, fim: null }; out.push(cur); }
+    else if (m.from === 'em_producao' && m.to !== 'em_producao' && cur && cur.fim == null) { cur.fim = m.t; cur.porFim = m.by; cur.para = m.to; cur = null; }
+  }
+  return out;
+}
+// passagens por etapas (lista a lista): quando entrou, quando saiu e para onde foi
+const ETAPAS_T = ['material_chegou', 'fila_producao', 'em_producao', 'embalar'];
+function etapasOf(c, stages) {
+  stages = stages || ETAPAS_T; const out = []; const cur = {};
+  for (const m of c.moves) {
+    if (m.from !== m.to && cur[m.from] && cur[m.from].fim == null) { const x = cur[m.from]; x.fim = m.t; x.porFim = m.by; x.para = m.to; cur[m.from] = null; }
+    if (stages.includes(m.to) && m.from !== m.to) { const x = { st: m.to, ini: m.t, porIni: m.by, de: m.from, fim: null, para: null }; out.push(x); cur[m.to] = x; }
+  }
+  return out;
+}
+// horas úteis entre dois instantes: 7h às 18h (Brasília), dias úteis
+function horasUteis(a, b) {
+  if (!(b > a)) return 0; let h = 0;
+  for (let d = dayN(a); d <= dayN(b); d++) { if (!isBD(d)) continue; const s = dayStart(d); const ini = Math.max(a, s + 7 * 36e5), fim = Math.min(b, s + 18 * 36e5); if (fim > ini) h += (fim - ini) / 36e5; }
+  return h;
+}
+const hourBR = t => new Date(t - OFF).getUTCHours() + new Date(t - OFF).getUTCMinutes() / 60;
+const turnoOf = t => { const h = hourBR(t); return h < 7 || h >= 18 ? 'fora' : h < 12 ? 'manha' : 'tarde'; };
+const TURNO_N = { manha: 'Manhã (7h às 12h)', tarde: 'Tarde (12h às 18h)', fora: 'Fora do horário (antes das 7h ou depois das 18h)' };
+// leitura dos comentários: o que eles dizem sobre o pedido (pronto, saiu, pago, pendência). É evidência, não certeza.
+const COM_RE = {
+  neg: /\bNAO\s+(?:FOI\s+|ESTA\s+|FICOU\s+|FICA\s+|SERA\s+)?(?:PRONTO|FEITO|ENTREGUE|PAGO|GRAVAD|PRODUZID|ENVIAD|RETIRAD)|AINDA\s+NAO|\bFALTA|\bFALTAM\b|REFAZER|REFAZENDO|\bERRO\b|ERRAD|PROBLEMA|DEFEITO|AVARIA/,
+  entregue: /\bENTREGUE|\bENTREGAMOS|FOI\s+ENTREGUE|ENTREGA\s+(?:FEITA|REALIZADA|OK)/,
+  retirado: /\bRETIRAD[OA]S?\b|\bRETIROU\b|CLIENTE\s+(?:VEIO\s+)?BUSCOU|\bBUSCOU\b/,
+  enviado: /\bENVIAD[OA]S?\b|DESPACHAD|POSTAD[OA]|\bSEDEX\b|\bCOLETAD[OA]|TRANSPORTADORA\s+(?:COLETOU|RETIROU|BUSCOU)|RASTREIO|CODIGO\s+DE\s+RASTREIO/,
+  pago: /\bPAGO\b|\bPAGA\b|PAGAMENTO\s+(?:CONFIRMADO|REALIZADO|OK|FEITO|RECEBIDO|EFETUADO)|PIX\s+(?:RECEBIDO|CAIU|CONFIRMADO)|COMPROVANTE|\bQUITAD/,
+  pronto: /\bPRONTOS?\b|\bPRONTAS?\b|\bFEITOS?\b|FINALIZAD|PRODUZID|GRAVAD[OA]S?\b|CONCLUID|TERMINAD|\bEMBALAD/,
+  parcial: /PARCIAL|\bMETADE\b|\bPARTE\b|FALTA[MN]?\s+\d/,
+  // logística do MATERIAL (compras, fornecedor, transportadora, estoque): não é saída do pedido para o cliente
+  logist: /\bNF\b|NOTA\s+FISCAL|FORNECEDOR|TRANSPORTADORA|SAIDA\s+DA\s+UNIDADE|\bUNIDADE\s+[A-Z]|PREVISAO\s+DE\s+(?:CHEGADA|SAIDA)|\bCHEGOU\b|\bCAIXAS?\b|MERCADORIA|MATERIAL\s+(?:COMPRADO|CONFIRMADO|CHEGOU|ENTREGUE|RECEBIDO)/
+};
+function comentOf(c) {
+  const out = { pronto: null, saida: null, pago: null, pend: null, n: c.comments.length };
+  for (let i = c.comments.length - 1; i >= 0; i--) {
+    const x = c.comments[i]; const u = norm(x.txt); if (!u.trim()) continue;
+    const ev = { t: x.t, by: x.by, txt: x.txt };
+    const neg = COM_RE.neg.test(u);
+    if (neg) { if (!out.pend) out.pend = ev; continue; }
+    const logist = COM_RE.logist.test(u);
+    if (!out.saida && !logist) { const tipo = COM_RE.entregue.test(u) ? 'entregue' : COM_RE.retirado.test(u) ? 'retirado' : COM_RE.enviado.test(u) ? 'enviado' : ''; if (tipo) out.saida = Object.assign({ tipo }, ev); }
+    if (!out.pago && COM_RE.pago.test(u)) out.pago = ev;
+    // "FEITO: KAIQUE - 50 CAMISETAS - DTF" é registro de uma parte do trabalho, não diz que o pedido inteiro está pronto
+    const registro = /(^|\n)\s*FEIT[OA]S?\s*:/.test(u) && !/PRONTO|TUDO|FINALIZ|CONCLUID|COMPLET/.test(u);
+    if (!out.pronto && !registro && !logist && COM_RE.pronto.test(u)) out.pronto = Object.assign({ parcial: COM_RE.parcial.test(u) }, ev);
+  }
+  // o que o comentário mais recente e relevante indica
+  const ult = [out.saida && { k: 'saiu', e: out.saida }, out.pronto && !out.pronto.parcial && { k: 'pronto', e: out.pronto }, out.pronto && out.pronto.parcial && { k: 'parcial', e: out.pronto }, out.pend && { k: 'pendencia', e: out.pend }].filter(Boolean).sort((a, b) => b.e.t - a.e.t)[0];
+  out.sit = ult ? ult.k : ''; out.ev = ult ? ult.e : null;
+  return out;
+}
+const COM_N = { saiu: 'Comentário diz que saiu (entregue/retirado/enviado)', pronto: 'Comentário diz que está pronto/feito', parcial: 'Comentário fala em pronto parcial', pendencia: 'Comentário aponta pendência', '': 'Sem comentário conclusivo' };
+const SAIDA_N = { entregue: 'Entregue', retirado: 'Retirado pelo cliente', enviado: 'Enviado', finalizado: 'Finalizado no Trello', arquivado: 'Arquivado no Trello' };
+
 function linksOf(c) { return (String(c.desc || '').match(/https?:\/\/[^\s)\]>"']+/g) || []).slice(0, 20); }
 const ORIG_N = { estoque: 'Estoque próprio', transp: 'Chegou de fornecedor/transportadora', cliente: 'Material do cliente', nd: 'Origem não registrada' };
 const MAT_N = { recebido: 'Recebido', parcial: 'Parcial', avaria: 'Avaria/divergente', ambiguo: 'Sinais contraditórios', ambiguo_lista: 'Consta recebido, mas lista anterior', nao: 'Não recebido', nao_inf: 'Sem registro (antes do estoque)', sem_info: 'Sem registro' };
@@ -249,19 +336,21 @@ function build(raw, P) {
     for (const e of E.due || []) { const c = touch(e); c.dues.push({ t: Date.parse(e.date), due: e.dueDate ? Date.parse(e.dueDate) : null, by: e.creator && e.creator.fullName }); counts.events++; }
     for (const e of E.create || []) { const c = touch(e); c.createdEv = Date.parse(e.date); counts.events++; }
     for (const e of E.close || []) { const c = touch(e); const t = Date.parse(e.date); if (!c.closedAt || t > c.closedAt) c.closedAt = t; counts.events++; }
-    for (const e of E.comment || []) { const c = touch(e); c.comments.push({ t: Date.parse(e.date), txt: String(e.commentText || '').slice(0, 300), by: e.creator && e.creator.fullName }); counts.events++; }
+    const vistos = new Set();
+    for (const e of E.comment || []) { vistos.add(oid(e.id)); const c = touch(e); c.comments.push({ t: Date.parse(e.date), txt: String(e.commentText || '').slice(0, 2000), by: e.creator && e.creator.fullName }); counts.events++; }
+    // comentários antigos (antes da janela) dos cartões abertos, lidos cartão a cartão
+    for (const [id, ca] of Object.entries(B.comAntigos || {})) { const c = cards.get(id); if (!c) continue; for (const e of (ca && ca.lista) || []) { if (vistos.has(e.id)) continue; vistos.add(e.id); c.comments.push({ t: Date.parse(e.date), txt: String(e.txt || '').slice(0, 2000), by: e.by }); counts.comAntigos = (counts.comAntigos || 0) + 1; } }
   }
-  const out = [];
+  const out = []; const ignorados = [];
   for (const c of cards.values()) {
     c.moves.sort((a, b) => a.t - b.t); c.dues.sort((a, b) => a.t - b.t); c.comments.sort((a, b) => a.t - b.t);
     const pn = parseName(c.nome); c.nums = pn.nums; c.cliente = pn.cliente; c.vend = pn.vend;
     if (!c.stage) { const lm = c.moves[c.moves.length - 1]; c.stage = lm ? lm.to : 'desconhecida'; if (lm) { c.lista = lm.toN; c.listId = lm.toId; } }
     if (!c.open && c.stage !== 'finalizado' && !c.closedAt && !c.enriched) c.stage = c.stage || 'desconhecida';
     c.g = (STAGES[c.stage] || STAGES.desconhecida).g;
-    // ignora cartões de índice/painel e cartões sem número de pedido nas listas de painel
-    if (c.g === 'fora' && !c.nums.length) continue;
-    // cartões-índice sem número nem vendedor (ex.: "PRODUÇÃO EM ANDAMENTO") não são pedidos
-    if (!c.nums.length && !c.vend && /^(PRODU[CÇ][AÃ]O|PAINEL|GRAVA[CÇ][OÕ]ES|SETOR|LISTA|AGUARDANDO|PEDIDOS?)\b/i.test(String(c.cliente || c.nome).trim())) continue;
+    // sem número de pedido no título = cartão de aviso, instrução ou divisória (ex.: "PRODUÇÃO EM ANDAMENTO",
+    // "ESSA COLUNA FOI CRIADA..."): não entra nas contas, mas fica listado na Conferência para ninguém sumir sem aviso
+    if (!c.nums.length) { if (c.open) ignorados.push({ id: c.id, bk: c.bk, nome: c.nome, lista: c.lista, listId: c.listId, url: c.url }); continue; }
     c.empresa = c.bk === 'EV' ? 'Evolute' : ((pn.rmb || /RMB/i.test(c.cf.Empresa || '')) ? 'RMB' : 'Fortune');
     c.histOk = c.created >= wStart;
     // marcos a partir das movimentações
@@ -271,16 +360,25 @@ function build(raw, P) {
       const gt = grpOf(m.to), gf = grpOf(m.from);
       if (!c.chegada && (gt === 'casa' || gt === 'prod' || gt === 'concl') && (gf === 'pre' || gf === 'bloq')) { c.chegada = m.t; c.chegadaLista = m.toN; c.chegadaPor = m.by; c.chegadaDe = m.from; }
       if (m.to === 'material_chegou' && !c.chegada) { c.chegada = m.t; c.chegadaLista = m.toN; c.chegadaPor = m.by; c.chegadaDe = m.from; }
+      if (m.to === 'material_chegou' && m.from !== 'material_chegou') (c.entrouChegou = c.entrouChegou || []).push(m);
       if (m.to === 'fila_producao') c.liberado = m.t;
       if (m.to === 'em_producao') c.inicio = m.t;
-      if (gt === 'concl' && !c.concl && gf !== 'concl') { c.concl = m.t; }
+      // dois marcos (Ronaldo, 15/12): PRONTO PRODUÇÃO (c.concl) = 1ª entrada em "Pedido pronto - aguardando embalar" ou qualquer lista depois
+      // (inclusive direto para Finalizados): é o que mede os operadores. PRONTO TOTAL (c.embalado) = 1ª entrada em "Pedidos prontos" ou depois.
+      if (!c.concl && (gt === 'concl' || gt === 'fim') && gf !== 'concl' && gf !== 'fim' && gf !== 'canc') { c.concl = m.t; }
+      if (!c.embalado && (gt === 'concl' || gt === 'fim') && m.to !== 'embalar' && (m.from === 'embalar' || (gf !== 'concl' && gf !== 'fim')) && gf !== 'canc') { c.embalado = m.t; c.embaladoPor = m.by; }
       if (m.to === 'finalizado' && !c.fim) c.fim = m.t;
       if (m.toId === c.listId) lastInto = m.t;
       const of = (STAGES[m.from] || {}).o, ot = (STAGES[m.to] || {}).o;
       if (of != null && ot != null && ot < of && (gf === 'prod' || gf === 'concl' || gf === 'fim' || (gf === 'casa' && gt === 'pre'))) { (c.retornos = c.retornos || []).push(m); }
     }
     if (c.concl && c.retornos && c.retornos.some(r => r.t > c.concl)) c.reaberto = true;
-    c.stageSince = lastInto; // null = entrou antes da janela de histórico
+    // entrada na lista atual: movimento lido; senão, a data de criação se o cartão nasceu dentro da janela e nunca mudou de lista;
+    // senão, a leitura do histórico do próprio cartão (raw.boards[bk].entradas), feita só para esses casos
+    if (lastInto == null && !c.moves.length && c.open && c.created >= wStart) lastInto = c.createdEv || c.created;
+    const en = c.open && raw.boards[c.bk] && raw.boards[c.bk].entradas && raw.boards[c.bk].entradas[c.id];
+    if (lastInto == null && en && en.list === c.listId && en.t) lastInto = en.t;
+    c.stageSince = lastInto; // null = entrou antes da janela de histórico e não foi possível conferir
     c.stageSinceMin = lastInto || Math.max(wStart, c.created);
     const sp = parseDesc(c.desc); c.qtd = sp.qtd; c.itens = sp.itens; c.prods = sp.prods; c.partialDone = sp.partialDone;
     const cfSect = Object.entries(c.cf).filter(([k, v]) => v === true || v === 'true').map(([k]) => k);
@@ -289,7 +387,10 @@ function build(raw, P) {
     if (!sec.length) { sec = sectorsFrom([c.desc]); if (sec.length) fonte = 'descrição'; }
     c.setores = sec.length ? sec : ['ND']; c.setorFonte = fonte || 'nenhuma';
     c.ops = c.setores.filter(s => s !== 'ND' && s !== 'SEMGRAV').length || 1;
-    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.links = linksOf(c);
+    c.mat = materialOf(c); c.lay = layoutOf(c); c.pay = payOf(c); c.bloq = blockOf(c); c.origem = origemOf(c); c.prevCheg = prevChegadaOf(c, now); c.logist = logistOf(c); c.producoes = producoesOf(c);
+    { const cfv = k => { for (const [n, v] of Object.entries(c.cf)) if (norm(n).trim() === k && v && v !== true && v !== 'true') return String(v).trim(); return ''; }; c.operador = cfv('OPERADOR'); c.ajudante = cfv('AJUDANTE'); const todos = re => Object.entries(c.cf).filter(([n, v]) => re.test(norm(n)) && v && v !== true && v !== 'true').map(([, v]) => String(v).trim()).join(', '); c.operador = todos(/OPERADOR/) || c.operador; c.ajudante = todos(/AJUDANTE/) || c.ajudante; }
+    // previsão que existia antes do material chegar, para medir se as previsões costumam se cumprir
+    if (c.chegada) { const pv = prevChegadaOf(c, now, c.chegada); if (pv && pv.day >= dayN(c.created) - 1) { const cd = dayN(c.chegada); c.prevHist = { day: pv.day, chegou: cd, atrasoDU: cd > pv.day ? bdBetween(dayStart(pv.day) + 12 * 3600e3, c.chegada) : 0, antes: cd < pv.day, txt: pv.txt }; } } c.links = linksOf(c); c.coment = comentOf(c);
     // auditoria de prazos
     const D = c.dues; const ch = [];
     let first = null, firstKnown = false;
@@ -316,7 +417,7 @@ function build(raw, P) {
   const horizon = addBD(today, P.horizonDU);
   for (const c of all) {
     c.dueDay = c.due != null ? dayN(c.due) : null;
-    c.vencido = c.open && OPEN_G.has(c.g) && c.due != null && !c.dueComplete && c.due < now;
+    c.vencido = c.open && OPEN_G.has(c.g) && c.due != null && !c.dueComplete && c.dueDay < today; // atrasado só depois que o dia do prazo acabou (horário de Brasília)
     c.diasAtraso = c.vencido ? bdBetween(c.due, now) : 0;
     c.venceHoje = c.open && OPEN_G.has(c.g) && c.dueDay === today && !c.vencido;
     c.venceLogo = c.open && OPEN_G.has(c.g) && c.dueDay != null && c.dueDay > today && c.dueDay <= horizon;
@@ -326,6 +427,22 @@ function build(raw, P) {
     c.pareceEmDiaMasPassou = c.open && OPEN_G.has(c.g) && c.firstDue != null && c.due != null && c.due > now && c.firstDue < now && c.firstDue < c.due;
     if (c.chegada) c.desdeChegadaDU = bdBetween(c.chegada, c.inicio && c.inicio > c.chegada ? c.inicio : now);
     if (c.liberado) c.desdeLiberadoDU = bdBetween(c.liberado, c.inicio && c.inicio > c.liberado ? c.inicio : now);
+    // pronto x concluído (saída), cruzando lista do Trello e comentários
+    const cm = c.coment; const desde = c.stageSinceMin || 0;
+    const comNovo = cm.ev && cm.ev.t >= desde; // comentário feito depois que o cartão entrou na lista atual
+    c.saida = null;
+    if (c.stage === 'finalizado' || c.fim) c.saida = { tipo: cm.saida ? cm.saida.tipo : 'finalizado', t: c.fim || (cm.saida && cm.saida.t) || c.lastAct, fonte: 'lista' };
+    else if (!c.open && c.closedAt && (c.concl || c.g === 'concl')) c.saida = { tipo: cm.saida ? cm.saida.tipo : 'arquivado', t: c.closedAt, fonte: 'arquivado' };
+    else if (c.open && c.g === 'concl' && cm.sit === 'saiu' && comNovo) c.saida = { tipo: cm.saida.tipo, t: cm.saida.t, fonte: 'comentário' };
+    c.pagoEv = cm.pago ? 'Comentário: "' + cm.pago.txt.slice(0, 80) + '"' : (/PAGO|QUITADO|RECEBIDO/.test(norm(c.cf.Pagamento || c.cf.PAGAMENTO || '')) ? 'Campo Pagamento: ' + (c.cf.Pagamento || c.cf.PAGAMENTO) : '');
+    if (c.saida) c.status2 = 'concluido';
+    else if (c.open && c.stage === 'embalar') c.status2 = 'embalar';
+    else if (c.open && c.g === 'concl') c.status2 = 'pronto';
+    else if (c.open && OPEN_G.has(c.g) && comNovo && (cm.sit === 'pronto' || (cm.sit === 'saiu' && c.g !== 'pre'))) c.status2 = 'feito_coment';
+    else if (c.open && OPEN_G.has(c.g)) c.status2 = 'produzir';
+    else c.status2 = '';
+    // pronto aguardando o quê
+    if (c.status2 === 'pronto') { const l = norm(c.lista); c.aguarda = c.stage === 'embalar' ? 'Embalar' : c.pay.block ? 'Pagamento' : /RETIR/.test(l) ? 'Retirada' : /ENVIO|ENVIAR|CORREIO|TRANSPORT/.test(l) ? 'Envio' : /ENTREG/.test(l) ? 'Entrega' : c.stage === 'pronto_cliente' ? 'Retorno do cliente' : 'Saída (entrega/retirada/envio)'; }
   }
   // fila "já está na empresa"
   for (const c of open) {
@@ -364,13 +481,14 @@ function build(raw, P) {
       else add('alto', 'VENCE_SEM_MATERIAL', 'Entrega ' + quando + '; ' + matTxt + '; etapa: ' + STAGES[c.stage].n.toLowerCase());
     }
     if (c.g === 'casa' && c.esperaDU > P.paradoDU) add(c.venceLogo || c.venceHoje ? 'alto' : 'medio', 'PARADO_FILA', 'Na lista "' + c.lista + '" há ' + (c.stageSince ? c.esperaDU + ' dias úteis' : 'mais de ' + c.esperaDU + ' dias úteis (entrou antes do histórico lido)'));
-    if (c.g === 'prod' && c.esperaDU > P.paradoDU) add('medio', 'PARADO_PROD', 'Em produção há ' + (c.stageSince ? c.esperaDU : 'mais de ' + c.esperaDU) + ' dias úteis sem mudar de etapa');
+    if ((c.g === 'prod' || c.stage === 'embalar') && c.esperaDU > P.paradoDU) add('medio', 'PARADO_PROD', (c.stage === 'embalar' ? 'Aguardando embalar há ' : 'Em produção há ') + (c.stageSince ? c.esperaDU : 'mais de ' + c.esperaDU) + ' dias úteis sem mudar de etapa');
     if (c.furado) add('medio', 'FURA_FILA', 'Liberado em ' + fmtD(c.liberado) + ' e ainda na fila; ' + c.furado.n + ' pedido(s) de ' + SECTOR_N[c.furado.setor] + ' liberados depois já começaram');
     if (c.retornos && c.retornos.length) add((c.venceLogo || c.venceHoje || c.vencido) ? 'alto' : 'baixo', 'RETORNO', 'Voltou de "' + c.retornos[c.retornos.length - 1].fromN + '" para "' + c.retornos[c.retornos.length - 1].toN + '" em ' + fmtD(c.retornos[c.retornos.length - 1].t));
     if (c.nMud >= P.remarcMin && c.mudancas.every(x => x.motivo === 'Não informado')) add('medio', 'REMARC', 'Prazo alterado ' + c.nMud + ' vezes (+' + c.diasAdd + ' dias) sem motivo registrado em comentário');
     else if (c.prorrogVencido) add('medio', 'PRORROG_VENCIDO', 'Prazo prorrogado depois de já ter vencido');
     if (c.pareceEmDiaMasPassou) add('medio', 'PASSOU_1O_PRAZO', 'Parece em dia, mas o primeiro prazo registrado (' + fmtD(c.firstDue) + ') já passou');
     if (c.bloq.length && c.g !== 'pre') add((c.venceLogo || c.venceHoje || c.vencido) ? 'alto' : 'medio', 'BLOQUEIO', 'Bloqueio: ' + c.bloq.join('; '));
+    if (c.status2 === 'feito_coment') add('medio', 'COMENT_PRONTO', 'Comentário de ' + fmtD(c.coment.ev.t) + (c.coment.ev.by ? ' (' + c.coment.ev.by + ')' : '') + ' diz "' + c.coment.ev.txt.slice(0, 90) + '", mas o cartão continua em "' + c.lista + '"');
     if (c.due == null) add('medio', 'SEM_PRAZO', 'Sem prazo no cartão');
     if (!c.vend) add('baixo', 'SEM_RESP', 'Sem vendedor identificado no título');
     if (c.semAtualizDias != null && c.semAtualizDias > P.semAtualiz) add('baixo', 'SEM_ATUALIZ', 'Sem nenhuma atualização há ' + c.semAtualizDias + ' dias');
@@ -411,9 +529,9 @@ function build(raw, P) {
     if (enter != null && c.open && c.g === 'casa') iv.push([enter, null]);
     c.ivCasa = iv;
   }
-  const model = { now, today, wStart, windowDays: raw.windowDays, params: P, cards: all, open, weeks, counts, fonte: raw.fonte || 'conexão Trello', boardsRead: Object.keys(raw.boards), errors: raw.errors || [] };
+  const model = { now, today, wStart, windowDays: raw.windowDays, params: P, cards: all, open, weeks, counts, fonte: raw.fonte || 'conexão Trello', boardsRead: Object.keys(raw.boards), errors: raw.errors || [], ignorados, conferencia: raw.conferencia || null };
   return model;
 }
 
-G.PainelModel = { ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
+G.PainelModel = { ETAPAS_T, etapasOf, horasUteis, LOG_N, logistOf, producoesOf, hourBR, turnoOf, TURNO_N, COM_N, SAIDA_N, comentOf, ORIG_N, isBD, prevChegadaOf, linksOf, build, BOARDS, STAGES, GROUPS, OPEN_G, SECTORS, SECTOR_N, MAT_N, READ_STAGES, parseName, parseDesc, sectorsFrom, dayN, bdBetween, addBD, dayStart, weekStart, fmtD, fmtDY, fmtDT, median, pct, oid, DAY, motiveCat };
 })(typeof window !== 'undefined' ? window : globalThis);

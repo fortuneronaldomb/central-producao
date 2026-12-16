@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Central de Produção · Grupo RMB</title>
 <meta name="claude:search" content="Central de produção no estilo CRM que lê os quadros do Trello de uma empresa de brindes ao abrir. Painel com indicadores, funil por etapa em kanban, ranking por vendedor, pedidos atrasados, fila de material recebido ainda não produzido, auditoria de remarcações de prazo, produtividade por setor e central de alertas, com visões por quadro, filtros, tabelas ordenáveis e exportação.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a mesma casa do CRM do grupo: calma, clara, o que exige ação aparece primeiro e cada número abre os pedidos por trás dele.
    IDEA: a produção vista como um funil de vendas: pedidos são negócios que andam de etapa em etapa até a entrega.
@@ -23,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system
 a{color:var(--acc)}
 .side{background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px;gap:10px;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}
-.brand .mk{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font:italic 20px var(--serif);flex:none}
+.brand .mk{width:38px;height:38px;object-fit:contain;flex:none}
 .brand b{display:block;font-size:14px;line-height:1.2}.brand small{color:var(--mut);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
 nav.tabs{display:flex;flex-direction:column;gap:2px}
 nav.tabs .sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px}
@@ -37,6 +35,7 @@ nav.tabs .bd.r{background:var(--acc);color:#fff}
 .sidefoot{margin-top:auto;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding:12px 4px 0}
 .sidefoot b{color:var(--ink);font-weight:600}
 .sidefoot select,.sidefoot button{width:100%}
+.cf-ok{color:var(--ok);font-weight:500;text-decoration:none}.cf-bad{color:var(--cla);font-weight:600}
 .live{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
 .app{display:flex;flex-direction:column;min-height:100vh}
 .topbar{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px max(2.4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
@@ -181,6 +180,8 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
 .fh b{font:400 24px/1.15 var(--serif);display:block}.fh small{color:var(--mut)}
 .steps{display:flex;gap:3px;margin:8px 0 6px}.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.steps i.on{background:color-mix(in srgb,var(--acc) 45%,transparent)}.steps i.cur{background:var(--acc)}
 .stepl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:14px}
+.sg{margin:0 0 16px;scroll-margin-top:90px}.sg-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.sg-n{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}.sg-n b{font:400 24px var(--serif);color:var(--ink);margin-right:4px}.sg-n b.r{color:var(--cla)}.sg-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px}.sg-c h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.chips a.pill{text-decoration:none;color:var(--ink);padding:5px 12px;font-size:12.5px}
+.estr{padding-left:20px;margin:6px 0 0}.estr li{margin:9px 0;cursor:pointer}.estr li:hover b{color:var(--acc)}
 @media(max-width:1100px){.grid21{grid-template-columns:1fr}}
 @media(max-width:900px){
  body{grid-template-columns:1fr}
@@ -193,16 +194,20 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent.replace(/[▲▼]/g,''):''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="/tema-crm.css">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<script src="/casca.js"></script>
 </head>
 <body>
 <aside class="side">
-  <div class="brand"><span class="mk">R</span><span><b>Central de Produção</b><small>Grupo RMB</small></span></div>
+  <div class="brand"><span class="lgs"><img class="logo-dia" src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img class="logo-noite" src="/img/logo-fortune-noite.png" alt="Fortune Brindes"><i></i><img class="logo-dia" src="/img/logo-evolute-dia.png" alt="Evolute Brindes"><img class="logo-noite" src="/img/logo-evolute-noite.png" alt="Evolute Brindes"></span><b class="bt">Central de Produção</b></div>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Seções"></nav>
   <div class="sidefoot" id="status">
     <span class="live" id="stFonte"><i></i>Trello ao vivo</span>
     <span id="stHora"></span>
     <span id="stProg"><span class="prog"><i id="progBar"></i></span></span>
     <span id="stMsg"></span>
+    <span id="stConf"></span>
     <span id="stBackup"></span>
     <label style="display:flex;flex-direction:column;gap:4px">Histórico lido
       <select id="selJanela"><option value="30">30 dias</option><option value="60" selected>60 dias</option><option value="90">90 dias</option><option value="120">120 dias</option></select></label>
@@ -214,15 +219,20 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
     <div class="ttl"><h1 id="titulo">Central de Produção</h1><p class="sub" id="manchete">Lendo os quadros FORTUNE GERAL e PRODUCAO EVOLUTE no Trello…</p></div>
     <div class="seg" id="views" role="group" aria-label="Visão por quadro"></div>
     <label class="gsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Buscar pedido ou cliente" aria-label="Buscar pedido ou cliente"></label>
+    <button type="button" id="btnPdf" title="Baixar esta tela em PDF">PDF</button>
     <button type="button" id="btnRel" class="pri">Relatório</button>
     <button type="button" id="btnFiltros" aria-expanded="false" aria-controls="filters">Filtros</button>
   </header>
+  <div class="print-head" id="printHead"><span class="lgs"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></span><div><b id="phT"></b><span id="phS"></span></div></div>
   <section class="filters" id="filters" aria-label="Filtros"></section>
   <main id="main"><p class="note">Carregando…</p></main>
 </div>
 <dialog id="dlg"><div class="dlg-h"><strong id="dlgT"></strong><span><button type="button" id="dlgCsv">Exportar CSV</button> <button type="button" id="dlgX">Fechar</button></span></div><div class="dlg-b" id="dlgB"></div></dialog>
+<script src="plataforma.js"></script>
 <script src="model.js"></script>
+<script src="equipe.js"></script>
 <script src="plano.js"></script>
+<script src="permissoes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Criar senha · Central de Produção</title>
+<link rel="stylesheet" href="/tema-crm.css">
+<link rel="stylesheet" href="/login.css">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+</head>
+<body>
+<div class="ent">
+<section class="ent-form">
+  <div class="logos"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><i></i><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>
+  <form id="f" novalidate>
+    <div><h1>Crie a sua <em>senha</em></h1><p class="sub" id="quem">Conferindo o convite…</p></div>
+    <label>Nova senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button type="submit" disabled>Criar minha senha e entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <div class="ent-pe"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão segura</span><span>Central de Produção · Grupo RMB</span></div>
+</section>
+<aside class="ent-lado" aria-hidden="true">
+  <div class="ent-topo"><span>Central de Produção · Fortune e Evolute</span><span class="ent-relogio"><b id="hora"></b><span id="dia"></span></span></div>
+  <p class="ent-frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
+</aside>
+</div>
+<script>
+(function(){const f=()=>{const d=new Date();document.getElementById('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('dia').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');};f();setInterval(f,20000);})();
+const t = new URLSearchParams(location.search).get('t') || '';
+history.replaceState(null, '', '/convite');
+const f = document.getElementById('f'), err = document.getElementById('err'), quem = document.getElementById('quem'), b = f.querySelector('button');
+fetch('/api/convite?t=' + encodeURIComponent(t)).then(async r => {
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { quem.textContent = j.erro || 'Convite inválido ou vencido. Peça um novo ao administrador.'; f.senha.disabled = f.senha2.disabled = true; return; }
+  quem.textContent = 'Olá, ' + j.nome + '! Seu usuário é ' + j.login + '. Escolha uma senha com 8 ou mais caracteres.'; b.disabled = false;
+}).catch(() => { quem.textContent = 'Sem conexão com o servidor.'; });
+f.addEventListener('submit', async ev => {
+  ev.preventDefault(); err.textContent = '';
+  if (f.senha.value.length < 8) { err.textContent = 'A senha precisa de pelo menos 8 caracteres.'; return; }
+  if (f.senha.value !== f.senha2.value) { err.textContent = 'As senhas não conferem.'; return; }
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/convite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t, senha: f.senha.value }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { location.href = '/'; return; }
+    err.textContent = j.erro || 'Não foi possível criar a senha.';
+  } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
+  b.disabled = false;
+});
+</script>
+</body>
+</html>

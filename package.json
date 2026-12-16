@@ -1,0 +1,15 @@
+{
+  "name": "central-producao",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Central de Produção do Grupo RMB: painel dos quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, com login",
+  "main": "server/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js",
+    "adaptar": "node scripts/adaptar-artifact.js",
+    "usuario": "node scripts/usuario.js"
+  }
+}

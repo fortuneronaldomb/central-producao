@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações · Central de Produção</title>
+<link rel="stylesheet" href="/configuracoes.css">
+<link rel="stylesheet" href="/tema-crm.css">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<script src="/casca.js"></script>
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="lgs"><img class="logo-dia" src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img class="logo-noite" src="/img/logo-fortune-noite.png" alt="Fortune Brindes"><i></i><img class="logo-dia" src="/img/logo-evolute-dia.png" alt="Evolute Brindes"><img class="logo-noite" src="/img/logo-evolute-noite.png" alt="Evolute Brindes"></span><b class="bt">Central de Produção</b></div>
+  <p class="grupo">Operação</p>
+  <nav class="cfg" aria-label="Central"><a href="/" id="navPainel"></a></nav>
+  <p class="grupo" id="gAdm">Configurações</p>
+  <nav class="cfg" id="navCfg" aria-label="Configurações">
+    <a href="#usuarios" id="navUsuarios" hidden></a>
+    <a href="#perfis" id="navPerfis" hidden></a>
+    <a href="#equipe" id="navEquipe" hidden></a>
+    <a href="#entrada" id="navEntrada" hidden></a>
+    <a href="#conta" id="navConta"></a>
+  </nav>
+  <div id="meBox" style="margin-top:auto"></div>
+</aside>
+<div class="app">
+<header class="topbar"><div class="ttl"><h1>Configurações</h1><p class="sub">Contas de acesso, convites e equipe da produção.</p></div><span id="topoAcoes"></span></header>
+<main>
+
+  <section class="panel" id="conta">
+    <h2>Minha conta</h2>
+    <p class="note" id="contaInfo"></p>
+    <form id="fSenha" class="grid">
+      <label>Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
+      <label>Nova senha<input type="password" name="nova" autocomplete="new-password" minlength="8" required></label>
+      <label>Repita a nova senha<input type="password" name="nova2" autocomplete="new-password" minlength="8" required></label>
+      <div class="acts"><button class="pri" type="submit">Trocar senha</button><span class="msg" id="mSenha" role="status"></span></div>
+    </form>
+  </section>
+
+  <section class="panel convite" id="convite" role="status" hidden></section>
+  <section class="panel" id="usuarios" hidden>
+    <div class="head">
+      <div><h2>Usuários e permissões</h2><p class="note">Cada pessoa tem um perfil de acesso (Administrador, Gerente, Usuário ou outro que você criar em Perfis de acesso) e vê só os quadros marcados.</p></div>
+      <button class="pri" type="button" id="btnNovo">Novo usuário</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Quadros</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="tbU"><tr><td colspan="6" class="note">Carregando…</td></tr></tbody>
+    </table></div>
+  </section>
+<section class="panel" id="perfis" hidden>
+    <div class="head">
+      <div><h2>Perfis de acesso</h2><p class="note">Categorias de usuário: o que cada perfil vê no painel e o que pode fazer. O Administrador vê e edita tudo e é o único que gera e baixa relatórios (PDF e planilhas). Exemplo: Gerente vê a meta do dia e ajusta a meta.</p></div>
+      <button class="pri" type="button" id="btnNovoP">Novo perfil</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Perfil</th><th>Abas que vê</th><th>O que pode fazer</th><th>Pessoas</th><th></th></tr></thead>
+      <tbody id="tbP"><tr><td colspan="5" class="note">Carregando…</td></tr></tbody>
+    </table></div>
+  </section>
+<section class="panel" id="entrada" hidden>
+    <div class="head"><div><h2>Tela de entrada</h2><p class="note">Recados que aparecem na tela de login para toda a equipe, ao lado dos alertas da produção. Os alertas mostram só os números (atrasados, vencem hoje, críticos, material sem iniciar), sem nome de cliente, porque a tela de login é aberta a qualquer um.</p></div></div>
+    <form id="fRec" class="grid">
+      <label>Tipo<select name="tipo"><option value="recado">Recado</option><option value="aviso">Aviso importante</option><option value="parabens">Parabéns</option></select></label>
+      <label style="grid-column:span 2">Título<input name="titulo" maxlength="120" required placeholder="Ex.: Prioridade hoje: pedidos da Polícia Federal"></label>
+      <label style="grid-column:1/-1">Mensagem (opcional)<textarea name="mensagem" maxlength="600" rows="3"></textarea></label>
+      <label>Mostrar a partir de<input type="date" name="inicio"></label>
+      <label>Até<input type="date" name="fim"></label>
+      <div class="acts"><button class="pri" type="submit">Publicar recado</button><span class="msg" id="mRec" role="status"></span></div>
+    </form>
+    <div class="scroll"><table><thead><tr><th>Recado</th><th>Período</th><th>Situação</th><th></th></tr></thead><tbody id="tbRec"><tr><td colspan="4" class="note">Carregando…</td></tr></tbody></table></div>
+  </section>
+  <section class="panel" id="equipe" hidden>
+    <div class="head">
+      <div><h2>Equipe da produção</h2><p class="note">Setores de gravação, responsáveis e ajudantes. A Central usa isto para distribuir os pedidos por setor e para reconhecer, nos cartões, quem está fazendo e quem está ajudando. Separe os nomes por vírgula, do jeito que a equipe vai escrever no Trello.</p></div>
+      <button type="button" id="btnGrupo">Adicionar setor</button>
+    </div>
+    <div id="grupos"></div>
+    <div class="grid" style="margin-top:12px">
+      <label>Ajudantes de produção (desembalar e embalar)<input id="eqAjud"></label>
+      <label>Estoque (recebe e confere material)<input id="eqEst"></label>
+      <label>Gerente geral<input id="eqGer"></label>
+      <label>Contas do Trello que dão baixa no estoque (só elas tiram de Material chegou para Aguardando produção)<input id="eqContasEst" placeholder="Ex.: ESTOQUE, Anderson"></label>
+    </div>
+    <div class="acts" style="margin-top:14px"><button class="pri" type="button" id="btnEquipe">Salvar equipe</button><span class="msg" id="mEquipe" role="status"></span></div>
+  </section>
+</main>
+</div>
+
+<dialog id="dlg">
+  <form id="fU" method="dialog">
+    <div class="dlg-h"><strong id="dlgT">Novo usuário</strong><button type="button" id="dlgX">Fechar</button></div>
+    <div class="dlg-b grid">
+      <label>Nome<input name="nome" required maxlength="60" placeholder="Ex.: Sinara"></label>
+      <label>Login<input name="login" required pattern="[A-Za-z0-9._\-]{2,40}" placeholder="Ex.: sinara" autocomplete="off"></label>
+      <label>Perfil de acesso<select name="papel"><option value="usuario">Usuário</option><option value="admin">Administrador (vê e edita tudo)</option></select></label>
+      <fieldset><legend>Quadros que pode ver</legend>
+        <label class="ck"><input type="checkbox" name="q" value="FG" checked> FORTUNE GERAL</label>
+        <label class="ck"><input type="checkbox" name="q" value="EV" checked> PRODUCAO EVOLUTE</label>
+      </fieldset>
+      <label>WhatsApp (opcional)<input name="telefone" inputmode="tel" maxlength="20" placeholder="(11) 98888-7777" autocomplete="off"></label>
+      <label class="ck" id="lQuadro"><input type="checkbox" name="quadroGrupo"> Acesso ao Trello Grupo RMB</label>
+      <label class="ck" id="lAtivo"><input type="checkbox" name="ativo" checked> Acesso ativo</label>
+      <fieldset id="fsAcesso"><legend>Como a pessoa vai entrar</legend>
+        <label class="ck"><input type="radio" name="acesso" value="convite" checked> Mandar convite pelo WhatsApp (ela cria a própria senha)</label>
+        <label class="ck"><input type="radio" name="acesso" value="senha"> Eu crio uma senha provisória</label>
+      </fieldset>
+      <label id="wSenha"><span id="lSenha">Senha provisória</span><input type="password" name="senha" minlength="8" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
+      <p class="msg err" id="mU" role="alert"></p>
+    </div>
+    <div class="dlg-f"><button type="button" class="danger" id="btnExcluir" hidden>Excluir usuário</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvar">Salvar</button></div>
+  </form>
+</dialog>
+<dialog id="dlgP">
+  <form id="fP" method="dialog">
+    <div class="dlg-h"><strong id="dlgPT">Novo perfil</strong><button type="button" id="dlgPX">Fechar</button></div>
+    <div class="dlg-b grid">
+      <label>Nome do perfil<input name="nome" required maxlength="40" placeholder="Ex.: Gerente, Produção, Vendas"></label>
+      <fieldset><legend>O que pode fazer</legend><div id="pAcoes"></div></fieldset>
+      <fieldset><legend>Abas que vê no painel</legend>
+        <label class="ck"><input type="checkbox" id="pTodas"> Todas as abas (inclusive as que forem criadas depois)</label>
+        <div id="pAbas" class="abas-perm"></div>
+      </fieldset>
+      <p class="msg err" id="mP" role="alert"></p>
+    </div>
+    <div class="dlg-f"><button type="button" class="danger" id="btnExcluirP" hidden>Excluir perfil</button><span class="sp"></span><button type="submit" class="pri" id="btnSalvarP">Salvar perfil</button></div>
+  </form>
+</dialog>
+<script src="/model.js"></script>
+<script src="/equipe.js"></script>
+<script src="/permissoes.js"></script>
+<script src="/configuracoes.js"></script>
+</body>
+</html>

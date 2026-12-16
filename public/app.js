@@ -19,16 +19,19 @@ const sorts = {};
 let alertSev = '';
 let prazoChip = '';
 
-const TABS = [['visao', 'Painel', 'op'], ['funil', 'Funil de produção', 'op'], ['material', 'Material na casa', 'op'], ['previsao', 'Previsão e carga', 'op'], ['cronograma', 'Cronograma', 'op'], ['gravacoes', 'Gravações por técnica', 'op'], ['carteira', 'Equipe e carteira', 'op'], ['pedidos', 'Pedidos', 'op'], ['alertas', 'Alertas', 'op'], ['plano', 'Plano de ação', 'op'], ['prazos', 'Prazos e remarcações', 'an'], ['produtividade', 'Produtividade', 'an'], ['qualidade', 'Qualidade dos dados', 'an'], ['como', 'Como ler o painel', 'an']];
-const ICO = { previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
+// abas que o perfil de acesso do usuário pode ver (Configurações → Perfis de acesso)
+const PERM = window.Perm;
+const TABS = PERM.TABS.filter(t => PERM.abaOk(t[0]));
+if (!TABS.some(t => t[0] === TAB)) TAB = TABS[0][0];
+const ICO = { etapas: '<path d="M4 6h6v4H4zM14 14h6v4h-6z"/><path d="M10 8h3a2 2 0 0 1 2 2v4"/><path d="M13 12l2 2 2-2"/>', ranking: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', setores: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.6-3 2.5-5 5-5s4.4 2 5 5M12 20c.6-3 2.5-5 5-5s4.4 2 5 5"/>', meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', prontos: '<path d="M20 7l-9 9-5-5"/><path d="M3 20h18"/>', previsao: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>', cronograma: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>', gravacoes: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>', visao: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>', carteira: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>', pedidos: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', alertas: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', plano: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', material: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>', prazos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', produtividade: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', conferencia: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', qualidade: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', como: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>' };
 let PER = LS.get('painel.per') || '7';
 
 /* ---------------- leitura do Trello ---------------- */
 const listAri = (bk, id) => 'ari:cloud:trello::list/workspace/' + BOARDS[bk].ws + '/' + id;
 const cardAri = (bk, id) => 'ari:cloud:trello::card/workspace/' + BOARDS[bk].ws + '/' + id;
 const ERRMSG = {
-  needs_reauth: 'A conexão do Trello expirou. Reconecte o Trello em claude.ai, Configurações, Conectores.',
-  server_not_connected: 'O conector Trello não está adicionado para você. Adicione em claude.ai, Configurações, Conectores.',
+  needs_reauth: 'A chave de acesso do Trello no servidor expirou ou foi revogada. Avise o administrador para gerar um token novo.',
+  server_not_connected: 'O servidor ainda não tem a chave do Trello configurada (TRELLO_KEY e TRELLO_TOKEN). Avise o administrador.',
   selection_required: 'Há mais de um conector Trello; escolha qual usar no aviso do claude.ai.',
   not_in_manifest: 'O acesso ao Trello foi recusado para esta página.',
   approval_required: 'O Trello precisa da sua autorização para esta página. Clique em "Atualizar agora" e permita.',
@@ -68,7 +71,7 @@ function slimEv(e) {
   if (e.listBefore) o.listBefore = { id: M.oid(e.listBefore.id), name: e.listBefore.name };
   if (e.listAfter) o.listAfter = { id: M.oid(e.listAfter.id), name: e.listAfter.name };
   if ('dueDate' in e) o.dueDate = e.dueDate;
-  if (e.commentText) o.commentText = String(e.commentText).slice(0, 300);
+  if (e.commentText) o.commentText = String(e.commentText).slice(0, 2000);
   return o;
 }
 async function readOpen(bk) {
@@ -155,6 +158,12 @@ async function loadAll(incremental) {
       const ids = MODEL.cards.filter(c => c.bk === bk && !openIds.has(c.id) && (c.concl || c.fim || c.closedAt)).map(c => c.id);
       raw.boards[bk].extra = await readExtra(bk, ids, raw.boards[bk].extra);
     }));
+    // 4) data exata de entrada na lista para quem entrou antes do histórico lido (lê o histórico do próprio cartão)
+    await lerEntradas(raw, prev || RAW);
+    // 4b) comentários de antes da janela, dos cartões abertos que nasceram antes dela (todos os comentários do pedido)
+    await lerComentariosAntigos(raw, prev || RAW);
+    // 5) conferência: leitura direta e independente dos cartões abertos de cada quadro
+    raw.conferencia = await conferir(raw);
     lastFullAt = Date.now();
     rebuild('');
     LS.set('painel.raw', RAW);
@@ -165,6 +174,70 @@ async function loadAll(incremental) {
     if (MODEL) rebuild(''); else prog('');
   } finally { loading = false; $('#btnRefresh').disabled = false; }
 }
+async function lerComentariosAntigos(raw, old) {
+  for (const bk of Object.keys(BOARDS)) {
+    const B = raw.boards[bk]; const prevC = (old && old.boards && old.boards[bk] && old.boards[bk].comAntigos) || {};
+    B.comAntigos = {};
+    const antigos = MODEL.cards.filter(c => c.open && c.bk === bk && parseInt(c.id.slice(0, 8), 16) * 1000 < raw.windowStart).slice(0, 300);
+    stepsTotal += antigos.length;
+    await pool(antigos, 3, async c => {
+      // comentário de antes da janela não muda mais: reaproveita a leitura anterior
+      if (prevC[c.id] && prevC[c.id].ate >= raw.windowStart) { B.comAntigos[c.id] = prevC[c.id]; stepsDone++; return; }
+      try {
+        const out = []; let cursor = null;
+        for (let pg = 0; pg < 20; pg++) {
+          const inp = { action: 'list_comments', cardIdOrUrl: cardAri(bk, c.id), limit: 1000 }; if (cursor) inp.cursor = cursor;
+          const p = await call('trelloReadCard', inp, { cache: false });
+          for (const x of (p && p.comments) || []) out.push({ id: M.oid(x.id), date: x.createdAt, by: x.creator && x.creator.fullName, txt: String(x.text || '').slice(0, 2000) });
+          if (!p || !p.pageInfo || !p.pageInfo.hasNextPage) break; cursor = p.pageInfo.endCursor;
+        }
+        // guarda tudo o que leu até agora; o modelo descarta os repetidos do histórico da janela
+        B.comAntigos[c.id] = { ate: Date.now(), lista: out };
+      } catch (e) { if (e && ERRMSG[e.code]) throw e; }
+      stepsDone++; prog('Lendo os comentários antigos dos pedidos abertos');
+    });
+  }
+}
+async function lerEntradas(raw, old) {
+  for (const bk of Object.keys(BOARDS)) {
+    const B = raw.boards[bk]; const prevE = (old && old.boards && old.boards[bk] && old.boards[bk].entradas) || {};
+    B.entradas = {};
+    const falta = MODEL.cards.filter(c => c.open && c.bk === bk && !c.stageSince).slice(0, 150);
+    stepsTotal += falta.length;
+    await pool(falta, 3, async c => {
+      const pv = prevE[c.id];
+      if (pv && pv.list === c.listId) { B.entradas[c.id] = pv; stepsDone++; return; }
+      try {
+        let cursor = null, t = null, fim = false;
+        for (let pg = 0; pg < 4 && !t; pg++) {
+          const inp = { action: 'list_activity', cardIdOrUrl: cardAri(bk, c.id), limit: 300 }; if (cursor) inp.cursor = cursor;
+          const p = await call('trelloReadCard', inp, { cache: false });
+          for (const a of (p && p.activity) || []) if (a.listAfter && M.oid(a.listAfter.id) === c.listId) { t = Date.parse(a.date); break; }
+          if (!p || !p.pageInfo || !p.pageInfo.hasNextPage) { fim = true; break; } cursor = p.pageInfo.endCursor;
+        }
+        // histórico inteiro lido e nenhum movimento para a lista: o cartão nasceu nela
+        if (!t && fim) t = parseInt(c.id.slice(0, 8), 16) * 1000;
+        if (t) B.entradas[c.id] = { list: c.listId, t };
+      } catch (e) { if (e && ERRMSG[e.code]) throw e; }
+      stepsDone++; prog('Conferindo há quanto tempo cada pedido está na etapa');
+    });
+  }
+}
+async function conferir(raw) {
+  const out = { at: Date.now(), boards: {}, erro: '' };
+  for (const bk of Object.keys(BOARDS)) {
+    try {
+      const p = await call('trelloReadCard', { action: 'list_by_board', boardIdOrUrl: BOARDS[bk].id, limit: 50 }, { cache: false });
+      const lidos = new Set((raw.boards[bk].open || []).map(c => c.id));
+      out.boards[bk] = (p.lists || []).map(l => {
+        const id = M.oid(l.id); const st = BOARDS[bk].lists[id] || null; const ids = (l.cards || []).map(c => M.oid(c.id));
+        const lido = st && M.READ_STAGES.has(st);
+        return { id, nome: l.name, st, lido, trello: ids.length, faltando: lido ? (l.cards || []).filter(c => !lidos.has(M.oid(c.id))).map(c => ({ id: M.oid(c.id), nome: c.name })) : [] };
+      });
+    } catch (e) { out.erro = 'Não foi possível fazer a leitura de conferência agora (' + ((e && e.code) || 'erro') + ').'; }
+  }
+  return out;
+}
 function rebuild(msg) {
   if (!RAW) return;
   MODEL = M.build(RAW, P);
@@ -172,6 +245,8 @@ function rebuild(msg) {
   $('#stHora').innerHTML = 'Atualizado em <b>' + esc(fmtDY(RAW.fetchedAt) + ' ' + fmtDT(RAW.fetchedAt).split(' ')[1]) + '</b> (Brasília)';
   $('#stFonte').innerHTML = RAW.fonte === 'cópia' ? '<i style="background:var(--amb)"></i>Cópia salva (sem Trello aqui)' : RAW.fonte === 'cópia local' ? '<i style="background:var(--amb)"></i>Última leitura (atualizando)' : '<i></i>Trello ao vivo · a cada 10 min';
   if (!msg) $('#stProg').style.display = 'none'; else $('#stProg').style.display = '';
+  const cf = confResumo(); const sc = $('#stConf');
+  if (sc) sc.innerHTML = !cf ? '' : cf.ok ? '<a href="#conferencia" class="cf-ok">✓ Conferido com o Trello: ' + cf.cartoes + ' cartões batem</a>' : '<a href="#conferencia" class="cf-bad">⚠ Conferência: ' + cf.problemas + ' diferença(s) com o Trello</a>';
   buildFilters(); render();
 }
 function showBanner(msg, code) { document.querySelectorAll('.banner.sys').forEach(x => x.remove()); const b = document.createElement('div'); b.className = 'banner sys'; b.textContent = msg; $('#main').prepend(b); }
@@ -190,6 +265,7 @@ async function saveSnapshot() {
 const BK_FOLDER = 'Backup Central de Produção';
 function bkStatus(t, folder) { const el = $('#stBackup'); if (!el) return; el.textContent = t; if (folder && /^[\w-]+$/.test(folder)) { const a = document.createElement('a'); a.href = 'https://drive.google.com/drive/folders/' + folder; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' abrir pasta'; el.appendChild(a); } }
 async function backupDrive() {
+  if (window.PLATAFORMA) { bkStatus('Backup no Drive: na plataforma, a cópia diária será feita pelo servidor.'); return; }
   if (!mcp || !db || !MODEL || !RAW || RAW.fonte !== 'conexão Trello') return;
   const dia = M.fmtDY(MODEL.now).split('/').reverse().join('-');
   try {
@@ -356,13 +432,45 @@ const COLS = {
   conc: { h: 'Conclusão produção', v: c => c.concl || 0, html: c => esc(fmtD(c.concl)), csv: c => fmtDY(c.concl) },
   origem: { h: 'Origem do material', v: c => M.ORIG_N[c.origem.k], html: c => '<span class="pill og-' + c.origem.k + '" title="' + esc(c.origem.ev) + '">' + esc(M.ORIG_N[c.origem.k].replace('Chegou de fornecedor/transportadora', 'Fornecedor')) + (c.origem.prov ? '?' : '') + '</span>', csv: c => M.ORIG_N[c.origem.k] + ' (' + c.origem.ev + ')' },
   chegou: { h: 'Material chegou em', v: c => c.chegada || 0, html: c => chegouHtml(c), csv: c => chegouTxt(c) },
-  pronto: { h: 'Ficou pronto em', v: c => c.concl || 0, html: c => prontoHtml(c), csv: c => prontoTxt(c) },
+  embalado: { h: 'Embalado em', v: c => c.embalado || 0, html: c => c.embalado ? esc(fmtDT(c.embalado)) + '<div class="note">' + esc(c.embaladoPor || '') + '</div>' : '<span class="note">—</span>', csv: c => c.embalado ? fmtDT(c.embalado) : '' },
+  pronto: { h: 'Pronto produção em', v: c => c.concl || 0, html: c => prontoHtml(c), csv: c => prontoTxt(c) },
   ciclo: { h: 'Chegada → pronto', v: c => (c.chegada && c.concl) ? bdBetween(c.chegada, c.concl) : -1, html: c => (c.chegada && c.concl) ? bdBetween(c.chegada, c.concl) + ' du' : '—', cls: 'n', csv: c => (c.chegada && c.concl) ? bdBetween(c.chegada, c.concl) : '' },
   nacasa: { h: 'Na casa há', v: c => c.chegada ? bdBetween(c.chegada, MODEL.now) : (c.histOk ? -1 : 999), html: c => c.chegada ? '<b>' + bdBetween(c.chegada, MODEL.now) + ' du</b>' : (!c.histOk ? 'mais de ' + bdBetween(MODEL.wStart, MODEL.now) + ' du' : '—'), cls: 'n', csv: c => c.chegada ? bdBetween(c.chegada, MODEL.now) : '' },
   pedido: { h: 'Pedido', v: c => parseInt(c.nums[0] || 0, 10), html: c => '<b>' + esc(pedidoTxt(c)) + '</b> ' + esc(c.cliente) + '<div class="note">' + esc(c.empresa) + (c.vend ? ' · ' + esc(c.vend) : '') + '</div>', csv: c => pedidoTxt(c) + ' - ' + c.cliente },
   motivo1: { h: 'Por quê', v: c => (c.alertas || [])[0] ? c.alertas[0].txt : '', html: c => { const a = (c.alertas || [])[0]; return a ? esc(a.txt.split(';')[0]) + (c.alertas.length > 1 ? ' <span class="note">+' + (c.alertas.length - 1) + '</span>' : '') : ''; } },
   prevcheg: { h: 'Previsão de chegada', v: c => c.prevCheg ? c.prevCheg.day : 9e9, html: c => c.prevCheg ? esc(fmtD(M.dayStart(c.prevCheg.day) + 12 * 3600e3)) + '<div class="note">' + esc(c.prevCheg.txt) + '</div>' : '—', csv: c => c.prevCheg ? fmtDY(M.dayStart(c.prevCheg.day) + 12 * 3600e3) : '' },
   crdia: { h: 'Dia', v: c => c._dia }, crord: { h: 'Ordem', v: c => c._ord, cls: 'n' }, crrisco: { h: 'Risco', v: c => c._risco + (c._fut ? (c._risco ? '; ' : '') + 'depende da chegada do material' : '') },
+  coment: { h: 'Comentário', v: c => c.coment.ev ? c.coment.ev.t : 0, html: c => c.coment.ev ? '<span class="note">' + esc(fmtD(c.coment.ev.t)) + (c.coment.ev.by ? ' · ' + esc(c.coment.ev.by) : '') + '</span><div>"' + esc(c.coment.ev.txt.slice(0, 140)) + '"</div>' : '—', csv: c => c.coment.ev ? fmtDY(c.coment.ev.t) + ' ' + (c.coment.ev.by || '') + ': ' + c.coment.ev.txt : '' },
+  pessoas: { h: 'Fazendo / ajudando', v: c => pessoasTxt(c).fz, html: c => { const t = pessoasTxt(c); return (t.fz ? esc(t.fz) : '<span class="note">—</span>') + (t.aj ? '<div class="note">ajuda: ' + esc(t.aj) + '</div>' : ''); }, csv: c => { const t = pessoasTxt(c); return t.fz + (t.aj ? ' (ajuda: ' + t.aj + ')' : ''); } },
+  aguarda: { h: 'Aguardando', v: c => c.aguarda || '' },
+  pago: { h: 'Pagamento', v: c => c.pay.block ? 'Pendente' : c.pagoEv ? 'Pago' : 'Sem registro', html: c => c.pay.block ? '<span class="sev alto">Pendente</span>' : c.pagoEv ? 'Pago<div class="note">' + esc(c.pagoEv) + '</div>' : '<span class="note">sem registro</span>', csv: c => c.pay.block ? 'Pendente' : c.pagoEv || 'Sem registro' },
+  saida: { h: 'Saída', v: c => c.saida ? (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) : '', html: c => c.saida ? esc(M.SAIDA_N[c.saida.tipo] || c.saida.tipo) + '<div class="note">pela ' + esc(c.saida.fonte === 'comentário' ? 'comentário' : c.saida.fonte === 'arquivado' ? 'cartão arquivado' : 'lista Finalizados') + '</div>' : '—' },
+  saidaem: { h: 'Saiu em', v: c => c.saida ? c.saida.t || 0 : 0, html: c => c.saida && c.saida.t ? esc(fmtD(c.saida.t)) : '—', csv: c => c.saida ? fmtDY(c.saida.t) : '' },
+  entrouch: { h: 'Entrou em Material chegou', v: c => c._ech ? c._ech.t : ((c.entrouChegou || [])[0] || {}).t || 0, html: c => { const x = c._ech || (c.entrouChegou || [])[(c.entrouChegou || []).length - 1]; return x ? esc(fmtDT(x.t)) + '<div class="note">' + esc((x.by || '') + (x.fromN ? ' · veio de ' + x.fromN : '')) + '</div>' : '—'; }, csv: c => { const x = c._ech || (c.entrouChegou || [])[0]; return x ? fmtDT(x.t) : ''; } },
+  pulou: { h: 'Chegou por', v: c => c.chegada || 0, html: c => c.chegada ? esc(fmtDT(c.chegada)) + '<div class="note">' + esc((c.chegadaPor || '') + ' · de "' + (c.chegadaDe && STAGES[c.chegadaDe] ? STAGES[c.chegadaDe].n : '') + '" direto para "' + (c.chegadaLista || '') + '"') + '</div>' : '—', csv: c => fmtDT(c.chegada) },
+  logist: { h: 'Transporte do material', v: c => c.logist ? c.logist.k : '', html: c => c.logist && c.logist.k ? '<span class="pill lg-' + c.logist.k + '">' + esc(M.LOG_N[c.logist.k]) + '</span><div class="note">' + esc(c.logist.fonte) + (c.logist.txt && c.logist.fonte.startsWith('coment') ? ': "' + esc(String(c.logist.txt).slice(0, 90)) + '"' : '') + '</div>' : '<span class="note">sem informação</span>', csv: c => c.logist && c.logist.k ? M.LOG_N[c.logist.k] : '' },
+  prevst: { h: 'Previsão x hoje', v: c => c._pv ? c._pv.ord : 9, html: c => c._pv ? '<span class="sev ' + c._pv.cls + '">' + esc(c._pv.txt) + '</span>' : '—', csv: c => c._pv ? c._pv.txt : '' },
+  mvtipo: { h: 'Movimento', v: c => MV_N[c._mv.tipo], html: c => '<span class="sev ' + (c._mv.tipo === 'pulou' ? 'critico' : c._mv.tipo === 'saiu' ? 'medio' : 'baixo') + '">' + esc(MV_N[c._mv.tipo]) + '</span>' },
+  mvquando: { h: 'Quando', v: c => c._mv.t, html: c => esc(fmtDT(c._mv.t)), csv: c => fmtDY(c._mv.t) + ' ' + fmtDT(c._mv.t).split(' ')[1] },
+  mvquem: { h: 'Quem moveu', v: c => c._mv.by, html: c => esc(c._mv.by) + (c._mv.fora ? '<div class="note" style="color:var(--bad,#b42318)">fora da regra</div>' : '') },
+  mvde: { h: 'De', v: c => c._mv.de }, mvpara: { h: 'Para', v: c => c._mv.para },
+  mvdur: { h: 'Ficou no estoque', v: c => c._mv.dur || -1, html: c => c._mv.dur != null ? esc(durTxt(c._mv.dur)) : '<span class="note">—</span>', cls: 'n', csv: c => c._mv.dur != null ? durTxt(c._mv.dur) : '' },
+  etst: { h: 'Etapa', v: c => (ETP_N[c._et.st] || c._et.st), html: c => '<span class="pill">' + esc(ETP_N[c._et.st] || c._et.st) + '</span>' },
+  etini: { h: 'Entrou', v: c => c._et.ini, html: c => esc(fmtDT(c._et.ini)) + '<div class="note">' + esc((STAGES[c._et.de] ? 'de ' + STAGES[c._et.de].n : '') + (c._et.porIni ? ' · ' + c._et.porIni : '')) + '</div>', csv: c => fmtDT(c._et.ini) },
+  etfim: { h: 'Saiu', v: c => c._et.fim || 9e15, html: c => c._et.fim ? esc(fmtDT(c._et.fim)) + '<div class="note">para ' + esc(STAGES[c._et.para] ? STAGES[c._et.para].n : '?') + (c._et.porFim ? ' · ' + esc(c._et.porFim) : '') + '</div>' : '<span class="note">ainda nesta etapa</span>', csv: c => c._et.fim ? fmtDT(c._et.fim) : '' },
+  etpara: { h: 'Foi para', v: c => c._et.para ? (STAGES[c._et.para] || {}).n || '' : '', csv: c => c._et.para ? (STAGES[c._et.para] || {}).n || '' : 'ainda nesta etapa' },
+  etdur: { h: 'Tempo corrido', v: c => (c._et.fim || MODEL.now) - c._et.ini, html: c => esc(durTxt((c._et.fim || MODEL.now) - c._et.ini)) + (c._et.fim ? '' : '<div class="note">até agora</div>'), cls: 'n', csv: c => ((((c._et.fim || MODEL.now) - c._et.ini) / 36e5).toFixed(1) + ' h').replace('.', ',') },
+  etutil: { h: 'Horas úteis', v: c => M.horasUteis(c._et.ini, c._et.fim || MODEL.now), html: c => esc(hUt(M.horasUteis(c._et.ini, c._et.fim || MODEL.now))), cls: 'n', csv: c => hUt(M.horasUteis(c._et.ini, c._et.fim || MODEL.now)) },
+  stini: { h: 'Entrou em produção', v: c => c._st.ini, html: c => esc(fmtDT(c._st.ini)) + '<div class="note">' + esc(c._st.porIni || '') + '</div>', csv: c => fmtDT(c._st.ini) },
+  stfim: { h: 'Saiu de produção', v: c => c._st.fim || 9e15, html: c => c._st.fim ? esc(fmtDT(c._st.fim)) + '<div class="note">' + esc(STAGES[c._st.para] ? STAGES[c._st.para].n : '') + '</div>' : '<span class="note">ainda em produção</span>', csv: c => c._st.fim ? fmtDT(c._st.fim) : '' },
+  stdur: { h: 'Tempo em produção', v: c => (c._st.fim || MODEL.now) - c._st.ini, html: c => esc(durTxt((c._st.fim || MODEL.now) - c._st.ini)) + (c._st.fim ? '' : '<div class="note">até agora</div>'), cls: 'n', csv: c => durTxt((c._st.fim || MODEL.now) - c._st.ini) },
+  rgt: { h: 'Registrado em', v: c => c._rg.t, html: c => esc(fmtDT(c._rg.t)) + (c._rg.por ? '<div class="note">por ' + esc(c._rg.por) + '</div>' : ''), csv: c => fmtDT(c._rg.t) },
+  rgquem: { h: 'Quem fez', v: c => rgPessoas(c._rg), html: c => c._rg.pessoas.map(p => p.papel === 'ajudante' ? '<span class="note">' + esc(p.nome) + ' (ajudante)</span>' : '<b>' + esc(p.nome) + '</b>').join(', '), csv: c => rgPessoas(c._rg) },
+  rgqtd: { h: 'Quantidade', v: c => c._rg.qtd, html: c => esc(c._rg.qtd.toLocaleString('pt-BR')) + (c._rg.produto ? ' <span class="note">' + esc(c._rg.produto) + '</span>' : ''), cls: 'n', csv: c => c._rg.qtd + (c._rg.produto ? ' ' + c._rg.produto : '') },
+  rgtec: { h: 'Técnica', v: c => c._rg.tec.map(s => SECTOR_N[s]).join(', '), html: c => c._rg.tec.length ? c._rg.tec.map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c._rg.cores ? ' <span class="note">' + c._rg.cores + ' cor' + (c._rg.cores > 1 ? 'es' : '') + '</span>' : '') + (c._rg.tecFonte === 'cartão' ? '<div class="note">técnica do cartão</div>' : '') : '<span class="note">não informada</span>', csv: c => c._rg.tec.map(s => SECTOR_N[s]).join(', ') },
+  rgdur: { h: 'Tempo (PRODUÇÃO: → FEITO:)', v: c => c._rg.dur, html: c => c._rg.dur != null ? esc(durTxt(c._rg.dur)) + '<div class="note">' + esc(hUt(M.horasUteis(c._rg.ini, c._rg.t))) + ' úteis · início ' + esc(fmtDT(c._rg.ini).slice(-5)) + '</div>' : '<span class="note">sem PRODUÇÃO:</span>', cls: 'n', csv: c => c._rg.dur != null ? durTxt(c._rg.dur) : '' },
+  rgtxt: { h: 'Comentário', v: c => c._rg.txt, html: c => '<span class="note">"' + esc(c._rg.txt.slice(0, 120)) + '"</span>' },
+  oper: { h: 'Quem fez', v: c => c.operador || '', html: c => (c._rgs || []).length ? c._rgs.map(r => esc(rgPessoas(r)) + ' <span class="note">' + r.qtd.toLocaleString('pt-BR') + (r.tec.length ? ' ' + esc(r.tec.map(s => SECTOR_N[s]).join('/')) : '') + '</span>').join('<br>') : c.operador || c.ajudante ? esc(c.operador || '—') + (c.ajudante ? '<div class="note">ajudante: ' + esc(c.ajudante) + '</div>' : '') : '<span class="note">sem registro "FEITO:"</span>', csv: c => (c._rgs || []).length ? c._rgs.map(rgPessoas).join(' | ') : [c.operador, c.ajudante].filter(Boolean).join(' + ') },
   sit: { h: 'Situação', v: c => c.open ? GROUPS[c.g] : (c.fim ? 'Finalizado' : c.closedAt ? 'Arquivado' : GROUPS[c.g]) }
 };
 function table(id, cards, colKeys, opts) {
@@ -391,7 +499,7 @@ async function exportCsv(id) {
   try { await navigator.clipboard.writeText(s); toast('Tabela copiada (CSV). Cole no Excel ou Planilhas.'); } catch (e) { toast('Não foi possível exportar nesta visualização.'); }
 }
 function toast(m) { $('#stMsg').textContent = m; $('#stProg').style.display = ''; setTimeout(() => { if (!loading) $('#stMsg').textContent = ''; }, 5000); }
-const csvBtn = (id, label) => '<button type="button" data-csv="' + id + '">' + esc(label || 'Exportar tabela filtrada (CSV)') + '</button>';
+const csvBtn = (id, label) => !pode('exportar') ? '' : '<button type="button" data-csv="' + id + '">' + esc(label || 'Exportar tabela filtrada (CSV)') + '</button>';
 
 /* ---------------- drill-down e detalhe ---------------- */
 // troca emp+ped+cli+vend por uma coluna só e corta o excesso de colunas nas listas
@@ -400,7 +508,7 @@ function openList(title, cards, cols) {
   $('#dlg').classList.remove('drawer'); if ($('#dlg').open) $('#dlg').close();
   $('#dlgT').textContent = title + ' (' + cards.length + ')';
   $('#dlgB').innerHTML = table('drill', cards, compactCols(cols || ['sev', 'pedido', 'etapa', 'prazo', 'motivo1']), { title, sort: { k: 'prazo', d: 1 }, csv: true });
-  $('#dlgCsv').style.display = ''; $('#dlgCsv').onclick = () => exportCsv('drill');
+  $('#dlgCsv').style.display = pode('exportar') ? '' : 'none'; $('#dlgCsv').onclick = () => exportCsv('drill');
   if (!$('#dlg').open) $('#dlg').showModal();
 }
 function openCard(id) {
@@ -409,7 +517,7 @@ function openCard(id) {
   $('#dlgT').textContent = 'Pedido ' + pedidoTxt(c);
   $('#dlgCsv').style.display = 'none';
   const tl = [...c.moves.map(m => ({ t: m.t, s: 'Movido de "' + m.fromN + '" para "' + m.toN + '"' + (m.by ? ' por ' + m.by : '') })), ...c.dues.map(d => ({ t: d.t, s: 'Prazo ' + (d.due ? 'definido para ' + fmtDY(d.due) : 'removido') + (d.by ? ' por ' + d.by : '') })), ...c.comments.map(x => ({ t: x.t, s: 'Comentário' + (x.by ? ' de ' + x.by : '') + ': "' + x.txt + '"' }))].sort((a, b) => b.t - a.t);
-  const kv = [['Empresa / quadro', c.empresa + ' · ' + BOARDS[c.bk].nome], ['Lista atual', c.lista + ' → ' + STAGES[c.stage].n + ' (' + GROUPS[c.g] + ')'], ['Vendedor (título)', c.vend || '—'], ['Membros do cartão', c.members.join(', ') || '—'], ['Prazo atual', c.due ? fmtDY(c.due) + (c.dueComplete ? ' (marcado concluído)' : '') : 'sem prazo'], ['1º prazo registrado', c.firstDue ? fmtDY(c.firstDue) + (c.firstKnown ? '' : ' (primeiro visto no período; pode haver anterior)') : '—'], ['Alterações de prazo', c.nMud + (c.nMud ? ' (+' + c.diasAdd + ' dias)' : '')], ['Origem do material', M.ORIG_N[c.origem.k] + ' (' + c.origem.ev + (c.origem.prov ? ', provável' : '') + ')'], ['Material chegou em', chegouTxt(c)], ['Ficou pronto em', prontoTxt(c)], ['Material', MAT_N[c.mat.st] + (c.mat.ev.length ? ': ' + c.mat.ev.join('; ') : '')], ['Arte/layout', c.lay.txt], ['Pagamento', c.pay.txt || (c.cf.Pagamento || c.cf.PAGAMENTO || '—')], ['Bloqueios', c.bloq.join('; ') || '—'], ['Setores', c.setores.map(s => SECTOR_N[s]).join(', ') + ' (fonte: ' + c.setorFonte + ')'], ['Itens (descrição)', c.prods.join('; ') || '—'], ['Peças somadas', c.qtd ? c.qtd + (c.partialDone ? ' (há itens marcados como prontos na descrição)' : '') : '—'], ['Etiquetas', c.labels.join(', ') || '—'], ['Entrada', fmtDT(c.created)], ['Chegada do material', fmtDT(c.chegada)], ['Liberado p/ produção', fmtDT(c.liberado)], ['Início da produção', fmtDT(c.inicio)], ['Conclusão da produção', fmtDT(c.concl)], ['Finalizado', fmtDT(c.fim)], ['Histórico', c.histOk ? 'completo (cartão criado dentro do período lido)' : 'parcial: cartão criado antes de ' + fmtDY(MODEL.wStart)]];
+  const kv = [['Empresa / quadro', c.empresa + ' · ' + BOARDS[c.bk].nome], ['Lista atual', c.lista + ' → ' + STAGES[c.stage].n + ' (' + GROUPS[c.g] + ')'], ['Vendedor (título)', c.vend || '—'], ['Membros do cartão', c.members.join(', ') || '—'], ['Prazo atual', c.due ? fmtDY(c.due) + (c.dueComplete ? ' (marcado concluído)' : '') : 'sem prazo'], ['1º prazo registrado', c.firstDue ? fmtDY(c.firstDue) + (c.firstKnown ? '' : ' (primeiro visto no período; pode haver anterior)') : '—'], ['Alterações de prazo', c.nMud + (c.nMud ? ' (+' + c.diasAdd + ' dias)' : '')], ['Origem do material', M.ORIG_N[c.origem.k] + ' (' + c.origem.ev + (c.origem.prov ? ', provável' : '') + ')'], ['Material chegou em', chegouTxt(c)], ['Ficou pronto em', prontoTxt(c)], ['Material', MAT_N[c.mat.st] + (c.mat.ev.length ? ': ' + c.mat.ev.join('; ') : '')], ['Arte/layout', c.lay.txt], ['Pagamento', c.pay.txt || (c.cf.Pagamento || c.cf.PAGAMENTO || '—')], ['Bloqueios', c.bloq.join('; ') || '—'], ['Setores', c.setores.map(s => SECTOR_N[s]).join(', ') + ' (fonte: ' + c.setorFonte + ')'], ['Itens (descrição)', c.prods.join('; ') || '—'], ['Peças somadas', c.qtd ? c.qtd + (c.partialDone ? ' (há itens marcados como prontos na descrição)' : '') : '—'], ['Etiquetas', c.labels.join(', ') || '—'], ['Setor responsável', (function () { const p = window.Equipe.pessoasDe(eqAtual(), c); return (p.grupos.map(g => g.nome + ' (' + g.resp.join(', ') + ')').join('; ') || 'Sem equipe definida para ' + c.setores.map(x => SECTOR_N[x]).join(', ')); })()], ['Fazendo / ajudando', (function () { const t = pessoasTxt(c); return (t.fz ? 'Fazendo: ' + t.fz : 'Ninguém registrado fazendo') + (t.aj ? ' · Ajudando: ' + t.aj : ''); })()], ['O que foi feito (FEITO:)', (function () { const r = window.Equipe.registrosDe(eqAtual(), c); return r.length ? r.map(x => fmtDT(x.t) + ': ' + rgPessoas(x) + ' · ' + x.qtd + (x.produto ? ' ' + x.produto : '') + (x.tec.length ? ' · ' + x.tec.map(t => SECTOR_N[t]).join('/') : '')).join(' | ') : 'Nenhum comentário FEITO: neste cartão'; })()], ['Leitura dos comentários', M.COM_N[c.coment.sit] + (c.coment.ev ? ': "' + c.coment.ev.txt.slice(0, 160) + '" (' + fmtDT(c.coment.ev.t) + (c.coment.ev.by ? ', ' + c.coment.ev.by : '') + ')' : '') + (c.coment.n ? ' · ' + c.coment.n + ' comentário(s) no período' : '')], ['Situação real', c.status2 === 'produzir' ? 'A produzir' : c.status2 === 'embalar' ? 'Gravado, aguardando embalar (ainda não conta como pronto)' : c.status2 === 'feito_coment' ? 'Comentário indica que já foi feito; cartão não foi movido' : c.status2 === 'pronto' ? 'Pronto, aguardando ' + (c.aguarda || 'saída').toLowerCase() : c.status2 === 'concluido' ? 'Concluído: ' + (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) + (c.saida.t ? ' em ' + fmtDY(c.saida.t) : '') : '—'], ['Entrada', fmtDT(c.created)], ['Chegada do material', fmtDT(c.chegada)], ['Liberado p/ produção', fmtDT(c.liberado)], ['Início da produção', fmtDT(c.inicio)], ['Conclusão da produção', fmtDT(c.concl)], ['Finalizado', fmtDT(c.fim)], ['Histórico', c.histOk ? 'completo (cartão criado dentro do período lido)' : 'parcial: cartão criado antes de ' + fmtDY(MODEL.wStart)]];
   const FLOW = Object.keys(STAGES).filter(s => STAGES[s].o != null && ['pre', 'casa', 'prod', 'concl', 'fim'].includes(STAGES[s].g) && s !== 'pendencia_merc').sort((a, b) => STAGES[a].o - STAGES[b].o);
   const ci = FLOW.indexOf(c.stage);
   const head = '<div class="fh">' + avHtml(c.vend || c.cliente, 'lg') + '<span><b>' + esc(c.cliente || c.nome) + '</b><small>' + esc(c.empresa) + ' · ' + esc(c.vend || 'sem vendedor') + ' · ' + esc(STAGES[c.stage].n) + '</small></span></div>' +
@@ -470,6 +578,27 @@ function barSvg(el, cats, series, opts) {
   const ro = new ResizeObserver(draw); ro.observe(el); draw();
 }
 function legend(series) { return '<div class="legend">' + series.map(s => '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>').join('') + '</div>'; }
+// registros "FEITO: ..." dos comentários, calculados uma vez por leitura
+let _rgCache = null;
+function registrosTodos() {
+  if (_rgCache && _rgCache.m === MODEL && _rgCache.eq === EQUIPE) return _rgCache.v;
+  const eq = eqAtual(); const v = [];
+  for (const c of MODEL.cards) {
+    const r = window.Equipe.registrosDe(eq, c);
+    // campos Operador/Ajudante e membros do cartão que são da equipe: entram uma vez por pedido, só se a pessoa não tem FEITO: nele
+    const ja = new Set(r.flatMap(x => x.pessoas.map(p => window.Equipe.norm(p.nome))));
+    const extra = window.Equipe.pessoasCampos(eq, c).filter(p => !ja.has(window.Equipe.norm(p.nome)));
+    const st = (c.producoes || [])[(c.producoes || []).length - 1];
+    const t = st ? (st.fim || st.ini) : c.concl;
+    if (extra.length && t) r.push({ id: c.id + ':campos', t, por: '', txt: 'Responsáveis do cartão (' + extra.map(p => p.fonte).filter((f, i, a) => a.indexOf(f) === i).join(', ') + ')', qtd: c.qtd || 0, produto: c.qtd ? 'peças (descrição)' : '', pessoas: extra.map(p => ({ nome: p.nome, papel: p.papel })), tec: c.setores.filter(x => x !== 'ND'), tecFonte: 'cartão', cores: null, campo: true });
+    c._rgs = r; for (const x of r) v.push(Object.assign(Object.create(c), { _rg: x }));
+  }
+  _rgCache = { m: MODEL, eq: EQUIPE, v }; return v;
+}
+const rgPessoas = r => r.pessoas.map(p => p.nome + (p.papel === 'ajudante' ? ' (aj.)' : '')).join(', ');
+const ETP_N = { material_chegou: 'Material chegou', fila_producao: 'Aguardando produção', em_producao: 'Em produção', embalar: 'Aguardando embalar' };
+const hUt = h => h == null ? '—' : h < 1 ? Math.round(h * 60) + ' min' : (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h' + (h >= 11 ? ' (' + (Math.round(h / 11 * 10) / 10).toString().replace('.', ',') + ' dias úteis)' : '');
+function durTxt(ms) { const h = ms / 36e5; if (h < 1) return Math.max(1, Math.round(ms / 6e4)) + ' min'; if (h < 24) return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; return (Math.round(h / 24 * 10) / 10).toString().replace('.', ',') + ' dias'; }
 function hbars(rows, onClickKey) {
   const max = Math.max(1, ...rows.map(r => r.parts.reduce((s, p) => s + p.v, 0)));
   return rows.map(r => { const tot = r.parts.reduce((s, p) => s + p.v, 0); return '<div class="hb" data-hb="' + esc(r.key) + '" role="button" tabindex="0"><span class="lab">' + esc(r.label) + '</span><span class="bar">' + r.parts.map(p => '<i style="width:' + (100 * p.v / max).toFixed(1) + '%;background:' + p.color + '" title="' + esc(p.name + ': ' + p.v) + '"></i>').join('') + '</span><b style="text-align:right">' + tot + '</b></div>'; }).join('');
@@ -519,7 +648,7 @@ function renderViews() {
 }
 function renderNav() {
   const o = MODEL.open.filter(c => !F.quadro || c.bk === F.quadro);
-  const pv = previsao(MODEL.cards.filter(c => !F.quadro || c.bk === F.quadro)); const bd = { previsao: [(pv.alertaHoje || pv.alertaAmanha) ? '!' : 0, 'r'], pedidos: [o.length, ''], alertas: [o.filter(c => c.sev === 'critico').length, 'r'], funil: [o.filter(c => c.vencido).length, 'r'] };
+  const pv = previsao(MODEL.cards.filter(c => !F.quadro || c.bk === F.quadro)); const bd = { prontos: [o.filter(c => c.status2 === 'feito_coment').length, ''], previsao: [(pv.alertaHoje || pv.alertaAmanha) ? '!' : 0, 'r'], pedidos: [o.length, ''], alertas: [o.filter(c => c.sev === 'critico').length, 'r'], funil: [o.filter(c => c.vencido).length, 'r'] };
   let h = '', sec = '';
   for (const [k, n, g] of TABS) {
     if (g !== sec) { sec = g; h += '<div class="sec">' + (g === 'op' ? 'Operação' : 'Análise') + '</div>'; }
@@ -534,8 +663,9 @@ function renderNav() {
 }
 function render() {
   if (!MODEL) return;
+  if (!TABS.some(t => t[0] === TAB)) TAB = TABS[0][0];
   renderViews(); renderNav();
-  const fn = { previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
+  const fn = { setores: vSetores, meta: vMeta, prontos: vProntos, previsao: vPrevisao, cronograma: vCronograma, gravacoes: vGravacoes, visao: vVisao, funil: vFunil, carteira: vCarteira, pedidos: vPedidos, material: vMaterial, turnos: vTurnos, etapas: vEtapas, ranking: vRanking, prazos: vPrazos, produtividade: vProd, alertas: vAlertas, plano: vPlano, conferencia: vConferencia, qualidade: vQualidade, como: vComo }[TAB] || vVisao;
   const main = $('#main'); const banners = [...main.querySelectorAll('.banner.sys')];
   main.innerHTML = ''; banners.forEach(b => main.appendChild(b));
   const wrap = document.createElement('div'); main.appendChild(wrap);
@@ -684,11 +814,184 @@ function vCronograma(el) {
   const m = MODEL; const all = filt(m.cards, { noPeriod: true }); const C = cronograma(all, 5);
   const rows = []; C.plan.forEach(p => p.itens.forEach((x, i) => rows.push(Object.assign({}, x.c, { _dia: diaNome(p.d), _ord: i + 1, _risco: x.atrasa ? 'vai passar do prazo' : '', _fut: x.futuro }))));
   TABLES.crono = { rows, colKeys: ['crdia', 'crord', 'emp', 'ped', 'cli', 'vend', 'setor', 'etapa', 'prazo', 'origem', 'chegou', 'crrisco', 'link'], csvCols: ['crdia', 'crord', 'emp', 'ped', 'cli', 'vend', 'setor', 'etapa', 'prazo', 'origem', 'chegou', 'crrisco', 'link'], title: 'Cronograma' };
-  el.innerHTML = '<div class="dateline"><span class="note">Sugestão de sequência para os próximos 5 dias úteis, com ' + C.K + ' pedidos por dia (a capacidade média real). Ordem: atrasados primeiro, depois o prazo mais próximo. Entram os pedidos com material na casa (filas A e B) e os que têm previsão de chegada escrita no cartão, a partir do dia seguinte à chegada. É uma sugestão para a reunião; nada é mudado no Trello.</span><span class="toolbar" style="margin:0"><button type="button" data-csv="crono">Exportar cronograma (CSV)</button><button type="button" id="btnRel2" class="pri">Gerar relatório</button></span></div>' +
+  el.innerHTML = '<div class="dateline"><span class="note">Sugestão de sequência para os próximos 5 dias úteis, com ' + C.K + ' pedidos por dia (a capacidade média real). Ordem: atrasados primeiro, depois o prazo mais próximo. Entram os pedidos com material na casa (filas A e B) e os que têm previsão de chegada escrita no cartão, a partir do dia seguinte à chegada. É uma sugestão para a reunião; nada é mudado no Trello.</span><span class="toolbar" style="margin:0">' + csvBtn('crono', 'Exportar cronograma (CSV)') + (pode('relatorio') ? '<button type="button" id="btnRel2" class="pri">Gerar relatório</button>' : '') + '</span></div>' +
     '<div class="crono">' + C.plan.map((p, i) => '<section class="panel cr-d"><h3>' + esc(i === 0 ? 'Hoje · ' + diaNome(p.d) : diaNome(p.d)) + '</h3><p class="note">' + p.itens.length + ' de ' + C.K + (p.emProd.length ? ' · mais ' + p.emProd.length + ' já em produção' : '') + '</p><ol class="cr-l">' + p.itens.map(x => '<li data-id="' + esc(x.c.id) + '" class="' + (x.atrasa ? 'risk' : '') + '"><b>' + esc(pedidoTxt(x.c)) + '</b> ' + esc(x.c.cliente) + '<span class="cr-m">' + x.c.setores.filter(s => s !== 'ND').slice(0, 2).map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (x.futuro ? '<span class="pill og-transp">chega ' + esc(fmtD(M.dayStart(x.c.prevCheg.day) + 12 * 3600e3)) + '</span>' : '') + '<span class="due' + (x.c.vencido ? ' v' : x.atrasa ? ' h' : '') + '">' + (x.c.due ? esc(fmtD(x.c.due)) : 'sem prazo') + '</span></span></li>').join('') + '</ol></section>').join('') + '</div>' +
     (C.sobra.length ? '<h2>Não cabem nos 5 dias (' + C.sobra.length + ')</h2><p class="note">Com a capacidade atual, estes ficam para depois. Se algum tiver prazo nesta semana, é caso de hora extra, terceirizar ou renegociar.</p>' + table('sobra', C.sobra, ['sev', 'pedido', 'etapa', 'prazo'], { sort: null, csv: true }) : '');
   el.querySelectorAll('.cr-l li[data-id]').forEach(li => li.onclick = () => openCard(li.dataset.id));
-  $('#btnRel2').onclick = gerarRelatorio;
+  if ($('#btnRel2')) $('#btnRel2').onclick = () => gerarRelatorio();
+}
+
+/* ---------------- meta do dia e estratégia ---------------- */
+let METAS = null, metasLoading = false;
+async function loadMetas() { if (metasLoading || METAS) return; metasLoading = true; try { const d = db ? await db.doc('metas/config').get() : null; METAS = (d && d.exists && d.data()) || {}; } catch (e) { METAS = {}; } metasLoading = false; if (TAB === 'meta') render(); }
+const souAdmin = () => !window.USUARIO || window.USUARIO.papel === 'admin';
+const pode = a => PERM.pode(a);
+function fimDaSemana(d) { let x = d; while (M.wd ? M.wd(x) !== 5 : new Date(M.dayStart(x) - 3 * 3600e3 + 12 * 3600e3).getUTCDay() !== 5) x++; return x; }
+function metaDoDia(all) {
+  const m = MODEL; const hoje = dayN(m.now); const cap = capacidade(all);
+  const o = all.filter(c => c.open && M.OPEN_G.has(c.g));
+  const produzir = o.filter(c => c.status2 === 'produzir');
+  const soMover = o.filter(c => c.status2 === 'feito_coment');
+  const urg = produzir.filter(c => c.vencido || c.venceHoje);
+  const prontos = all.filter(c => c.status2 === 'pronto');
+  const liberados = prontos.filter(c => !c.pay.block && c.stage !== 'embalar' && c.stage !== 'pronto_cliente');
+  const sugProd = Math.max(cap.med, Math.min(urg.length, Math.ceil(cap.med * 1.3)));
+  const sugSaida = liberados.length;
+  const mt = METAS || {}; const manual = mt.dia === hoje;
+  const metaProd = manual && mt.producao > 0 ? mt.producao : sugProd;
+  const metaSaida = manual && mt.saida >= 0 && mt.saida !== '' && mt.saida != null ? mt.saida : sugSaida;
+  const prontosHoje = all.filter(c => c.concl && dayN(c.concl) === hoje);
+  const saidasHoje = all.filter(c => c.saida && c.saida.t && dayN(c.saida.t) === hoje);
+  const key = c => [c.vencido ? 0 : 1, c.due || 9e15, c.chegada || 0];
+  const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const emProd = produzir.filter(c => c.g === 'prod').sort(cmp);
+  const filaA = produzir.filter(c => c.fila === 'A').sort(cmp);
+  const filaB = produzir.filter(c => c.fila === 'B').sort(cmp);
+  const falta = Math.max(0, metaProd - prontosHoje.length);
+  const lista = emProd.concat(filaA).slice(0, falta);
+  // semana: o que vence até sexta contra a capacidade dos dias úteis que restam
+  const sexta = fimDaSemana(hoje); let du = 0; for (let d = hoje; d <= sexta; d++) if (M.isBD(d)) du++;
+  const semana = produzir.filter(c => c.vencido || (c.dueDay != null && c.dueDay <= sexta));
+  const vencidos = produzir.filter(c => c.vencido);
+  return { cap, hoje, produzir, soMover, urg, prontos, liberados, sugProd, sugSaida, metaProd, metaSaida, manual, prontosHoje, saidasHoje, emProd, filaA, filaB, lista, falta, du, semana, vencidos, porDiaZerar: cap.med + Math.ceil(vencidos.length / 5), pagPend: prontos.filter(c => c.pay.block) };
+}
+function barra(v, meta) { const p = meta ? Math.min(100, Math.round(100 * v / meta)) : 0; return '<span class="prog" style="height:8px;margin:8px 0 2px;order:2"><i style="width:' + p + '%;background:' + (p >= 100 ? 'var(--ok)' : 'var(--acc)') + '"></i></span>'; }
+function vMeta(el) {
+  if (!METAS) loadMetas();
+  const all = filt(MODEL.cards, { noPeriod: true }); const X = metaDoDia(all);
+  const passos = [];
+  if (X.soMover.length) passos.push(['Atualizar o Trello', 'Mover para a lista de pronto os <b>' + X.soMover.length + '</b> pedidos que, pelos comentários, já foram feitos. Assim o painel mostra o que falta de verdade.', 'soMover']);
+  if (X.emProd.length) passos.push(['Terminar o que já está em produção', '<b>' + X.emProd.length + '</b> pedidos em produção' + (X.emProd.filter(c => c.vencido).length ? ', ' + X.emProd.filter(c => c.vencido).length + ' atrasados' : '') + '. Eles vêm primeiro na lista do dia.', 'emProd']);
+  passos.push(['Distribuir por setor', 'Passar a cada responsável a lista do setor na aba <a href="#setores">Setores e equipe</a> (laser para o Ruan, DTF têxtil para o Kaique e assim por diante) e pedir que registrem no cartão quem está fazendo.', 'setores']);
+  if (X.filaA.length) passos.push(['Puxar da fila pronta (fila A)', '<b>' + X.filaA.length + '</b> pedidos com material na casa e nada registrado impedindo. Atrasados e prazo mais curto primeiro.', 'filaA']);
+  if (X.filaB.length) passos.push(['Destravar a fila B', '<b>' + X.filaB.length + '</b> pedidos com material na casa mas com arte, pagamento ou bloqueio pendente. Cobrar os vendedores de manhã para liberar à tarde.', 'filaB']);
+  if (X.pagPend.length) passos.push(['Cobrar pagamento dos prontos', '<b>' + X.pagPend.length + '</b> pedidos prontos esperando pagamento para sair.', 'pagPend']);
+  if (X.liberados.length) passos.push(['Fazer sair o que está pronto', '<b>' + X.liberados.length + '</b> pedidos prontos e liberados aguardando entrega, retirada ou envio.', 'liberados']);
+  const semCap = X.du * X.cap.med;
+  const semanaTxt = X.semana.length > semCap ? 'Até sexta vencem (ou já venceram) <b>' + X.semana.length + '</b> pedidos e a capacidade dos ' + X.du + ' dias úteis que restam é de ~' + semCap + '. Faltam ' + (X.semana.length - semCap) + ': é caso de hora extra, terceirizar ou renegociar prazo.' : 'Até sexta vencem (ou já venceram) <b>' + X.semana.length + '</b> pedidos, dentro da capacidade dos ' + X.du + ' dias úteis que restam (~' + semCap + ').';
+  const editar = pode('meta') ? '<details class="panel" style="margin-top:14px"><summary><b>Ajustar as metas de hoje</b></summary><div class="params" style="margin-top:10px"><label>Meta de pedidos prontos<input type="number" min="1" id="mtProd" value="' + X.metaProd + '"></label><label>Meta de saídas<input type="number" min="0" id="mtSaida" value="' + X.metaSaida + '"></label><button type="button" class="pri" id="mtSalvar">Salvar para hoje</button>' + (X.manual ? '<button type="button" id="mtVoltar">Voltar ao sugerido</button>' : '') + '<span class="note" id="mtMsg"></span></div><p class="note">A meta ajustada vale só para hoje e aparece para toda a equipe. Amanhã volta a sugestão automática.</p></details>' : '';
+  el.innerHTML = '<div class="dateline"><span class="note">' + esc(diaNome(X.hoje)) + ' · meta ' + (X.manual ? 'ajustada pela gestão' : 'sugerida pela capacidade e pelos prazos') + '</span>' + (pode('relatorio') ? '<button type="button" class="pri" id="btnRelDia">Gerar relatório do dia</button>' : '') + '</div>' +
+    '<div class="kpis">' +
+    '<button type="button" class="kpi teal" data-drill="prontosHoje"><span class="l">Meta de pedidos prontos hoje</span><span class="v">' + X.prontosHoje.length + ' / ' + X.metaProd + '</span>' + barra(X.prontosHoje.length, X.metaProd) + '<span class="k">' + (X.prontosHoje.length >= X.metaProd ? 'meta batida' : 'faltam ' + (X.metaProd - X.prontosHoje.length)) + '</span></button>' +
+    '<button type="button" class="kpi" data-drill="saidasHoje"><span class="l">Meta de saídas hoje</span><span class="v">' + X.saidasHoje.length + ' / ' + X.metaSaida + '</span>' + barra(X.saidasHoje.length, X.metaSaida) + '<span class="k">entregues, retirados ou enviados</span></button>' +
+    kpi('urg', 'Urgentes para produzir', X.urg.length, 'atrasados ou vencem hoje', X.urg.length ? 'red' : '') +
+    kpi('produzir', 'A produzir de verdade', X.produzir.length, 'sem contar os que o comentário diz prontos') +
+    kpi('cap', 'Capacidade real', X.cap.med + '/dia', 'mediana dos últimos 10 dias úteis') +
+    '</div>' +
+    '<div class="grid21"><div class="panel"><h3>Estratégia do dia</h3><p class="note">Ordem sugerida para a reunião da manhã.</p><ol class="estr">' + passos.map(p => '<li data-drill="' + p[2] + '"><b>' + esc(p[0]) + '.</b> ' + p[1] + '</li>').join('') + '</ol>' +
+    '<h3 style="margin-top:16px">Semana</h3><p>' + semanaTxt + '</p>' + (X.vencidos.length ? '<p>Para zerar os <b>' + X.vencidos.length + '</b> atrasados em 5 dias úteis sem criar novos, a produção precisa entregar <b>' + X.porDiaZerar + ' pedidos por dia</b> (hoje faz ~' + X.cap.med + ').</p>' : '') + '</div>' +
+    '<div class="panel"><h3>Como a meta é calculada</h3><p class="note">Meta de prontos = a capacidade real (' + X.cap.med + ' por dia) ou o necessário para cobrir os urgentes (' + X.urg.length + '), limitado a 30% acima da capacidade (' + Math.ceil(X.cap.med * 1.3) + '). Sugestão de hoje: <b>' + X.sugProd + '</b>.</p><p class="note">Meta de saídas = pedidos prontos, pagos ou sem pagamento pendente, aguardando entrega, retirada ou envio. Sugestão de hoje: <b>' + X.sugSaida + '</b>.</p><p class="note">Pedido pronto conta quando o cartão entra numa lista de pronto. Saída conta quando vai para Finalizados ou quando um comentário diz entregue, retirado ou enviado.</p></div></div>' + editar +
+    '<h2>Para concluir hoje (' + X.lista.length + ')</h2><p class="note">' + (X.falta ? 'Faltam ' + X.falta + ' para a meta. Primeiro o que já está em produção, depois a fila A, atrasados e prazo mais curto primeiro.' : 'Meta de hoje já batida.') + '</p>' +
+    table('metaLista', X.lista, ['sev', 'pedido', 'etapa', 'setor', 'pessoas', 'prazo', 'link'], { sort: null, csv: true, title: 'Para concluir hoje' }) +
+    (X.soMover.length ? '<h2>Só falta mover no Trello (' + X.soMover.length + ')</h2><p class="note">O comentário mais recente diz que está pronto ou saiu, mas o cartão continua numa lista de produção. Confira e mova.</p>' + table('soMover', X.soMover, ['pedido', 'etapa', 'coment', 'link'], { csv: true, title: 'Só falta mover' }) : '');
+  if ($('#btnRelDia')) $('#btnRelDia').onclick = () => gerarRelatorio('hoje');
+  bindDrill(el, { prontosHoje: ['Ficaram prontos hoje', X.prontosHoje], saidasHoje: ['Saíram hoje', X.saidasHoje, ['pedido', 'saida', 'saidaem', 'pago', 'link']], urg: ['Urgentes para produzir', X.urg], produzir: ['A produzir de verdade', X.produzir], cap: ['Prontos nos últimos 10 dias úteis', all.filter(c => c.concl && X.cap.dias.includes(dayN(c.concl)))], soMover: ['Só falta mover no Trello', X.soMover, ['pedido', 'etapa', 'coment', 'link']], emProd: ['Em produção', X.emProd], filaA: ['Fila A: material na casa, nada impedindo', X.filaA], filaB: ['Fila B: material na casa, com pendência', X.filaB, ['pedido', 'falta', 'prazo', 'link']], pagPend: ['Prontos com pagamento pendente', X.pagPend, ['pedido', 'aguarda', 'pago', 'prazo', 'link']], liberados: ['Prontos liberados para sair', X.liberados, ['pedido', 'aguarda', 'pago', 'pronto', 'link']] });
+  const sv = $('#mtSalvar'); if (sv) sv.onclick = async () => { const v = { dia: X.hoje, producao: Math.max(1, parseInt($('#mtProd').value, 10) || X.sugProd), saida: Math.max(0, parseInt($('#mtSaida').value, 10) || 0), por: (window.USUARIO && window.USUARIO.nome) || '', em: Date.now() }; try { await db.doc('metas/config').set(v); METAS = v; render(); } catch (e) { $('#mtMsg').textContent = 'Não foi possível salvar.'; } };
+  const vt = $('#mtVoltar'); if (vt) vt.onclick = async () => { try { await db.doc('metas/config').set({}); METAS = {}; render(); } catch (e) { } };
+}
+
+/* ---------------- prontos x concluídos ---------------- */
+function vProntos(el) {
+  const R = perRange(); const all = filt(MODEL.cards, { noPeriod: true });
+  const inR = t => t != null && t >= R.a && t <= R.b;
+  const produzir = all.filter(c => c.status2 === 'produzir'); const soMover = all.filter(c => c.status2 === 'feito_coment');
+  const embalar = all.filter(c => c.status2 === 'embalar');
+  const prontos = all.filter(c => c.status2 === 'pronto'); const conc = all.filter(c => c.status2 === 'concluido' && inR(c.saida.t));
+  const prontosR = all.filter(c => inR(c.concl)); const embR = all.filter(c => inR(c.embalado));
+  // embalagem: etapa própria, fora dos operadores
+  const embSt = []; for (const c of all) for (const e of M.etapasOf(c, ['embalar'])) if (e.fim && inR(e.fim)) embSt.push(Object.assign(Object.create(c), { _et: e }));
+  const embH = embSt.map(x => M.horasUteis(x._et.ini, x._et.fim)); const embFila = embalar.map(c => c.stageSince ? M.horasUteis(c.stageSince, MODEL.now) : null).filter(x => x != null);
+  const quemEmb = {}; embR.forEach(c => { const k = c.embaladoPor || 'não registrado'; quemEmb[k] = (quemEmb[k] || 0) + 1; });
+  const porAg = {}; prontos.forEach(c => { porAg[c.aguarda] = (porAg[c.aguarda] || 0) + 1; });
+  const porTipo = {}; conc.forEach(c => { const k = M.SAIDA_N[c.saida.tipo] || c.saida.tipo; porTipo[k] = (porTipo[k] || 0) + 1; });
+  const hb = (obj, pre) => { const rows = Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v]) => '<div class="hb" data-drill="' + pre + esc(k) + '"><span class="lab">' + esc(k) + '</span><span class="bar"><i style="width:' + (100 * v / mx) + '%;background:var(--acc)"></i></span><b>' + v + '</b></div>').join('') || '<p class="note">Nenhum.</p>'; };
+  el.innerHTML = '<div class="dateline"><span class="note">Separa o que a produção ainda precisa fazer, o que ficou pronto e espera sair, e o que já foi concluído (entregue, retirado, enviado ou finalizado), usando as listas do Trello e os comentários dos cartões. Período: ' + esc(R.nome) + '.</span></div>' +
+    '<div class="kpis">' + kpi('produzir', 'A produzir de verdade', produzir.length, produzir.filter(c => c.vencido).length + ' atrasados', produzir.filter(c => c.vencido).length ? 'red' : '') +
+    kpi('soMover', 'Comentário diz pronto', soMover.length, 'cartão ainda em lista de produção', soMover.length ? 'amb' : '') +
+    kpi('prontosR', 'Prontos produção ' + R.nome, prontosR.length, 'entraram em Aguardando embalar ou depois', 'teal') +
+    kpi('embalar', 'Aguardando embalar', embalar.length, 'produção pronta, falta embalar', embalar.length ? 'amb' : '') +
+    kpi('embR', 'Embalados ' + R.nome, embR.length, 'pronto total: entraram em Pedidos prontos', 'teal') +
+    kpi('prontos', 'Prontos aguardando saída', prontos.length, prontos.filter(c => c.pay.block).length + ' com pagamento pendente') +
+    kpi('conc', 'Concluídos ' + R.nome, conc.length, 'entregues, retirados, enviados ou finalizados') + '</div>' +
+    '<div class="grid2"><div class="panel"><h3>Prontos: aguardando o quê</h3><p class="note">Pedidos com a produção terminada que ainda não saíram.</p>' + hb(porAg, 'ag:') + '</div>' +
+    '<div class="panel"><h3>Concluídos ' + esc(R.nome) + ': como saíram</h3><p class="note">Pela lista Finalizados ou pelo comentário (entregue, retirado, enviado).</p>' + hb(porTipo, 'tp:') + '</div></div>' +
+    '<h2>Embalagem</h2><p class="note">Etapa própria, separada dos operadores: do cartão entrar em "Pedido pronto - aguardando embalar" até ir para "Pedidos prontos".</p><div class="kpis">' +
+    kpi('embalar', 'Fila de embalar agora', embalar.length, embFila.length ? 'esperando há ' + hUt(median(embFila)) + ' (mediana)' : '', embalar.length ? 'amb' : '') +
+    kpi('embSt', 'Tempo para embalar', embH.length ? hUt(median(embH)).replace(/ \(.*\)/, '') : '—', embH.length ? 'mediana em horas úteis de ' + embH.length + ' pedidos ' + R.nome : 'nenhum embalado ' + R.nome) +
+    kpi('embR', 'Embalados ' + R.nome, embR.length, 'pronto total') + '</div>' +
+    (Object.keys(quemEmb).length ? '<div class="panel"><h3>Quem moveu para Pedidos prontos ' + esc(R.nome) + '</h3><p class="note">Quem clicou no Trello. Os ajudantes que embalaram entram pelo comentário FEITO: (ex.: "FEITO: BIA E DAVI - EMBALARAM 300 ECOBAGS") ou pelo campo Ajudante.</p>' + hb(quemEmb, 'emb:') + '</div>' : '') +
+    (soMover.length ? '<h2>Comentário diz que está pronto (' + soMover.length + ')</h2><p class="note">O comentário mais recente, feito depois que o cartão entrou na lista atual, diz pronto, feito, entregue ou enviado. É um indício: confira e mova o cartão.</p>' + table('pcSoMover', soMover, ['pedido', 'etapa', 'coment', 'prazo', 'link'], { csv: true, title: 'Comentário diz pronto' }) : '') +
+    '<h2>Prontos aguardando saída (' + prontos.length + ')</h2>' + table('pcProntos', prontos, ['pedido', 'aguarda', 'pago', 'pronto', 'prazo', 'coment', 'link'], { csv: true, title: 'Prontos aguardando saída' }) +
+    '<h2>Concluídos ' + esc(R.nome) + ' (' + conc.length + ')</h2>' + table('pcConc', conc, ['pedido', 'saida', 'saidaem', 'pago', 'pronto', 'link'], { csv: true, sort: { k: 'saidaem', d: -1 }, title: 'Concluídos' });
+  const map = { embR: ['Embalados ' + R.nome, embR, ['pedido', 'embalado', 'pronto', 'link']], embSt: ['Tempo para embalar ' + R.nome, embSt, ['emp', 'ped', 'cli', 'etini', 'etfim', 'etdur', 'etutil', 'link']], embalar: ['Aguardando embalar', embalar, ['pedido', 'espera', 'prazo', 'oper', 'link']], produzir: ['A produzir de verdade', produzir], soMover: ['Comentário diz pronto', soMover, ['pedido', 'etapa', 'coment', 'link']], prontosR: ['Ficaram prontos ' + R.nome, prontosR], prontos: ['Prontos aguardando saída', prontos, ['pedido', 'aguarda', 'pago', 'pronto', 'link']], conc: ['Concluídos ' + R.nome, conc, ['pedido', 'saida', 'saidaem', 'pago', 'link']] };
+  Object.keys(quemEmb).forEach(k => map['emb:' + k] = ['Movidos para Pedidos prontos por ' + k, embR.filter(c => (c.embaladoPor || 'não registrado') === k), ['pedido', 'embalado', 'pronto', 'link']]);
+  Object.keys(porAg).forEach(k => map['ag:' + k] = ['Prontos aguardando: ' + k, prontos.filter(c => c.aguarda === k), ['pedido', 'aguarda', 'pago', 'pronto', 'link']]);
+  Object.keys(porTipo).forEach(k => map['tp:' + k] = ['Concluídos: ' + k, conc.filter(c => (M.SAIDA_N[c.saida.tipo] || c.saida.tipo) === k), ['pedido', 'saida', 'saidaem', 'pago', 'link']]);
+  bindDrill(el, map);
+}
+
+/* ---------------- setores e equipe ---------------- */
+let EQUIPE = null, equipeLoading = false;
+async function loadEquipe() { if (equipeLoading || EQUIPE) return; equipeLoading = true; try { const d = db ? await db.doc('equipe/config').get() : null; EQUIPE = window.Equipe.valida(d && d.exists ? d.data() : null); } catch (e) { EQUIPE = window.Equipe.valida(null); } equipeLoading = false; if (MODEL) render(); }
+const eqAtual = () => EQUIPE || window.Equipe.valida(null);
+function pessoasTxt(c) { const p = window.Equipe.pessoasDe(eqAtual(), c); return { p, fz: p.fazendo.map(x => x.nome).join(', '), aj: p.ajudando.map(x => x.nome).join(', ') }; }
+function capGrupo(cards, setores) {
+  const m = MODEL; const d1 = dayN(m.now); const dias = []; for (let d = d1 - 1; dias.length < 10; d--) if (M.isBD(d)) dias.push(d);
+  const per = {}; dias.forEach(d => per[d] = 0);
+  for (const c of cards) if (c.concl && per[dayN(c.concl)] != null && c.setores.some(s => setores.includes(s))) per[dayN(c.concl)]++;
+  const v = dias.map(d => per[d]); return { med: Math.max(1, Math.round(median(v))), media: Math.round(v.reduce((a, b) => a + b, 0) / dias.length * 10) / 10 };
+}
+function planoGrupo(all, setores, nDias) {
+  const o = all.filter(c => c.status2 === 'produzir' && c.setores.some(s => setores.includes(s)));
+  const key = c => [c.vencido ? 0 : 1, c.due || 9e15, c.chegada || 0];
+  const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const emProd = o.filter(c => c.g === 'prod').sort(cmp), filaA = o.filter(c => c.fila === 'A').sort(cmp), filaB = o.filter(c => c.fila === 'B' || c.fila === 'D').sort(cmp);
+  const chegando = o.filter(c => c.g === 'pre' && c.prevCheg).sort(cmp), semMat = o.filter(c => c.g === 'pre' && !c.prevCheg);
+  const cap = capGrupo(all, setores); const K = cap.med; const dias = proxDias(nDias || 5);
+  const used = new Set(); const plan = dias.map(d => ({ d, itens: [] }));
+  // em produção entra primeiro; depois fila A, fila B (com pendência) e o que chega, a partir do dia seguinte à chegada
+  dias.forEach((d, i) => {
+    const disp = emProd.concat(filaA, filaB, chegando.filter(c => c.prevCheg.day < d)).filter(c => !used.has(c.id));
+    for (const c of disp) { if (plan[i].itens.length >= K) break; used.add(c.id); plan[i].itens.push({ c, atrasa: c.dueDay != null && c.dueDay < d, pend: c.fila === 'B' || c.fila === 'D', fut: c.g === 'pre' }); }
+  });
+  const sobra = emProd.concat(filaA, filaB, chegando).filter(c => !used.has(c.id));
+  return { o, emProd, filaA, filaB, chegando, semMat, cap, K, plan, sobra, venc: o.filter(c => c.vencido) };
+}
+function vSetores(el) {
+  if (!EQUIPE) loadEquipe();
+  const eq = eqAtual(); const all = filt(MODEL.cards, { noPeriod: true });
+  const usados = new Set(eq.grupos.flatMap(g => g.setores));
+  const outros = Object.keys(SECTOR_N).filter(s => !usados.has(s));
+  const grupos = eq.grupos.concat([{ id: 'outros', nome: 'Outros setores e sem setor', setores: outros, resp: eq.gerente, apoio: [], outros: true }]);
+  const P = grupos.map(g => Object.assign({ g }, planoGrupo(all, g.setores, 5)));
+  const item = x => { const pt = pessoasTxt(x.c); return '<li data-id="' + esc(x.c.id) + '" class="' + (x.atrasa ? 'risk' : '') + '"><b>' + esc(pedidoTxt(x.c)) + '</b> ' + esc(x.c.cliente) + '<span class="cr-m">' + (x.c.g === 'prod' ? '<span class="pill">em produção</span>' : '') + (x.pend ? '<span class="pill" title="' + esc((x.c.falta || []).join('; ')) + '">pendência: ' + esc(((x.c.falta || [])[0] || 'conferir').slice(0, 28)) + '</span>' : '') + (x.fut ? '<span class="pill og-transp">chega ' + esc(fmtD(M.dayStart(x.c.prevCheg.day) + 12 * 3600e3)) + '</span>' : '') + (pt.fz ? '<span class="pill og-estoque">fazendo: ' + esc(pt.fz) + '</span>' : '') + (pt.aj ? '<span class="pill">ajuda: ' + esc(pt.aj) + '</span>' : '') + '<span class="due' + (x.c.vencido ? ' v' : x.atrasa ? ' h' : '') + '">' + (x.c.due ? esc(fmtD(x.c.due)) : 'sem prazo') + '</span></span></li>'; };
+  const col = (t, itens, nota) => '<div class="sg-c"><h4>' + esc(t) + ' · ' + itens.length + (itens.length === 1 ? ' pedido' : ' pedidos') + '</h4>' + (nota ? '<p class="note">' + nota + '</p>' : '') + '<ol class="cr-l">' + (itens.map(item).join('') || '<li class="note" style="cursor:default">Nada programado.</li>') + '</ol></div>';
+  const painel = X => {
+    const g = X.g; const hoje = X.plan[0], amanha = X.plan[1], prox = X.plan.slice(2);
+    const atr = X.plan.reduce((n, p) => n + p.itens.filter(i => i.atrasa).length, 0);
+    return '<section class="panel sg" id="sg-' + esc(g.id) + '"><div class="sg-h"><div><h3>' + esc(g.nome) + '</h3><p class="note">' + (g.outros ? 'Técnicas sem equipe definida (' + esc(g.setores.map(s => SECTOR_N[s]).join(', ')) + '). Responsável: ' + esc(g.resp.join(', ') || 'gerente') : 'Responsável: <b>' + esc(g.resp.join(', ') || 'não definido') + '</b>' + (g.apoio.length ? ' · apoio se precisar: ' + esc(g.apoio.join(', ')) : '') + ' · técnicas: ' + esc(g.setores.map(s => SECTOR_N[s] || s).join(', '))) + '</p></div>' +
+      '<div class="sg-n"><span><b>' + X.o.length + '</b> a produzir</span><span><b>' + X.emProd.length + '</b> em produção</span><span><b class="' + (X.venc.length ? 'r' : '') + '">' + X.venc.length + '</b> atrasados</span><span><b>' + X.K + '</b>/dia capacidade</span></div></div>' +
+      (atr || X.sobra.length ? '<div class="banner" style="margin:10px 0">' + (atr ? atr + ' pedido(s) só cabem depois do prazo. ' : '') + (X.sobra.length ? X.sobra.length + ' não cabem nos próximos 5 dias úteis com a capacidade atual: reforçar com o apoio, hora extra ou terceirizar.' : '') + '</div>' : '') +
+      '<div class="sg-cols">' + col('Hoje · ' + diaNome(hoje.d), hoje.itens) + col('Amanhã · ' + diaNome(amanha.d), amanha.itens) + col('Próximos dias', prox.flatMap(p => p.itens.map(i => Object.assign({}, i, { dia: p.d }))), prox.map(p => diaNome(p.d)).join(', ')) + '</div>' +
+      (X.semMat.length ? '<p class="note" style="margin-top:8px">Mais ' + X.semMat.length + ' pedido(s) deste setor ainda sem material e sem previsão de chegada.</p>' : '') + '</section>';
+  };
+  // quem está fazendo
+  const abertos = all.filter(c => c.open && M.OPEN_G.has(c.g));
+  const porPessoa = new Map();
+  for (const c of abertos) { const p = window.Equipe.pessoasDe(eq, c); p.fazendo.forEach(x => { const r = porPessoa.get(x.nome) || { fz: [], aj: [] }; r.fz.push(c); porPessoa.set(x.nome, r); }); p.ajudando.forEach(x => { const r = porPessoa.get(x.nome) || { fz: [], aj: [] }; r.aj.push(c); porPessoa.set(x.nome, r); }); }
+  const todos = [...new Set(eq.grupos.flatMap(g => g.resp.concat(g.apoio)).concat(eq.ajudantes, eq.estoque, eq.gerente))];
+  const papel = n => { const r = []; eq.grupos.forEach(g => { if (g.resp.includes(n)) r.push(g.nome); if (g.apoio.includes(n)) r.push('apoio ' + g.nome); }); if (eq.ajudantes.includes(n)) r.push('ajudante'); if (eq.estoque.includes(n)) r.push('estoque'); if (eq.gerente.includes(n)) r.push('gerente geral'); return r.join(' · '); };
+  const linhas = todos.map(n => { const r = porPessoa.get(n) || { fz: [], aj: [] }; return '<tr><td><b>' + esc(n) + '</b><div class="note">' + esc(papel(n)) + '</div></td><td>' + (r.fz.map(c => '<a href="#" data-pid="' + esc(c.id) + '">' + esc(pedidoTxt(c)) + '</a>').join(', ') || '<span class="note">—</span>') + '</td><td>' + (r.aj.map(c => '<a href="#" data-pid="' + esc(c.id) + '">' + esc(pedidoTxt(c)) + '</a>').join(', ') || '<span class="note">—</span>') + '</td></tr>'; }).join('');
+  const comNome = abertos.filter(c => c.g === 'prod').filter(c => { const p = window.Equipe.pessoasDe(eq, c); return p.fazendo.length || p.ajudando.length; }).length;
+  const emProdTot = abertos.filter(c => c.g === 'prod').length;
+  el.innerHTML = '<div class="dateline"><span class="note">Distribuição sugerida dos pedidos por setor para hoje, amanhã e os próximos dias úteis, pela capacidade real de cada setor (mediana de pedidos prontos por dia nos últimos 10 dias úteis). Ordem: em produção, fila pronta, fila com pendência e o que chega, atrasados e prazo mais curto primeiro. É uma sugestão; nada é mudado no Trello.</span>' + (pode('equipe') ? '<a href="/configuracoes#equipe">Editar equipe</a>' : '') + '</div>' +
+    '<nav class="chips">' + P.map(X => '<a class="pill" href="#sg-' + esc(X.g.id) + '" data-sg="' + esc(X.g.id) + '">' + esc(X.g.nome) + ' · ' + X.o.length + '</a>').join('') + '</nav>' +
+    P.filter(X => !X.g.outros || X.o.length).map(painel).join('') +
+    '<h2>Quem está fazendo</h2><p class="note">' + comNome + ' de ' + emProdTot + ' pedidos em produção têm alguém registrado. Para registrar, a equipe escreve um comentário no cartão, por exemplo <b>FAZENDO: RUAN</b> e <b>AJUDANDO: BIA, DAVI</b>, ou adiciona a pessoa como membro do cartão. Vale o que foi escrito depois que o cartão entrou na etapa atual.</p>' +
+    '<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Fazendo</th><th>Ajudando</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  el.querySelectorAll('[data-pid]').forEach(a => a.onclick = e => { e.preventDefault(); openCard(a.dataset.pid); });
+  el.querySelectorAll('[data-sg]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById('sg-' + a.dataset.sg); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
+  el.querySelectorAll('.cr-l li[data-id]').forEach(li => li.onclick = () => openCard(li.dataset.id));
 }
 
 /* ---------------- gravações por técnica ---------------- */
@@ -715,16 +1018,34 @@ function vGravacoes(el) {
 const perSeg = () => '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div>';
 
 /* ---------------- relatório ---------------- */
-function relatorioHtml() {
-  const m = MODEL; const all = filt(m.cards, { noPeriod: true }); const o = all.filter(c => c.open && M.OPEN_G.has(c.g)); const R = perRange(); const inR = t => t != null && t >= R.a && t <= R.b;
+// relatório do dia: meta x realizado, o que ficou pronto e saiu, material que chegou e quem fez o quê hoje
+function relatorioDiaHtml(all) {
+  const X = metaDoDia(all); const hoje = X.hoje; const ehHoje = t => t != null && dayN(t) === hoje;
+  const chegou = all.filter(c => (c.entrouChegou || []).some(ehHoje));
+  const noFiltro = new Set(all); const regs = registrosTodos().filter(x => ehHoje(x._rg.t) && noFiltro.has(Object.getPrototypeOf(x)));
+  const pess = new Map(); for (const x of regs) for (const pp of x._rg.pessoas) { const q = pess.get(pp.nome) || { n: pp.nome, ped: new Set(), qtd: 0, aj: pp.papel === 'ajudante', tec: new Set() }; q.ped.add(x.id); q.qtd += x._rg.qtd || 0; (x._rg.tec || []).forEach(t => q.tec.add(SECTOR_N[t] || t)); pess.set(pp.nome, q); }
+  const tecDe = c => c.setores.filter(x => x !== 'ND').map(x => SECTOR_N[x] || x).join(', ');
+  const lin = (c, extra) => '<tr><td>' + esc(pedidoTxt(c)) + '</td><td>' + esc(c.empresa) + '</td><td>' + esc(c.cliente) + '</td><td>' + esc(tecDe(c)) + '</td><td>' + esc(extra || '') + '</td></tr>';
+  const tab = (rows, h5) => rows.length ? '<table><thead><tr><th>Pedido</th><th>Empresa</th><th>Cliente</th><th>Técnica</th><th>' + h5 + '</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<p class="n">Nenhum.</p>';
+  const pct = (v, mt) => mt ? Math.round(100 * v / mt) + '%' : '—';
+  return '<h2>Meta do dia</h2><div class="k"><div>Prontos produção hoje<b>' + X.prontosHoje.length + ' / ' + X.metaProd + '</b><span class="n">' + pct(X.prontosHoje.length, X.metaProd) + ' da meta' + (X.manual ? ', ajustada pela gestão' : ', sugerida') + '</span></div><div>Embalados hoje<b>' + all.filter(c => c.embalado && dayN(c.embalado) === hoje).length + '</b><span class="n">pronto total</span></div><div>Saídas hoje<b>' + X.saidasHoje.length + ' / ' + X.metaSaida + '</b><span class="n">' + pct(X.saidasHoje.length, X.metaSaida) + ' da meta</span></div><div>Em produção agora<b>' + X.emProd.length + '</b><span class="n">' + X.emProd.filter(c => c.vencido).length + (X.emProd.filter(c => c.vencido).length === 1 ? ' atrasado' : ' atrasados') + '</span></div><div>Material chegou hoje<b>' + chegou.length + '</b><span class="n">entradas em Material chegou/separado</span></div></div>' +
+    '<h2>Ficaram prontos hoje (' + X.prontosHoje.length + ')</h2>' + tab(X.prontosHoje.map(c => lin(c, fmtDT(c.concl).slice(-5))), 'Hora') +
+    '<h2>Saíram hoje (' + X.saidasHoje.length + ')</h2>' + tab(X.saidasHoje.map(c => lin(c, c.saida.tipo)), 'Como') +
+    '<h2>Material que chegou hoje (' + chegou.length + ')</h2>' + tab(chegou.map(c => lin(c, STAGES[c.stage] ? STAGES[c.stage].n : '')), 'Etapa agora') +
+    '<h2>Quem fez o quê hoje</h2>' + (pess.size ? '<table><thead><tr><th>Pessoa</th><th>Pedidos</th><th>Peças</th><th>Técnicas</th></tr></thead><tbody>' + [...pess.values()].sort((a, b) => b.ped.size - a.ped.size || b.qtd - a.qtd).map(q => '<tr><td>' + esc(q.n) + (q.aj ? ' <span class="n">(ajudante)</span>' : '') + '</td><td>' + q.ped.size + '</td><td>' + (q.qtd || '—') + '</td><td>' + esc([...q.tec].join(', ')) + '</td></tr>').join('') + '</tbody></table><p class="n">Pelos comentários FEITO: e pelos campos Operador/Ajudante e membros dos cartões.</p>' : '<p class="n">Ninguém registrou produção hoje (comentário FEITO: ou campos Operador/Ajudante).</p>') +
+    (X.lista.length ? '<h2>Ainda falta para bater a meta (' + X.falta + ')</h2>' + tab(X.lista.map(c => lin(c, c.vencido ? 'atrasado' : c.venceHoje ? 'vence hoje' : fmtD(c.due))), 'Prazo') : '');
+}
+function relatorioHtml(per) {
+  const m = MODEL; const all = filt(m.cards, { noPeriod: true }); const o = all.filter(c => c.open && M.OPEN_G.has(c.g)); const R = perRange(per); const inR = t => t != null && t >= R.a && t <= R.b; const dia = per === 'hoje';
   const P_ = previsao(all); const C = cronograma(all, 5);
   const qn = F.quadro === 'FG' ? 'Fortune Geral' : F.quadro === 'EV' ? 'Produção Evolute' : 'Fortune, RMB e Evolute';
   const acao = o.filter(c => c.sevN >= 3).sort((a, b) => b.urg - a.urg).slice(0, 20);
   const row = c => '<tr><td>' + esc(pedidoTxt(c)) + '</td><td>' + esc(c.cliente) + '</td><td>' + esc(c.vend || '') + '</td><td>' + esc(STAGES[c.stage].n) + '</td><td>' + esc(fmtD(c.due)) + (c.vencido ? ' (vencido)' : '') + '</td><td>' + esc((c.alertas || [])[0] ? c.alertas[0].txt : '') + '</td></tr>';
   const sec = Object.keys(SECTOR_N).map(s => ({ s, n: o.filter(c => c.setores.includes(s)).length, f: o.filter(c => c.setores.includes(s) && (c.fila === 'A' || c.fila === 'B')).length, p: all.filter(c => c.setores.includes(s) && inR(c.concl)).length })).filter(x => x.n || x.p);
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de produção ' + esc(fmtDY(m.now)) + '</title><style>body{font:13px/1.45 Inter,Arial,sans-serif;color:#1c1917;margin:28px;max-width:1000px}h1{font:400 28px Georgia,serif;margin:0}h2{font:400 20px Georgia,serif;margin:22px 0 6px;border-bottom:2px solid #c4673f;padding-bottom:3px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid #e5ded8;padding:5px 6px;text-align:left;vertical-align:top}th{font-size:10.5px;text-transform:uppercase;color:#6f6862}.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.k div{border:1px solid #e5ded8;border-radius:8px;padding:8px}.k b{display:block;font:400 26px Georgia,serif}.n{color:#6f6862;font-size:11.5px}.al{border:1px solid #b45309;background:#fdf6ea;padding:8px 10px;border-radius:8px}@media print{body{margin:10mm}}</style></head><body>' +
-    '<h1>Relatório de produção · ' + esc(qn) + '</h1><p class="n">Gerado em ' + esc(fmtDT(Date.now())) + ' (Brasília) a partir da leitura do Trello de ' + esc(fmtDT(RAW.fetchedAt)) + '. Período dos eventos: ' + esc(R.nome) + '.</p>' +
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de produção ' + esc(fmtDY(m.now)) + '</title><style>body{font:13px/1.45 Inter,Arial,sans-serif;color:#1c1917;margin:28px;max-width:1000px}h1{font:400 28px Georgia,serif;margin:0}h2{font:400 20px Georgia,serif;margin:22px 0 6px;border-bottom:2px solid #c4673f;padding-bottom:3px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid #e5ded8;padding:5px 6px;text-align:left;vertical-align:top}th{font-size:10.5px;text-transform:uppercase;color:#6f6862}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.k div{border:1px solid #e5ded8;border-radius:8px;padding:8px}.k b{display:block;font:400 26px Georgia,serif}.n{color:#6f6862;font-size:11.5px}.al{border:1px solid #b45309;background:#fdf6ea;padding:8px 10px;border-radius:8px}@page{size:A4;margin:12mm}@media print{body{margin:0}h2{break-after:avoid}tr,.k div{break-inside:avoid}}.lg{display:flex;gap:14px;align-items:center;margin-bottom:10px}.lg img{height:36px;width:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
+    '<div class="lg"><img src="' + location.origin + '/img/logo-fortune-dia.png" alt="Fortune Brindes"><img src="' + location.origin + '/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>' + '<h1>' + (dia ? 'Relatório do dia ' + esc(fmtDY(m.now)) : 'Relatório de produção') + ' · ' + esc(qn) + '</h1><p class="n">Gerado em ' + esc(fmtDT(Date.now())) + ' (Brasília) a partir da leitura do Trello de ' + esc(fmtDT(RAW.fetchedAt)) + '. Período dos eventos: ' + esc(R.nome) + '.</p>' +
     '<div class="k"><div>Em aberto<b>' + o.length + '</b></div><div>Atrasados<b>' + o.filter(c => c.vencido).length + '</b></div><div>Entraram ' + esc(R.nome) + '<b>' + all.filter(c => inR(c.created)).length + '</b></div><div>Ficaram prontos ' + esc(R.nome) + '<b>' + all.filter(c => inR(c.concl)).length + '</b></div></div>' +
+    (dia ? relatorioDiaHtml(all) : '') +
     ((P_.alertaHoje || P_.alertaAmanha) ? '<p class="al"><b>Alerta de carga:</b> hoje ' + P_.rows[0].carga + ' e amanhã ' + P_.rows[1].carga + ' pedidos vencem, para uma capacidade média de ' + P_.cap.med + ' por dia.</p>' : '') +
     '<h2>Pedidos que precisam de ação</h2><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Vendedor</th><th>Etapa</th><th>Prazo</th><th>Motivo</th></tr></thead><tbody>' + acao.map(row).join('') + '</tbody></table>' +
     '<h2>Previsão dos próximos 5 dias úteis</h2><table><thead><tr><th>Dia</th><th>Vencem</th><th>Com material</th><th>Sem material</th><th>Material previsto</th></tr></thead><tbody>' + P_.rows.slice(0, 5).map((r, i) => '<tr><td>' + esc(i === 0 ? 'Hoje (com atrasados)' : diaNome(r.d)) + '</td><td>' + r.carga + '</td><td>' + r.casa.length + '</td><td>' + r.sem.length + '</td><td>' + r.chega.length + '</td></tr>').join('') + '</tbody></table><p class="n">Capacidade média: ' + P_.cap.med + ' pedidos concluídos por dia útil (últimos 10 dias úteis).</p>' +
@@ -732,20 +1053,27 @@ function relatorioHtml() {
     '<h2>Por técnica de gravação</h2><table><thead><tr><th>Técnica</th><th>Em aberto</th><th>Na casa p/ fazer</th><th>Prontos ' + esc(R.nome) + '</th></tr></thead><tbody>' + sec.map(x => '<tr><td>' + esc(SECTOR_N[x.s]) + '</td><td>' + x.n + '</td><td>' + x.f + '</td><td>' + x.p + '</td></tr>').join('') + '</tbody></table>' +
     '<p class="n" style="margin-top:20px">Fonte: quadros FORTUNE GERAL e PRODUCAO EVOLUTE no Trello. Dias úteis sem descontar feriados.</p></body></html>';
 }
-async function gerarRelatorio() {
-  const html = relatorioHtml(); const name = 'relatorio-producao-' + fmtDY(Date.now()).replace(/\//g, '-') + '.html';
-  $('#dlg').classList.remove('drawer'); $('#dlgT').textContent = 'Relatório de produção'; $('#dlgCsv').style.display = 'none';
-  $('#dlgB').innerHTML = '<div class="toolbar"><button type="button" class="pri" id="relBaixar">Baixar relatório (abre no navegador e imprime em PDF)</button><button type="button" id="relImprimir">Imprimir</button></div><iframe id="relFrame" title="Relatório" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>';
+let REL_PER = 'hoje';
+async function gerarRelatorio(per) {
+  if (!pode('relatorio')) return;
+  if (per) REL_PER = per; if (!METAS) await loadMetas();
+  const html = relatorioHtml(REL_PER); const name = (REL_PER === 'hoje' ? 'relatorio-do-dia-' : 'relatorio-producao-') + fmtDY(Date.now()).replace(/\//g, '-') + '.html';
+  $('#dlg').classList.remove('drawer'); $('#dlgT').textContent = REL_PER === 'hoje' ? 'Relatório do dia' : 'Relatório de produção'; $('#dlgCsv').style.display = 'none';
+  $('#dlgB').innerHTML = '<div class="toolbar"><div class="seg" role="group" aria-label="Relatório">' + [['hoje', 'Do dia (hoje)'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => '<button type="button" data-rel="' + k + '" aria-pressed="' + (REL_PER === k) + '">' + n + '</button>').join('') + '</div><button type="button" class="pri" id="relBaixar">Baixar arquivo (HTML)</button><button type="button" id="relImprimir">Baixar PDF</button></div><iframe id="relFrame" title="Relatório" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>';
   $('#relFrame').srcdoc = html;
   $('#relBaixar').onclick = async () => { if (dl) { try { await dl.save({ filename: name, data: html }); return; } catch (e) { try { await dl.save({ filename: name, data: new Blob([html], { type: 'text/html' }) }); return; } catch (e2) { } } } toast('Não foi possível baixar nesta visualização.'); };
-  $('#relImprimir').onclick = () => { try { $('#relFrame').contentWindow.print(); } catch (e) { toast('Use o botão Baixar e imprima pelo navegador.'); } };
+  $('#dlgB').querySelectorAll('[data-rel]').forEach(b => b.onclick = () => gerarRelatorio(b.dataset.rel));
+  $('#relImprimir').onclick = () => { try { const w = $('#relFrame').contentWindow; w.document.title = name.replace(/\.html$/, ''); w.print(); } catch (e) { toast('Use o botão Baixar e imprima pelo navegador.'); } };
   if (!$('#dlg').open) $('#dlg').showModal();
 }
 
 /* ---------------- funil em kanban ---------------- */
+// empresa do pedido: cor própria para separar Fortune, Evolute e RMB na visão Juntos
+const empCls = c => 'e-' + (c.empresa === 'Evolute' ? 'ev' : c.empresa === 'RMB' ? 'rmb' : 'fo');
+const empTag = c => '<span class="eb ' + empCls(c) + '">' + esc(c.empresa) + '</span>';
 function kcard(c) {
   const due = c.due == null ? '<span class="due">sem prazo</span>' : '<span class="due' + (c.vencido ? ' v' : c.venceHoje ? ' h' : '') + '">' + (c.vencido ? c.diasAtraso + 'du atraso' : c.venceHoje ? 'hoje' : esc(fmtD(c.due))) + '</span>';
-  return '<button type="button" class="kc s-' + (c.sev || 'none') + '" data-id="' + esc(c.id) + '"><span class="t1"><span class="emp">' + esc(pedidoTxt(c)) + '</span>· ' + esc(c.empresa) + (c.esperaDU != null ? ' · ' + esc(esperaTxt(c)) + ' na etapa' : '') + '</span><span class="cli">' + esc(c.cliente || c.nome) + '</span><span class="t3">' + (c.vend ? avHtml(c.vend) : '') + c.setores.slice(0, 2).map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c.setores.length > 2 ? '<span class="pill">+' + (c.setores.length - 2) + '</span>' : '') + due + '</span></button>';
+  return '<button type="button" class="kc s-' + (c.sev || 'none') + ' ' + empCls(c) + '" data-id="' + esc(c.id) + '"><span class="t1"><span class="emp">' + esc(pedidoTxt(c)) + '</span>' + empTag(c) + (c.esperaDU != null ? '<span>' + esc(esperaTxt(c)) + ' na etapa</span>' : '') + '</span><span class="cli">' + esc(c.cliente || c.nome) + '</span><span class="t3">' + (c.vend ? avHtml(c.vend) : '') + c.setores.slice(0, 2).map(s => '<span class="pill">' + esc(SECTOR_N[s]) + '</span>').join('') + (c.setores.length > 2 ? '<span class="pill">+' + (c.setores.length - 2) + '</span>' : '') + due + '</span></button>';
 }
 function vFunil(el) {
   const m = MODEL; const G = [['pre', 'Antes do material'], ['casa', 'Material na empresa'], ['prod', 'Em produção'], ['bloq', 'Pendente'], ['concl', 'Pronto, aguardando entrega']];
@@ -759,7 +1087,7 @@ function vFunil(el) {
       return '<section class="kb-col" aria-label="' + esc(STAGES[s].n) + '"><div class="kb-ch"><b>' + esc(STAGES[s].n) + '</b>' + (vv ? '<span class="r">' + vv + ' atras.</span>' : '') + '<span class="c">' + xs.length + '</span></div><div class="kb-body">' + xs.slice(0, LIM).map(kcard).join('') + (xs.length > LIM ? '<button type="button" class="kb-more" data-more="' + s + '">Ver todos os ' + xs.length + '</button>' : '') + '</div></section>';
     }).join('') + '</div></div>';
   }).join('');
-  el.innerHTML = '<div class="dateline"><span class="note">Cada coluna é uma etapa do Trello. A faixa colorida do cartão mostra a gravidade; dentro da coluna, os mais urgentes ficam em cima. Clique num cartão para abrir a ficha do pedido.' + esc(periodTxt()) + '</span><span class="legend"><span><i style="background:var(--cla)"></i>Crítico</span><span><i style="background:#e8836f"></i>Alto</span><span><i style="background:var(--amb)"></i>Médio</span><span><i style="background:#b8aea6"></i>Baixo</span></span></div>' +
+  el.innerHTML = '<div class="dateline"><span class="note">Cada coluna é uma etapa do Trello. A faixa colorida à esquerda mostra a gravidade e a de cima, a empresa; dentro da coluna, os mais urgentes ficam em cima. Clique num cartão para abrir a ficha do pedido.' + esc(periodTxt()) + '</span><span class="legend"><span><i style="background:var(--cla)"></i>Crítico</span><span><i style="background:#e8836f"></i>Alto</span><span><i style="background:var(--amb)"></i>Médio</span><span><i style="background:#b8aea6"></i>Baixo</span><span class="eb e-fo">Fortune</span><span class="eb e-ev">Evolute</span><span class="eb e-rmb">RMB</span></span></div>' +
     (cs.length ? '<div class="kb-wrap"><div class="kb-groups">' + html + '</div></div>' : '<p class="note">Nenhum pedido com estes filtros.</p>');
   el.querySelectorAll('[data-more]').forEach(b => b.onclick = e => { e.stopPropagation(); openList(STAGES[b.dataset.more].n, more[b.dataset.more]); });
 }
@@ -805,7 +1133,130 @@ function vPedidos(el) {
   $('#chkConcl').onchange = e => { LS.set('painel.inclConcl', e.target.checked); render(); };
 }
 
+/* ---------------- previsão de chegada do material ---------------- */
+// Pedidos esperando material de compra: listas de compras/comprado/aguardando chegar/pendência de mercadoria,
+// ou qualquer pedido antes do material que tenha previsão escrita ou informação de transporte.
+const MAT_STAGES = new Set(['compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
+function previsaoMat(o) {
+  const m = MODEL, hoje = dayN(m.now); let amanha = hoje + 1; while (!M.isBD(amanha)) amanha++;
+  const lim = M.addBD(hoje, 5);
+  const esp = o.filter(c => c.g === 'pre' && (MAT_STAGES.has(c.stage) || c.prevCheg || (c.logist && c.logist.k)));
+  for (const c of esp) {
+    const p = c.prevCheg, lk = c.logist ? c.logist.k : '';
+    if (!p) c._pv = { k: 'sem', ord: 8, cls: 'medio', txt: 'Sem previsão escrita' };
+    else if (p.day < hoje) c._pv = { k: 'vencida', ord: 0, cls: lk === 'coletado' || lk === 'entregue' ? 'medio' : 'alto', txt: 'Previsão era ' + fmtD(M.dayStart(p.day) + 12 * 3600e3) + ' e não chegou (' + M.bdBetween(M.dayStart(p.day) + 12 * 3600e3, m.now) + ' du)' };
+    else if (p.day === hoje) c._pv = { k: 'hoje', ord: 1, cls: 'baixo', txt: 'Previsto para hoje' };
+    else if (p.day === amanha) c._pv = { k: 'amanha', ord: 2, cls: 'baixo', txt: 'Previsto para amanhã' };
+    else if (p.day <= lim) c._pv = { k: 'prox', ord: 3, cls: 'baixo', txt: 'Previsto para ' + diaNome(p.day) };
+    else c._pv = { k: 'depois', ord: 4, cls: 'baixo', txt: 'Previsto para ' + fmtD(M.dayStart(p.day) + 12 * 3600e3) };
+    if (lk === 'falta') { c._pv.cls = 'alto'; c._pv.txt += ' · em falta no fornecedor'; }
+  }
+  const by = k => esp.filter(c => c._pv.k === k);
+  // já chegaram hoje (entraram no estoque/produção hoje vindo de antes do material)
+  const chegaramHoje = filt(m.cards, { noPeriod: true }).filter(c => (c.entrouChegou || []).some(x => dayN(x.t) === hoje));
+  // histórico: pedidos cujo material chegou na janela lida e tinham previsão escrita antes de chegar
+  const hist = filt(m.cards, { noPeriod: true }).filter(c => c.prevHist && c.chegada >= m.wStart);
+  const noDia = hist.filter(c => c.prevHist.chegou === c.prevHist.day), antes = hist.filter(c => c.prevHist.antes), atras = hist.filter(c => c.prevHist.chegou > c.prevHist.day);
+  const atrasoMed = atras.length ? median(atras.map(c => c.prevHist.atrasoDU)) : null;
+  const pOk = hist.length ? (noDia.length + antes.length) / hist.length : null;
+  // próximos dias úteis com previsão
+  const dias = []; for (let d = hoje; dias.length < 6; d++) if (M.isBD(d) || d === hoje) dias.push(d);
+  const porDia = dias.map(d => ({ d, cs: esp.filter(c => c.prevCheg && c.prevCheg.day === d) }));
+  const venc = by('vencida');
+  return { esp, by, hoje, amanha, chegaramHoje, hist, noDia, antes, atras, atrasoMed, pOk, porDia, venc,
+    vencCol: venc.filter(c => c.logist && (c.logist.k === 'coletado' || c.logist.k === 'entregue')), vencFor: venc.filter(c => !c.logist || !['coletado', 'entregue'].includes(c.logist.k)) };
+}
+function previsaoMatHtml(X) {
+  const pc = v => Math.round(100 * v) + '%';
+  const est = n => X.pOk != null && X.hist.length >= 8 && n ? ' · pelo histórico, cerca de ' + Math.round(n * X.pOk) + ' devem chegar no dia' : '';
+  const colsP = ['pedido', 'prevst', 'logist', 'etapa', 'setor', 'prazo', 'link'];
+  const hojeN = X.by('hoje').length, amN = X.by('amanha').length;
+  return '<h2 id="mt-prev">Previsão de chegada de material</h2><p class="note">Pedidos esperando material comprado. A data vem do que está escrito no cartão ("PREVISÃO DE CHEGADA DIA 14-12"), sempre a mais recente. O transporte vem do campo STE e do último comentário sobre fornecedor ou transportadora ("AGUARDANDO TRANSPORTADORA COLETAR", "TRANSPORTADORA COLETOU"). "Chegou" só conta quando o cartão é movido para o estoque.</p>' +
+    '<div class="kpis">' + kpi('pv_chegou', 'Já chegaram hoje', X.chegaramHoje.length, 'entraram hoje em Estoque - Material chegou/separado', 'teal') +
+    kpi('pv_hoje', 'Previstos para hoje', hojeN, 'ainda não chegaram' + est(hojeN), hojeN ? 'amb' : '') +
+    kpi('pv_amanha', 'Previstos para amanhã', amN, diaNome(X.amanha) + est(amN), '') +
+    kpi('pv_prox', 'Próximos 5 dias úteis', X.by('prox').length, 'depois de amanhã até ' + fmtD(M.dayStart(M.addBD(X.hoje, 5)) + 12 * 3600e3), '') +
+    kpi('pv_venc', 'Previsão vencida', X.venc.length, X.vencCol.length + ' já coletados pela transportadora · ' + X.vencFor.length + ' sem coleta registrada', X.venc.length ? 'red' : '') +
+    kpi('pv_sem', 'Sem previsão escrita', X.by('sem').length, 'comprar ou cobrar a data do fornecedor', X.by('sem').length ? 'amb' : '') + '</div>' +
+    '<div class="grid2"><div class="panel"><h3>Chegadas previstas por dia</h3><table class="stack"><thead><tr><th>Dia</th><th>Pedidos</th><th>Peças (descr.)</th><th>Já coletados</th><th>Setores</th></tr></thead><tbody>' +
+    '<tr data-drill="pv_venc" class="clk"><td><b>Atrasados</b> (previsão já passou)</td><td class="n">' + X.venc.length + '</td><td class="n">' + X.venc.reduce((a, c) => a + (c.qtd || 0), 0).toLocaleString('pt-BR') + '</td><td class="n">' + X.vencCol.length + '</td><td>' + esc([...new Set(X.venc.flatMap(c => c.setores))].filter(s => s !== 'ND').map(s => SECTOR_N[s]).join(', ')) + '</td></tr>' +
+    X.porDia.map((r, i) => '<tr data-drill="pv_d' + i + '" class="clk"><td>' + esc(i === 0 ? 'Hoje · ' + diaNome(r.d) : diaNome(r.d)) + '</td><td class="n">' + r.cs.length + '</td><td class="n">' + r.cs.reduce((a, c) => a + (c.qtd || 0), 0).toLocaleString('pt-BR') + '</td><td class="n">' + r.cs.filter(c => c.logist && ['coletado', 'entregue'].includes(c.logist.k)).length + '</td><td>' + esc([...new Set(r.cs.flatMap(c => c.setores))].filter(s => s !== 'ND').map(s => SECTOR_N[s]).join(', ')) + '</td></tr>').join('') +
+    '</tbody></table><p class="note">Clique numa linha para ver os pedidos. Peças = quantidade escrita na descrição do cartão, quando há.</p></div>' +
+    '<div class="panel"><h3>As previsões costumam se cumprir?</h3>' + (X.hist.length ? '<dl class="kv"><dt>Pedidos medidos</dt><dd>' + X.hist.length + ' com previsão escrita antes de o material chegar (últimos ' + MODEL.windowDays + ' dias)</dd>' +
+      '<dt>Chegou no dia previsto</dt><dd><button type="button" class="lnk" data-drill="pv_hdia">' + X.noDia.length + ' (' + pc(X.noDia.length / X.hist.length) + ')</button></dd>' +
+      '<dt>Chegou antes</dt><dd><button type="button" class="lnk" data-drill="pv_hantes">' + X.antes.length + ' (' + pc(X.antes.length / X.hist.length) + ')</button></dd>' +
+      '<dt>Chegou depois</dt><dd><button type="button" class="lnk" data-drill="pv_hatras">' + X.atras.length + ' (' + pc(X.atras.length / X.hist.length) + ')</button>' + (X.atrasoMed != null ? ' · atraso mediano de ' + X.atrasoMed + ' du' : '') + '</dd></dl>' +
+      '<p class="note">Compara a última previsão escrita antes da chegada com o dia em que o cartão foi movido para o estoque. Se o estoque move o cartão um dia depois de receber, o atraso aparece maior do que foi.</p>' : '<p class="note">Ainda não há pedidos com previsão escrita e chegada registrada no período lido.</p>') +
+    '<h3>Transporte dos que esperam material</h3><div id="hbLog"></div></div></div>' +
+    '<div class="toolbar">' + csvBtn('pvTodos') + '</div>' + table('pvTodos', X.esp.slice().sort((a, b) => a._pv.ord - b._pv.ord || ((a.prevCheg || {}).day || 9e9) - ((b.prevCheg || {}).day || 9e9)), colsP, { sort: null, title: 'Esperando material', csv: true });
+}
+function previsaoMatBind(el, X, D) {
+  const colsP = ['pedido', 'prevst', 'logist', 'etapa', 'setor', 'prazo', 'link'], colsH = ['pedido', 'prevcheg', 'chegou', 'setor', 'link'];
+  Object.assign(D, { pv_chegou: ['Entraram hoje em Estoque - Material chegou/separado', X.chegaramHoje, ['pedido', 'entrouch', 'etapa', 'setor', 'prazo', 'link']], pv_hoje: ['Material previsto para hoje', X.by('hoje'), colsP], pv_amanha: ['Material previsto para amanhã', X.by('amanha'), colsP],
+    pv_prox: ['Material previsto nos próximos dias', X.by('prox'), colsP], pv_venc: ['Previsão de chegada vencida', X.venc, colsP], pv_sem: ['Esperando material sem previsão escrita', X.by('sem'), colsP],
+    pv_hdia: ['Chegaram no dia previsto', X.noDia, colsH], pv_hantes: ['Chegaram antes do previsto', X.antes, colsH], pv_hatras: ['Chegaram depois do previsto', X.atras, colsH] });
+  X.porDia.forEach((r, i) => { D['pv_d' + i] = ['Material previsto para ' + diaNome(r.d), r.cs, colsP]; });
+  const LK = ['falta', 'fornecedor', 'aguard_coleta', 'coletado', 'entregue', ''];
+  const box = el.querySelector('#hbLog'); if (!box) return;
+  box.innerHTML = hbars(LK.map(k => ({ key: k || 'nd', label: M.LOG_N[k], parts: [{ name: 'pedidos', v: X.esp.filter(c => (c.logist ? c.logist.k : '') === k).length, color: k === 'falta' ? 'var(--cla)' : k === 'coletado' || k === 'entregue' ? 'var(--teal)' : 'var(--amb)' }] })));
+  box.querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { const k = b.dataset.hb === 'nd' ? '' : b.dataset.hb; openList('Transporte: ' + M.LOG_N[k], X.esp.filter(c => (c.logist ? c.logist.k : '') === k), colsP); });
+}
+
+/* entradas na lista ESTOQUE - MATERIAL CHEGOU/SEPARADO (é o que conta como material que chegou em casa) */
+function chegouLista() {
+  const m = MODEL, R = perRange(), cs = filt(m.cards, { noPeriod: true });
+  const ent = []; for (const c of cs) for (const x of c.entrouChegou || []) if (x.t >= R.a && x.t <= R.b) ent.push(Object.assign(Object.create(c), { _ech: x }));
+  const COMPRA = new Set(['compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
+  const pulou = cs.filter(c => c.chegada && c.chegada >= R.a && c.chegada <= R.b && COMPRA.has(c.chegadaDe) && !(c.entrouChegou || []).length);
+  return { R, ent, pulou };
+}
+// movimentos do estoque: tudo o que entrou e saiu de "Material chegou/separado" e o que pulou o estoque, com hora e quem moveu
+const EST_ANTES = new Set(['entrada', 'pagamento', 'pedido', 'compras', 'comprado', 'aguard_chegada', 'pendencia_merc']);
+const EST_DEPOIS = new Set(['fila_producao', 'em_producao', 'embalar', 'pronto', 'pronto_cliente', 'expedicao', 'finalizado']);
+const contaEst = by => { const ks = (eqAtual().contasEstoque || []).map(window.Equipe.norm); const u = window.Equipe.norm(by || ''); return !!u && ks.some(k => k && (u === k || u.includes(k))); };
+function estoqueMov() {
+  const m = MODEL, R = perRange(), cs = filt(m.cards, { noPeriod: true }); const rows = [];
+  for (const c of cs) {
+    const ms = c.moves || [];
+    ms.forEach((x, i) => {
+      if (x.t < R.a || x.t > R.b || x.from === x.to) return;
+      let tipo = null, dur = null;
+      if (x.to === 'material_chegou') tipo = 'entrou';
+      else if (x.from === 'material_chegou') { tipo = 'saiu'; for (let j = i - 1; j >= 0; j--) if (ms[j].to === 'material_chegou') { dur = x.t - ms[j].t; break; } }
+      else if (EST_ANTES.has(x.from) && EST_DEPOIS.has(x.to)) tipo = 'pulou';
+      // regra (Ronaldo, 16/12): só o estoque tira de Material chegou; pular o estoque é sempre fora da regra
+      const fora = tipo === 'pulou' || (tipo === 'saiu' && EST_DEPOIS.has(x.to) && !contaEst(x.by));
+      if (tipo) rows.push(Object.assign(Object.create(c), { _mv: { tipo, t: x.t, by: x.by || 'não registrado', de: x.fromN || '', para: x.toN || '', dur, fora } }));
+    });
+  }
+  rows.sort((a, b) => b._mv.t - a._mv.t);
+  // material em casa que nunca deu entrada no estoque: aguardando produção sem passar por Material chegou
+  const semEntrada = filt(m.open).filter(c => c.stage === 'fila_producao' && !(c.entrouChegou || []).length && c.chegadaDe && EST_ANTES.has(c.chegadaDe));
+  return { R, rows, semEntrada };
+}
+const MV_N = { entrou: 'Entrou no estoque', saiu: 'Saiu do estoque', pulou: 'Pulou o estoque' };
+function estoqueMovHtml(X) {
+  const n = k => X.rows.filter(r => r._mv.tipo === k);
+  const quem = {}; X.rows.filter(r => r._mv.fora).forEach(r => { quem[r._mv.by] = (quem[r._mv.by] || 0) + 1; });
+  const quemS = {}; n('saiu').forEach(r => { quemS[r._mv.by] = (quemS[r._mv.by] || 0) + 1; });
+  const lst = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<b>' + esc(k) + '</b> ' + v).join(' · ') || '—';
+  return '<h2 id="mt-mov">Movimentos do estoque ' + esc(X.R.nome) + '</h2><p class="note">Cada vez que um cartão entrou ou saiu da lista <b>ESTOQUE - MATERIAL CHEGOU/SEPARADO</b>, e cada pedido que foi das compras direto para produção sem passar por ela, com a hora e quem moveu no Trello. Saída do estoque = o material foi tirado para ser feito.</p>' +
+    '<div class="kpis">' + kpi('mv_entrou', 'Entraram no estoque', n('entrou').length, X.R.nome, 'teal') + kpi('mv_saiu', 'Saíram do estoque', n('saiu').length, 'foram para produção ou outra lista') +
+    kpi('mv_pulou', 'Pularam o estoque', n('pulou').length, 'das compras direto para produção', n('pulou').length ? 'red' : '') +
+    kpi('mv_fora', 'Fora da regra', X.rows.filter(r => r._mv.fora).length, 'pulou o estoque ou outra pessoa tirou', X.rows.some(r => r._mv.fora) ? 'red' : '') + kpi('mv_sem', 'Aguardando produção sem entrada no estoque', X.semEntrada.length, 'agora, sem registro de chegada', X.semEntrada.length ? 'amb' : '') + '</div>' +
+    '<div class="panel"><p><b>Regra:</b> o material sai do estoque para ser feito. Só as contas do estoque (' + esc((eqAtual().contasEstoque || []).join(', ') || 'nenhuma definida') + ') tiram o cartão de Material chegou para Aguardando produção. Ninguém leva das compras direto para produção.' + (pode('equipe') ? ' <a href="/configuracoes#equipe">Mudar as contas</a>' : '') + '</p><p><b>Fora da regra, por quem moveu:</b> ' + lst(quem) + '</p><p><b>Quem tirou do estoque:</b> ' + lst(quemS) + '</p></div>' +
+    (X.rows.length ? table('estMov', X.rows, ['mvtipo', 'mvquando', 'mvquem', 'emp', 'pedido', 'mvde', 'mvpara', 'mvdur', 'origem', 'link'], { sort: null, csv: true, title: 'Movimentos do estoque' }) : '<p class="note">Nenhum movimento ' + esc(X.R.nome) + '.</p>');
+}
+function chegouListaHtml(X) {
+  const emp = ['Fortune', 'RMB', 'Evolute'];
+  return '<h2 id="mt-chegou">Material que chegou em casa ' + esc(X.R.nome) + '</h2><p class="note">Conta cada cartão que entrou na lista <b>ESTOQUE - MATERIAL CHEGOU/SEPARADO</b> (nos dois quadros) no período, mesmo que já tenha seguido para produção. Horário de Brasília.</p>' +
+    '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="kpis">' + kpi('ch_all', 'Entraram na lista', X.ent.length, X.R.nome, 'teal') + emp.map(e => kpi('ch_' + e, e, X.ent.filter(c => c.empresa === e).length, 'entraram ' + X.R.nome, '')).join('') +
+    kpi('ch_pulou', 'Chegaram sem passar pela lista', X.pulou.length, 'saíram de compras/aguardando chegar direto para produção', X.pulou.length ? 'amb' : '') + '</div>' +
+    (X.ent.length ? table('chLista', X.ent.slice().sort((a, b) => b._ech.t - a._ech.t), ['emp', 'pedido', 'entrouch', 'etapa', 'setor', 'prazo', 'link'], { sort: null, title: 'Entraram em Material chegou', csv: true }) : '<p class="note">Nenhum cartão entrou nessa lista ' + esc(X.R.nome) + '.</p>');
+}
 function vMaterial(el) {
+  if (!EQUIPE) loadEquipe();
   const m = MODEL; const o = filt(m.open);
   const Q = { A: o.filter(c => c.fila === 'A'), B: o.filter(c => c.fila === 'B'), C: o.filter(c => c.fila === 'C'), D: o.filter(c => c.fila === 'D') };
   const cols = ['emp', 'ped', 'cli', 'origem', 'setor', 'etapa', 'evid', 'cheg', 'lib', 'falta', 'prazo', 'vend', 'link'];
@@ -819,7 +1270,9 @@ function vMaterial(el) {
   const colsCasa = ['sev', 'pedido', 'origem', 'chegou', 'nacasa', 'prazo'];
   const D0 = { casaSem: ['Material na casa para fazer', casaSem, colsCasa] }; OG.forEach(k => { D0['o_' + k] = [M.ORIG_N[k] + ': na casa para fazer', casaSem.filter(c => c.origem.k === k), colsCasa]; });
   D0.prontos = ['Ficaram prontos ' + R.nome, prontos, ['pedido', 'chegou', 'pronto', 'ciclo']];
-  el.innerHTML = '<div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
+  const PV = previsaoMat(o);
+  const CL = chegouLista(); const MV = estoqueMov();
+  el.innerHTML = '<div class="chips" role="navigation" aria-label="Partes desta aba"><a class="chip" href="#mt-prev">Previsão de chegada</a><a class="chip" href="#mt-chegou">Chegou em casa</a><a class="chip" href="#mt-mov">Movimentos do estoque</a><a class="chip" href="#mt-casa">Na casa para fazer</a></div>' + previsaoMatHtml(PV) + chegouListaHtml(CL) + estoqueMovHtml(MV) + '<h2 id="mt-casa">Material na casa</h2><div class="dateline"><span class="note">Material na casa = o cartão passou pelo estoque (material chegou/separado) ou tem campo ou etiqueta de material recebido, e a produção ainda não começou. A data de chegada vem da movimentação do cartão no Trello; quando não há movimentação registrada, a tela diz por quê.</span></div>' +
     '<div class="kpis">' + kpi('casaSem', 'Na casa para fazer', casaSem.length, casaSem.filter(c => c.vencido).length + ' já vencidos', 'teal') + kpi('o_estoque', 'Do estoque próprio', casaSem.filter(c => c.origem.k === 'estoque').length, 'campo/etiqueta Estoque ou foi direto ao estoque', '') + kpi('o_transp', 'Chegou de fornecedor', casaSem.filter(c => c.origem.k === 'transp').length, 'passou por compras / transportadora', '') + kpi('o_cliente', 'Material do cliente', casaSem.filter(c => c.origem.k === 'cliente').length, 'campo/etiqueta Do cliente', '') + kpi('o_nd', 'Origem não registrada', casaSem.filter(c => c.origem.k === 'nd').length, 'conferir no cartão', casaSem.some(c => c.origem.k === 'nd') ? 'amb' : '') + kpi('prontos', 'Ficaram prontos', prontos.length, R.nome + (ciclos.length ? ' · mediana de ' + median(ciclos) + ' du da chegada ao pronto' : ''), 'teal') + '</div>' +
     '<h2>Material na casa para fazer (' + casaSem.length + ')</h2><p class="note">Ordenado pela chegada mais antiga. "du" = dias úteis.</p><div class="chips" id="ogChips">' + [['', 'Todas as origens']].concat(OG.map(k => [k, M.ORIG_N[k]])).map(([k, n]) => '<button type="button" data-og="' + k + '" aria-pressed="' + ((window.__og || '') === k) + '">' + esc(n) + ' (' + (k ? casaSem.filter(c => c.origem.k === k).length : casaSem.length) + ')</button>').join('') + '</div><div class="toolbar">' + csvBtn('casaSem') + '</div>' +
     table('casaSem', window.__og ? casaSem.filter(c => c.origem.k === window.__og) : casaSem, colsCasa, { sort: null, title: 'Material na casa para fazer', csv: true }) +
@@ -837,7 +1290,200 @@ function vMaterial(el) {
   $('#hbIdade').querySelectorAll('[data-hb]').forEach(b => b.onclick = () => { const bd = bands.find(x => x[2] === b.dataset.hb); openList('Esperando ' + bd[2], casaAll.filter(c => c.esperaDU >= bd[0] && c.esperaDU <= bd[1]), cols); });
   el.querySelectorAll('[data-og]').forEach(b => b.onclick = () => { window.__og = b.dataset.og; render(); });
   el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  previsaoMatBind(el, PV, D0);
+  const colsCh = ['emp', 'pedido', 'entrouch', 'etapa', 'setor', 'prazo', 'link'];
+  Object.assign(D0, { ch_all: ['Entraram em Material chegou ' + CL.R.nome, CL.ent, colsCh], ch_pulou: ['Chegaram sem passar por Material chegou ' + CL.R.nome, CL.pulou, ['emp', 'pedido', 'pulou', 'etapa', 'setor', 'link']] });
+  ['Fortune', 'RMB', 'Evolute'].forEach(e => { D0['ch_' + e] = ['Entraram em Material chegou · ' + e, CL.ent.filter(c => c.empresa === e), colsCh]; });
+  el.querySelectorAll('a.chip[href^="#mt-"]').forEach(a => a.onclick = ev => { ev.preventDefault(); const t = el.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  { const mc = ['mvtipo', 'mvquando', 'mvquem', 'pedido', 'mvde', 'mvpara', 'mvdur', 'link']; ['entrou', 'saiu', 'pulou'].forEach(k => { D0['mv_' + k] = [MV_N[k] + ' ' + MV.R.nome, MV.rows.filter(r => r._mv.tipo === k), mc]; }); D0.mv_fora = ['Fora da regra ' + MV.R.nome, MV.rows.filter(r => r._mv.fora), mc]; D0.mv_sem = ['Aguardando produção sem entrada no estoque', MV.semEntrada, ['emp', 'pedido', 'pulou', 'origem', 'etapa', 'link']]; }
   bindDrill(el, Object.assign(D0, { A: ['Fila A', Q.A, cols], B: ['Fila B', Q.B, cols], C: ['Fila C', Q.C], D: ['Fila D', Q.D, cols] }));
+}
+
+/* ---------------- produção por turno ---------------- */
+// Cada passagem pela lista "Em produção" vira um registro: entrada = início, saída = fim. Horário de Brasília.
+function turnosDados() {
+  const m = MODEL, R = perRange(); const cs = filt(m.cards, { noPeriod: true });
+  const st = []; for (const c of cs) for (const p of c.producoes || []) st.push(Object.assign(Object.create(c), { _st: p }));
+  const ini = st.filter(x => x._st.ini >= R.a && x._st.ini <= R.b);
+  const fins = st.filter(x => x._st.fim && x._st.fim >= R.a && x._st.fim <= R.b);
+  // movimentos em lote: 4 ou mais cartões movidos para "Em produção" pela mesma pessoa em até 3 minutos
+  const lote = new Set(); const srt = ini.slice().sort((a, b) => a._st.ini - b._st.ini);
+  for (let i = 0; i < srt.length; i++) { const g = srt.filter(y => y._st.porIni === srt[i]._st.porIni && y._st.ini >= srt[i]._st.ini && y._st.ini - srt[i]._st.ini <= 180e3); if (g.length >= 4) g.forEach(y => lote.add(y)); }
+  // concluídos no período que não passaram por "Em produção" (sem horário de início)
+  const semIni = cs.filter(c => c.concl && c.concl >= R.a && c.concl <= R.b && !(c.producoes || []).length);
+  return { R, st, ini, fins, lote, semIni };
+}
+/* ---------------- tempo entre etapas (mudanças de lista) ---------------- */
+let ETP_SEL = 'todas';
+function vEtapas(el) {
+  const R = perRange(); const cs = filt(MODEL.cards, { noPeriod: true });
+  const all = []; for (const c of cs) for (const e of M.etapasOf(c)) all.push(Object.assign(Object.create(c), { _et: e }));
+  const saiu = all.filter(x => x._et.fim && x._et.fim >= R.a && x._et.fim <= R.b);
+  const agora = all.filter(x => !x._et.fim && x.open && x.stage === x._et.st);
+  const ut = x => M.horasUteis(x._et.ini, x._et.fim || MODEL.now);
+  const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  const cards = M.ETAPAS_T.map(st => { const s = saiu.filter(x => x._et.st === st), a = agora.filter(x => x._et.st === st); const hs = s.map(ut).sort((p, q) => p - q);
+    const para = {}; s.forEach(x => { const k = (STAGES[x._et.para] || {}).n || '?'; para[k] = (para[k] || 0) + 1; });
+    return { st, s, a, med: hs.length ? median(hs) : null, media: avg(hs), p90: hs.length ? hs[Math.min(hs.length - 1, Math.floor(hs.length * 0.9))] : null, aMed: a.length ? median(a.map(ut)) : null, para }; });
+  // caminho completo: do material chegar até começar a produzir e até sair da produção (por pedido, no período)
+  const cad = []; for (const c of cs) { const es = M.etapasOf(c); const ch = es.find(e => e.st === 'material_chegou'); if (!ch) continue; const pr = es.find(e => e.st === 'em_producao' && e.ini >= ch.ini); if (pr && pr.ini >= R.a && pr.ini <= R.b) cad.push({ c, h: M.horasUteis(ch.ini, pr.ini), hp: pr.fim ? M.horasUteis(ch.ini, pr.fim) : null }); }
+  const sel = ETP_SEL === 'todas' ? saiu.concat(agora) : saiu.concat(agora).filter(x => x._et.st === ETP_SEL);
+  TABLES.etapas = { rows: sel, colKeys: ['emp', 'ped', 'cli', 'setor', 'etst', 'etini', 'etfim', 'etdur', 'etutil', 'link'], csvCols: ['emp', 'ped', 'cli', 'setor', 'etst', 'etini', 'etfim', 'etpara', 'etdur', 'etutil', 'link'], title: 'Tempo entre etapas' };
+  const D = {};
+  el.innerHTML = '<div class="dateline"><span class="note">Quanto tempo os pedidos ficam em cada lista, pela data e hora exata em que o cartão foi movido no Trello. Horas úteis = 7h às 18h em dias úteis (Brasília); tempo corrido conta noites e fins de semana. Período (' + esc(R.nome) + ') = pedidos que saíram da etapa no período; "agora" = os que ainda estão lá.</span>' + perSeg() + '</div>' +
+    '<div class="etp-grid">' + cards.map((k, i) => { D['s' + i] = [ETP_N[k.st] + ': saíram ' + R.nome, k.s, null]; D['a' + i] = [ETP_N[k.st] + ': ainda na etapa', k.a, null];
+      return '<section class="panel etp"><h3>' + esc(ETP_N[k.st]) + '</h3><div class="etp-v">' + hUt(k.med) + '</div><p class="note">mediana em horas úteis' + (k.media != null ? ' · média ' + hUt(k.media) : '') + (k.p90 != null && k.s.length >= 5 ? ' · 9 em cada 10 até ' + hUt(k.p90) : '') + '</p>' +
+        '<p><a href="#" data-drill="s' + i + '"><b>' + k.s.length + '</b> saíram ' + esc(R.nome) + '</a> · <a href="#" data-drill="a' + i + '"><b>' + k.a.length + '</b> ainda na etapa</a>' + (k.aMed != null ? ' (há ' + hUt(k.aMed) + ', mediana)' : '') + '</p>' +
+        (Object.keys(k.para).length ? '<p class="note">Foram para: ' + Object.entries(k.para).sort((a, b) => b[1] - a[1]).map(([n, v]) => esc(n) + ' ' + v).join(' · ') + '</p>' : '') + '</section>'; }).join('') + '</div>' +
+    (cad.length ? '<div class="panel" style="margin-top:14px"><h3>Do material chegar até a produção</h3><p>Dos <b>' + cad.length + '</b> pedidos que começaram a produção ' + esc(R.nome) + ' depois de passar por Material chegou: mediana de <b>' + hUt(median(cad.map(x => x.h))) + '</b> do material chegar até entrar em produção' + (cad.some(x => x.hp != null) ? ', e <b>' + hUt(median(cad.filter(x => x.hp != null).map(x => x.hp))) + '</b> até sair da produção' : '') + '.</p></div>' : '') +
+    '<h2 style="margin-top:18px">Pedido por pedido</h2><div class="toolbar"><div class="seg" role="group" aria-label="Etapa">' + [['todas', 'Todas']].concat(M.ETAPAS_T.map(s => [s, ETP_N[s]])).map(([k, n]) => '<button type="button" data-etp="' + k + '" aria-pressed="' + (ETP_SEL === k) + '">' + esc(n) + '</button>').join('') + '</div>' + csvBtn('etapas', 'Exportar (CSV)') + '</div>' +
+    table('etapas', sel, TABLES.etapas.colKeys) +
+    '<p class="note" style="margin-top:10px">Só entram as passagens com a entrada registrada no histórico lido (' + MODEL.windowDays + ' dias). Cartão criado direto numa lista, sem mudança, não tem hora de entrada.</p>';
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  el.querySelectorAll('[data-etp]').forEach(b => b.onclick = () => { ETP_SEL = b.dataset.etp; render(); });
+  bindDrill(el, Object.fromEntries(Object.entries(D).map(([k, v]) => [k, [v[0], v[1], ['emp', 'ped', 'cli', 'etst', 'etini', 'etfim', 'etdur', 'etutil', 'link']]])));
+}
+// quem comentou PRODUÇÃO: e ainda não comentou FEITO: (pedidos abertos)
+function emProducaoHtml() {
+  const eq = eqAtual(); const L = [];
+  for (const c of filt(MODEL.cards, { noPeriod: true })) if (c.open) for (const s of window.Equipe.emProducaoDe(eq, c)) L.push({ c, s });
+  L.sort((a, b) => a.s.t - b.s.t);
+  return '<h2>Em produção agora (' + L.length + ')</h2>' + (L.length ? '<div class="scroll"><table><thead><tr><th>Pedido</th><th>Quem</th><th>Começou</th><th>Há</th><th>Comentário</th></tr></thead><tbody>' + L.map(({ c, s }) => '<tr><td>' + esc(pedidoTxt(c)) + '</td><td>' + esc(s.pessoas.join(', ')) + '</td><td>' + esc(fmtDT(s.t)) + '</td><td class="n">' + esc(durTxt(MODEL.now - s.t)) + '</td><td><span class="note">"' + esc(s.txt.slice(0, 100)) + '"</span></td></tr>').join('') + '</tbody></table></div>' : '<p class="note">Ninguém com PRODUÇÃO: aberto. Quando o operador pegar um pedido e comentar "PRODUÇÃO: NOME - QTD PRODUTO - TÉCNICA", ele aparece aqui até comentar FEITO:.</p>');
+}
+function vTurnos(el) {
+  const T = turnosDados(), R = T.R; const TN = M.TURNO_N, TK = ['manha', 'tarde', 'fora'];
+  const hr = x => M.hourBR(x), hTxt = h => h == null ? '—' : String(Math.floor(h)).padStart(2, '0') + 'h' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+  const fechados = T.ini.filter(x => x._st.fim), dur = x => x._st.fim - x._st.ini;
+  const rows = TK.map(k => { const a = T.ini.filter(x => M.turnoOf(x._st.ini) === k), f = a.filter(x => x._st.fim);
+    const mesmo = f.filter(x => dayN(x._st.fim) === dayN(x._st.ini)), mt = f.filter(x => dayN(x._st.fim) === dayN(x._st.ini) && M.turnoOf(x._st.fim) === k);
+    return { k, n: a.length, f: f.length, med: f.length ? median(f.map(dur)) : null, medMesmo: mesmo.length ? median(mesmo.map(dur)) : null, mesmo: mesmo.length, mt: mt.length, aberto: a.length - f.length, concl: T.fins.filter(x => M.turnoOf(x._st.fim) === k).length, cs: a }; });
+  const horas = []; for (let h = 6; h <= 20; h++) horas.push(h);
+  const hIni = horas.map(h => T.ini.filter(x => Math.floor(hr(x._st.ini)) === h).length), hFim = horas.map(h => T.fins.filter(x => Math.floor(hr(x._st.fim)) === h).length);
+  const primeiro = {}; for (const x of T.ini) { const d = dayN(x._st.ini); if (!primeiro[d] || x._st.ini < primeiro[d]) primeiro[d] = x._st.ini; }
+  const prim = Object.values(primeiro).map(hr);
+  const sectors = [...new Set(T.ini.flatMap(x => x.setores))];
+  const rowsS = sectors.map(s => { const a = T.ini.filter(x => x.setores.includes(s)), f = a.filter(x => x._st.fim); return { s, n: a.length, man: a.filter(x => M.turnoOf(x._st.ini) === 'manha').length, tar: a.filter(x => M.turnoOf(x._st.ini) === 'tarde').length, hMed: a.length ? median(a.map(x => hr(x._st.ini))) : null, med: f.length ? median(f.map(dur)) : null, cs: a }; }).sort((a, b) => b.n - a.n);
+  const RG = registrosTodos(), rgP = RG.filter(x => x._rg.t >= R.a && x._rg.t <= R.b && filt([x], { noPeriod: true }).length);
+  const pess = {}; for (const x of rgP) for (const pp of x._rg.pessoas) { const q = (pess[pp.nome] = pess[pp.nome] || { nm: pp.nome, n: 0, ped: new Set(), qtd: 0, op: 0, aj: 0, tec: {}, cs: [] }); q.n++; q.ped.add(x.id); q.qtd += x._rg.qtd; q[pp.papel === 'ajudante' ? 'aj' : 'op']++; q.cs.push(x); for (const t of x._rg.tec) q.tec[t] = (q.tec[t] || 0) + x._rg.qtd; }
+  const tecTot = {}; for (const x of rgP) for (const t of (x._rg.tec.length ? x._rg.tec : ['ND'])) tecTot[t] = (tecTot[t] || 0) + x._rg.qtd;
+  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgdur', 'rgtxt', 'link'];
+  const comOp = T.ini.filter(x => (x._rgs || []).length).length;
+  const td = (v, cls) => '<td class="' + (cls || 'n') + '">' + esc(v == null ? '—' : v) + '</td>';
+  const colsT = ['pedido', 'stini', 'stfim', 'stdur', 'oper', 'setor', 'link'];
+  el.innerHTML = '<h2>Produção por turno</h2><p class="note">Início = hora em que o cartão foi movido para "Em produção". Fim = hora em que saiu de lá (para pronto, embalar etc.). Horário de Brasília. É a hora do clique no Trello: se a equipe move o cartão depois de começar ou de terminar, o tempo fica diferente do real.</p>' +
+    '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="kpis">' + kpi('t_ini', 'Pedidos iniciados ' + R.nome, T.ini.length, fechados.length + ' já saíram de produção', 'teal') +
+    rows.slice(0, 2).map(r => kpi('t_' + r.k, r.k === 'manha' ? 'Começaram de manhã' : 'Começaram à tarde', r.n, r.f ? 'tempo mediano ' + durTxt(r.med) + ' · ' + r.mesmo + (r.mesmo === 1 ? ' terminou' : ' terminaram') + ' no mesmo dia' : 'nenhum terminou ainda', '')).join('') +
+    kpi('t_prim', 'Primeiro início do dia', prim.length ? hTxt(median(prim)) : '—', prim.length ? 'mediana de ' + prim.length + ' dia(s) · mais cedo ' + hTxt(Math.min(...prim)) + ', mais tarde ' + hTxt(Math.max(...prim)) : 'sem inícios no período', '') +
+    kpi('t_sem', 'Concluídos sem passar por "Em produção"', T.semIni.length, 'sem hora de início: o cartão pulou a lista', T.semIni.length ? 'amb' : '') + '</div>' +
+    (T.lote.size ? '<div class="banner">' + T.lote.size + ' dos ' + T.ini.length + ' inícios foram movidos em lote (4 ou mais cartões pela mesma pessoa em até 3 minutos). Nesses, a hora mostra quando o cartão foi atualizado, não quando a produção começou.</div>' : '') +
+    '<div class="grid2"><div class="panel"><h3>A que horas os pedidos começam e terminam</h3>' + legend([{ name: 'Entraram em produção', color: PAL[0] }, { name: 'Saíram de produção', color: PAL[1] }]) + '<div class="fig" id="figHora"></div><p class="note">Por hora cheia (8 = das 8h00 às 8h59). Clique numa barra para ver os pedidos.</p></div>' +
+    '<div class="panel"><h3>Manhã x tarde</h3><div class="scroll"><table class="stack"><thead><tr><th>Começou</th><th>Pedidos</th><th>Já saíram</th><th>Tempo mediano em produção</th><th>Mediano dos que terminaram no mesmo dia</th><th>Terminaram no mesmo turno</th><th>Ainda em produção</th><th>Saíram de produção nesse turno</th></tr></thead><tbody>' +
+    rows.map(r => '<tr data-drill="t_' + r.k + '" class="clk"><td>' + esc(TN[r.k]) + '</td>' + td(r.n) + td(r.f) + td(r.med != null ? durTxt(r.med) : null) + td(r.medMesmo != null ? durTxt(r.medMesmo) : null) + td(r.f ? r.mt + ' (' + Math.round(100 * r.mt / r.f) + '%)' : null) + td(r.aberto) + td(r.concl) + '</tr>').join('') +
+    '</tbody></table></div><p class="note">Tempo em produção = do início ao fim, em horas corridas (inclui almoço, noite e fim de semana quando o pedido passa de um dia para outro). Por isso a coluna "mesmo dia" mostra o tempo dos pedidos feitos dentro do dia.</p></div></div>' +
+    '<h3>Por setor</h3><div class="scroll"><table class="stack"><thead><tr><th>Setor</th><th>Iniciados</th><th>Manhã</th><th>Tarde</th><th>Hora mediana de início</th><th>Tempo mediano em produção</th></tr></thead><tbody>' +
+    rowsS.map(r => '<tr data-drill="ts_' + esc(r.s) + '" class="clk"><td>' + esc(SECTOR_N[r.s]) + '</td>' + td(r.n) + td(r.man) + td(r.tar) + td(hTxt(r.hMed)) + td(r.med != null ? durTxt(r.med) : null) + '</tr>').join('') + '</tbody></table></div>' +
+    emProducaoHtml() +
+    '<h2>O que cada pessoa fez ' + esc(R.nome) + '</h2><p class="note">Vem dos comentários. Ao pegar o pedido: <b>PRODUÇÃO: NOME E NOME - QUANTIDADE PRODUTO - TÉCNICA</b>. Ao terminar: <b>FEITO:</b> na mesma forma (ex.: "FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR"). O tempo de produção vai do PRODUÇÃO: ao FEITO: das mesmas pessoas; FEITO: sem PRODUÇÃO: conta, mas sem tempo. A quantidade conta inteira para cada pessoa da linha. Quem está na lista de ajudantes, ou vem depois da palavra AJUDANTE, conta como ajudante.</p>' +
+    (Object.keys(pess).length ? '<div class="kpis">' + kpi('rg_all', 'Registros de produção', rgP.length, rgP.reduce((a, x) => a + x._rg.qtd, 0).toLocaleString('pt-BR') + ' peças em ' + new Set(rgP.map(x => x.id)).size + ' pedidos', 'teal') + Object.entries(tecTot).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, v]) => kpi('rg_t_' + t, SECTOR_N[t] || t, v.toLocaleString('pt-BR'), 'peças registradas', '')).join('') + '</div>' +
+      '<div class="scroll"><table class="stack"><thead><tr><th>Pessoa</th><th>Registros</th><th>Pedidos</th><th>Peças</th><th>Como operador</th><th>Como ajudante</th><th>Por técnica (peças)</th></tr></thead><tbody>' +
+      Object.values(pess).sort((a, b) => b.qtd - a.qtd).map(p => '<tr data-drill="tp_' + esc(p.nm) + '" class="clk"><td><b>' + esc(p.nm) + '</b></td>' + td(p.n) + td(p.ped.size) + td(p.qtd.toLocaleString('pt-BR')) + td(p.op) + td(p.aj) + '<td>' + esc(Object.entries(p.tec).sort((a, b) => b[1] - a[1]).map(([t, v]) => SECTOR_N[t] + ' ' + v.toLocaleString('pt-BR')).join(' · ') || '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="note">' + comOp + ' de ' + T.ini.length + ' pedidos que entraram em produção no período têm registro "FEITO:".</p><div class="toolbar">' + csvBtn('registros') + '</div>' + table('registros', rgP.slice().sort((a, b) => b._rg.t - a._rg.t), colsR, { sort: null, title: 'Registros de produção', csv: true })
+      : '<p class="note">Nenhum comentário "FEITO:" ' + esc(R.nome) + '. Quando a equipe comentar o que fez, esta parte mostra pedidos, peças e técnica por pessoa.</p>') +
+    '<h3>Pedidos iniciados ' + esc(R.nome) + '</h3><div class="toolbar">' + csvBtn('turnos') + '</div>' + table('turnos', T.ini.slice().sort((a, b) => b._st.ini - a._st.ini), colsT, { sort: null, title: 'Iniciados', csv: true });
+  barSvg($('#figHora'), horas.map(h => h + 'h'), [{ name: 'Entraram', vals: hIni, color: PAL[0] }, { name: 'Saíram', vals: hFim, color: PAL[1] }], { label: 'Inícios e fins por hora', onClick: (i, j) => openList((j ? 'Saíram de produção' : 'Entraram em produção') + ' entre ' + horas[i] + 'h e ' + horas[i] + 'h59', (j ? T.fins.filter(x => Math.floor(hr(x._st.fim)) === horas[i]) : T.ini.filter(x => Math.floor(hr(x._st.ini)) === horas[i])), colsT) });
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  const D = { t_ini: ['Iniciados ' + R.nome, T.ini, colsT], t_sem: ['Concluídos sem passar por "Em produção"', T.semIni, ['pedido', 'pronto', 'setor', 'link']], t_prim: ['Iniciados ' + R.nome, T.ini, colsT] };
+  rows.forEach(r => { D['t_' + r.k] = ['Começaram · ' + TN[r.k], r.cs, colsT]; });
+  rowsS.forEach(r => { D['ts_' + r.s] = ['Iniciados · ' + SECTOR_N[r.s], r.cs, colsT]; });
+  Object.values(pess).forEach(p => { D['tp_' + p.nm] = ['O que ' + p.nm + ' fez ' + R.nome, p.cs, colsR]; });
+  D.rg_all = ['Registros de produção ' + R.nome, rgP, colsR]; Object.keys(tecTot).forEach(t => { D['rg_t_' + t] = ['Registros · ' + (SECTOR_N[t] || t), rgP.filter(x => (x._rg.tec.length ? x._rg.tec : ['ND']).includes(t)), colsR]; });
+  bindDrill(el, D);
+}
+
+/* ---------------- ranking da equipe ---------------- */
+// Medir para reconhecer: pontos vêm dos comentários "FEITO:" (quem fez, quanto, técnica), do tempo na lista Em produção,
+// do prazo do cartão e dos comentários "RETRABALHO:"/cartão reaberto (qualidade).
+let RK_PAPEL = 'operador';
+const RK_PTS = { pedido: 10, pecas50: 1, prazo: 5, mesmoDia: 3, retrab: 15 };
+function rankingDados(R) {
+  const eq = eqAtual(), now = MODEL.now; const RG = registrosTodos();
+  const inR = t => t >= R.a && t <= R.b;
+  const P = new Map();
+  const get = nm => { if (!P.has(nm)) P.set(nm, { nome: nm, op: 0, aj: 0, ped: new Map(), pecas: 0, tempos: [], prazoOk: 0, prazoN: 0, mesmoDia: 0, retrab: [], tec: new Set(), dias: new Set(), regs: [] }); return P.get(nm); };
+  for (const x of RG) {
+    if (!inR(x._rg.t) || !filt([x], { noPeriod: true }).length) continue;
+    for (const pp of x._rg.pessoas) {
+      const s = get(pp.nome); s[pp.papel === 'ajudante' ? 'aj' : 'op']++; s.pecas += x._rg.qtd; s.regs.push(x);
+      x._rg.tec.forEach(t => s.tec.add(t)); s.dias.add(dayN(x._rg.t));
+      if (!s.ped.has(x.id)) s.ped.set(x.id, Object.getPrototypeOf(x));
+    }
+  }
+  for (const s of P.values()) for (const c of s.ped.values()) {
+    const myT = s.regs.filter(r => r.id === c.id).map(r => r._rg.t);
+    const st = (c.producoes || []).find(p => myT.some(t => p.ini <= t + 2 * 36e5 && (p.fim || now) >= t - 2 * 36e5));
+    if (st && st.fim) { s.tempos.push(st.fim - st.ini); if (dayN(st.fim) === dayN(st.ini)) s.mesmoDia++; }
+    if (c.concl && c.dueDay != null) { s.prazoN++; if (dayN(c.concl) <= c.dueDay) s.prazoOk++; }
+    for (const r of window.Equipe.retrabalhosDe(eq, c, c._rgs)) if (inR(r.t) && r.pessoas.includes(s.nome)) s.retrab.push(Object.assign(Object.create(c), { _rt: r }));
+    if (c.reaberto && c.retornos && c.retornos.some(m => inR(m.t) && m.t > Math.min(...myT))) s.retrab.push(Object.assign(Object.create(c), { _rt: { t: c.retornos[c.retornos.length - 1].t, txt: 'Pedido voltou para produção depois de pronto', fonte: 'cartão reaberto', pessoas: [s.nome] } }));
+  }
+  const lista = [...P.values()].map(s => {
+    const n = s.ped.size;
+    s.papel = s.op >= s.aj ? 'operador' : 'ajudante';
+    s.med = s.tempos.length ? median(s.tempos) : null;
+    s.qual = n ? Math.max(0, Math.round(100 * (1 - s.retrab.length / n))) : null;
+    s.pont = s.prazoN ? Math.round(100 * s.prazoOk / s.prazoN) : null;
+    s.pts = Math.max(0, n * RK_PTS.pedido + Math.floor(s.pecas / 50) * RK_PTS.pecas50 + s.prazoOk * RK_PTS.prazo + s.mesmoDia * RK_PTS.mesmoDia - s.retrab.length * RK_PTS.retrab);
+    return s;
+  });
+  return lista;
+}
+function rkBadges(s, grupo) {
+  const b = []; const top = (f, ok) => ok && grupo.every(o => o === s || f(o) <= f(s));
+  if (top(o => o.pecas, s.pecas > 0)) b.push(['🔥', 'Máquina de produção', 'mais peças no período']);
+  if (s.med != null && s.tempos.length >= 3 && grupo.every(o => o === s || o.med == null || o.tempos.length < 3 || o.med >= s.med)) b.push(['⚡', 'Relâmpago', 'menor tempo mediano em produção']);
+  if (s.ped.size >= 3 && !s.retrab.length) b.push(['🎯', 'Zero retrabalho', 'nenhum retrabalho no período']);
+  if (s.prazoN >= 3 && s.pont >= 90) b.push(['⏰', 'Pontual', s.pont + '% dos pedidos prontos no prazo']);
+  if (s.tec.size >= 3) b.push(['🧰', 'Multitécnica', s.tec.size + ' técnicas diferentes']);
+  if (s.dias.size >= 4) b.push(['📅', 'Sempre presente', 'registrou produção em ' + s.dias.size + ' dias']);
+  if (s.subiu) b.push(['🚀', 'Em alta', 'mais pontos que no período anterior']);
+  return b;
+}
+const rkCor = nm => { let h = 0; for (const ch of nm) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + h + ' 62% 46%)'; };
+const rkAv = (nm, big) => '<span class="rk-av' + (big ? ' big' : '') + '" style="background:' + rkCor(nm) + '">' + esc(nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()) + '</span>';
+function vRanking(el) {
+  const R = perRange(), PV = perPrev();
+  const todos = rankingDados(R); const ant = rankingDados({ a: PV.a, b: PV.b });
+  for (const s of todos) { const o = ant.find(a => a.nome === s.nome); s.ptsAnt = o ? o.pts : 0; s.subiu = o && s.pts > o.pts; }
+  const grupo = todos.filter(s => s.papel === RK_PAPEL).sort((a, b) => b.pts - a.pts || b.pecas - a.pecas);
+  const maxPts = Math.max(1, ...grupo.map(s => s.pts));
+  const medal = ['🥇', '🥈', '🥉'];
+  const stat = (ic, v, l) => '<span class="rk-st" title="' + esc(l) + '">' + ic + ' <b>' + esc(v) + '</b> <small>' + esc(l) + '</small></span>';
+  const podio = grupo.slice(0, 3);
+  const ordem = [1, 0, 2].filter(i => podio[i]);
+  el.innerHTML = '<div class="rk-head"><div><h2>🏆 Ranking da equipe</h2><p class="note">Para reconhecer quem faz acontecer. Os pontos vêm do que a própria equipe registra no Trello: comentários <b>FEITO:</b> (quem fez, quanto e a técnica), os campos <b>Operador</b> e <b>Ajudante</b> e os membros do cartão, o horário em "Em produção", o prazo do pedido e os comentários <b>RETRABALHO:</b>.</p></div>' +
+    '<div class="rk-ctl"><div class="seg" role="group" aria-label="Quem">' + [['operador', '👷 Operadores'], ['ajudante', '🤝 Ajudantes']].map(([k, n]) => '<button type="button" data-rkp="' + k + '" aria-pressed="' + (RK_PAPEL === k) + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="seg" role="group" aria-label="Período">' + PERS.map(([k, n]) => '<button type="button" data-per="' + k + '" aria-pressed="' + (PER === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
+    (!grupo.length ? '<div class="rk-vazio"><div class="rk-big">🏁</div><h3>A corrida ainda não começou ' + esc(R.nome) + '</h3><p>Nenhum comentário <b>FEITO:</b> de ' + (RK_PAPEL === 'operador' ? 'operadores' : 'ajudantes') + ' no período. É só a equipe comentar no cartão o que fez:</p><pre>FEITO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR</pre><p class="note">Troque o período para Semana ou Mês para ver mais registros.</p></div>' :
+    '<div class="rk-podio">' + ordem.map(i => { const s = podio[i]; return '<div class="rk-pd p' + (i + 1) + '" data-rk="' + esc(s.nome) + '" role="button" tabindex="0"><div class="rk-medal">' + medal[i] + '</div>' + rkAv(s.nome, true) + '<div class="rk-nm">' + esc(s.nome) + '</div><div class="rk-pts"><b data-cnt="' + s.pts + '">' + s.pts + '</b> pts</div><div class="rk-bdg">' + rkBadges(s, grupo).map(b => '<span title="' + esc(b[1] + ': ' + b[2]) + '">' + b[0] + '</span>').join('') + '</div><div class="rk-step">' + (i + 1) + 'º</div></div>'; }).join('') + '</div>' +
+    '<ol class="rk-lista">' + grupo.map((s, i) => { const bd = rkBadges(s, grupo); const dv = s.pts - s.ptsAnt; return '<li data-rk="' + esc(s.nome) + '" role="button" tabindex="0" style="--d:' + (i * 60) + 'ms"><span class="rk-pos">' + (i < 3 ? medal[i] : (i + 1) + 'º') + '</span>' + rkAv(s.nome) +
+      '<div class="rk-main"><div class="rk-l1"><b>' + esc(s.nome) + '</b><span class="rk-ptsm">' + s.pts + ' pts</span><span class="rk-dv ' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + '" title="vs ' + esc(PV.nome) + '">' + (dv > 0 ? '▲ +' + dv : dv < 0 ? '▼ ' + dv : '= ') + '</span></div>' +
+      '<div class="rk-bar"><i style="width:' + (100 * s.pts / maxPts).toFixed(1) + '%;background:' + rkCor(s.nome) + '"></i></div>' +
+      '<div class="rk-sts">' + stat('📦', s.ped.size, s.ped.size === 1 ? 'pedido' : 'pedidos') + stat('🧮', s.pecas.toLocaleString('pt-BR'), 'peças') + stat('⏱️', s.med != null ? durTxt(s.med) : '—', 'tempo mediano') + stat('⏰', s.pont != null ? s.pont + '%' : '—', 'no prazo') + stat('✨', s.qual != null ? s.qual + '%' : '—', 'sem retrabalho') + stat('🧰', s.tec.size, s.tec.size === 1 ? 'técnica' : 'técnicas') + '</div>' +
+      (bd.length ? '<div class="rk-bdgs">' + bd.map(b => '<span class="rk-b" title="' + esc(b[2]) + '">' + b[0] + ' ' + esc(b[1]) + '</span>').join('') + '</div>' : '') + '</div></li>'; }).join('') + '</ol>') +
+    '<details class="panel rk-regras"><summary><b>Como os pontos são calculados</b></summary><ul class="prose">' +
+    '<li><b>+' + RK_PTS.pedido + '</b> por pedido da pessoa no período: comentário FEITO:, campo Operador/Ajudante ou membro do cartão. A mesma pessoa conta uma vez só por pedido; as peças vêm do FEITO: e, sem ele, da descrição do cartão.</li><li><b>+' + RK_PTS.pecas50 + '</b> a cada 50 peças registradas</li>' +
+    '<li><b>+' + RK_PTS.prazo + '</b> por pedido com a produção pronta (foi para Aguardando embalar) até o dia do prazo</li><li><b>+' + RK_PTS.mesmoDia + '</b> por pedido que entrou e saiu de "Em produção" no mesmo dia</li>' +
+    '<li><b>−' + RK_PTS.retrab + '</b> por retrabalho: comentário <code>RETRABALHO: NOME - QTD - MOTIVO</code> (também vale REFAZER ou DEFEITO), ou pedido que voltou para produção depois de pronto. Sem nome no comentário, conta para quem registrou FEITO: naquele pedido.</li>' +
+    '<li>Operador ou ajudante: pelo que a pessoa mais fez no período (quem está na lista de ajudantes, ou vem depois de AJUDANTE no comentário, conta como ajudante).</li>' +
+    '<li>Rapidez aparece como medalha ⚡ e não soma pontos, porque cada técnica tem um tempo natural diferente.</li>' +
+    '<li>Os números dependem do registro: quem não comenta FEITO: não aparece. O ranking é para reconhecer e motivar, não para punir.</li></ul></details>';
+  // animação dos números do pódio
+  el.querySelectorAll('[data-cnt]').forEach(b => { const v = +b.dataset.cnt; if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(v * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  el.querySelectorAll('[data-rkp]').forEach(b => b.onclick = () => { RK_PAPEL = b.dataset.rkp; render(); });
+  el.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; LS.set('painel.per', PER); render(); });
+  const colsR = ['rgt', 'pedido', 'rgquem', 'rgqtd', 'rgtec', 'rgdur', 'rgtxt', 'link'];
+  el.querySelectorAll('[data-rk]').forEach(n => { const f = () => { const s = grupo.find(x => x.nome === n.dataset.rk); if (!s) return; openList(s.nome + ' · o que fez ' + R.nome + (s.retrab.length ? ' (' + s.retrab.length + ' retrabalho' + (s.retrab.length > 1 ? 's' : '') + ')' : ''), s.regs.concat(s.retrab.map(r => Object.assign(Object.create(r), { _rg: { t: r._rt.t, por: r._rt.por, txt: '⚠ ' + r._rt.txt + ' (' + r._rt.fonte + ')', qtd: r._rt.qtd || 0, produto: 'retrabalho', pessoas: [{ nome: s.nome, papel: '' }], tec: [] } }))).sort((a, b) => b._rg.t - a._rg.t), colsR); }; n.onclick = f; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
 }
 
 function vPrazos(el) {
@@ -887,7 +1533,7 @@ function vProd(el) {
   const pers = personStats(Object.assign({}, m, { cards: cs }));
   const growth = sectorsAll.map(s => { const x = cs.filter(c => c.setores.includes(s)); const last4 = m.weeks.slice(-5, -1); let over = 0; for (const w of last4) { const a = M.dayStart(w), b = a + 7 * DAY; const e = x.filter(c => c.created >= a && c.created < b).length, k = x.filter(c => c.concl && c.concl >= a && c.concl < b).length; if (e > k) over++; } return { s, over }; }).filter(x => x.over >= 3);
   const td = (v, cls) => '<td class="' + (cls || 'n') + '">' + esc(v == null ? '—' : v) + '</td>';
-  el.innerHTML = '<h2>Produtividade, capacidade e gargalos</h2><p class="note">Eventos no período de ' + m.windowDays + ' dias (' + esc(fmtDY(m.wStart)) + ' a hoje, ' + bdays + ' dias úteis). Não há horas trabalhadas nem capacidade de máquina no Trello: aqui aparecem volume e tempo de fluxo, não eficiência por hora nem ocupação. "Concluído" = entrou numa lista de pronto/expedição.</p>' +
+  el.innerHTML = '<h2>Produtividade, capacidade e gargalos</h2><p class="note">Eventos no período de ' + m.windowDays + ' dias (' + esc(fmtDY(m.wStart)) + ' a hoje, ' + bdays + ' dias úteis). Não há horas trabalhadas nem capacidade de máquina no Trello: aqui aparecem volume e tempo de fluxo, não eficiência por hora nem ocupação. "Concluído" = pronto produção: entrou em "Pedido pronto - aguardando embalar" ou numa lista depois dela. Embalado (pronto total) aparece em Prontos e concluídos.</p>' +
     (growth.length ? '<div class="banner">Setores onde entrou mais trabalho do que foi concluído em 3 ou mais das últimas 4 semanas completas: ' + esc(growth.map(g => SECTOR_N[g.s]).join(', ')) + '. Confirme se é limitação de produção, falta de liberação ou cartão não movido no Trello.</div>' : '') +
     '<div class="grid2"><div class="panel"><h3>Entradas x conclusões por semana</h3>' + legend([{ name: 'Entraram', color: PAL[0] }, { name: 'Concluídos', color: PAL[1] }, { name: 'Saldo acumulado (linha)', color: 'var(--ink)' }]) + '<div class="fig" id="figW"></div></div>' +
     '<div class="panel"><h3>Fila com material na empresa no fim de cada semana</h3>' + legend([{ name: 'Pedidos na fila', color: PAL[0] }, { name: 'Idade mediana (dias, linha)', color: 'var(--ink)' }]) + '<div class="fig" id="figFila"></div><p class="note">Reconstruída a partir das movimentações; pedidos que entraram na fila antes do período contam a partir do início do período (idade subestimada).</p></div></div>' +
@@ -908,13 +1554,13 @@ function vAlertas(el) {
   const m = MODEL; const o = filt(m.open).filter(c => c.alertas.length && (!alertSev || c.sev === alertSev)).sort((a, b) => b.urg - a.urg);
   const cnt = s => filt(m.open).filter(c => c.sev === s).length;
   el.innerHTML = '<h2>Central de alertas</h2><p class="note">Alertas visíveis ao abrir esta página, recalculados a cada leitura do Trello. Nenhuma notificação automática (e-mail, WhatsApp ou Trello) está configurada. Vários sinais do mesmo pedido aparecem agrupados numa linha.</p>' +
-    '<div class="panel"><h3>Limites dos alertas</h3><div class="params">' +
+    (!pode('alertas') ? '<p class="note">Limites dos alertas: vence em até ' + P.horizonDU + ' du, parado após ' + P.paradoDU + ' du, sem atualização após ' + P.semAtualiz + ' dias, ' + P.remarcMin + ' remarcações. Só o administrador altera.</p>' : '<div class="panel"><h3>Limites dos alertas</h3><div class="params">' +
     [['horizonDU', 'Vence em até (dias úteis)'], ['paradoDU', 'Parado na etapa após (dias úteis)'], ['semAtualiz', 'Sem atualização após (dias)'], ['remarcMin', 'Remarcações para alertar']].map(([k, l]) => '<label>' + esc(l) + '<input type="number" min="0" max="60" data-p="' + k + '" value="' + P[k] + '"></label>').join('') +
-    '<button type="button" id="btnP">Aplicar</button></div><p class="note">Critério inicial: não há prazos padrão por etapa registrados no Trello, então usamos 3 dias úteis para "vence em breve" e para "parado", 7 dias sem atualização e 2 remarcações. Ajuste e clique em Aplicar; fica salvo neste navegador.</p></div>' +
+    '<button type="button" id="btnP">Aplicar</button></div><p class="note">Critério inicial: não há prazos padrão por etapa registrados no Trello, então usamos 3 dias úteis para "vence em breve" e para "parado", 7 dias sem atualização e 2 remarcações. Ajuste e clique em Aplicar; vale para todos os usuários.</p></div>') +
     '<div class="chips">' + [['', 'Todas'], ['critico', 'Crítico'], ['alto', 'Alto'], ['medio', 'Médio'], ['baixo', 'Baixo']].map(([k, n]) => '<button type="button" data-sev="' + k + '" aria-pressed="' + (alertSev === k) + '">' + esc(n) + (k ? ' (' + cnt(k) + ')' : '') + '</button>').join('') + '</div>' +
     '<div class="toolbar">' + csvBtn('alertas') + '</div>' + table('alertas', o, ['sev', 'emp', 'ped', 'cli', 'setor', 'etapa', 'prazo', 'motivo', 'vend', 'acao', 'link'], { sort: null });
   el.querySelectorAll('[data-sev]').forEach(b => b.onclick = () => { alertSev = b.dataset.sev; render(); });
-  $('#btnP').onclick = () => { el.querySelectorAll('[data-p]').forEach(i => { const v = parseInt(i.value, 10); if (!isNaN(v)) P[i.dataset.p] = v; }); LS.set('painel.params', P); rebuild(''); };
+  const bp = $('#btnP'); if (bp) bp.onclick = async () => { el.querySelectorAll('[data-p]').forEach(i => { const v = parseInt(i.value, 10); if (!isNaN(v)) P[i.dataset.p] = v; }); LS.set('painel.params', P); try { if (db) await db.doc('metas/alertas').set(Object.assign({}, P)); } catch (e) { } rebuild(''); };
 }
 
 function vPlano(el) {
@@ -936,6 +1582,33 @@ function vPlano(el) {
     '<li><b>Aviso de vencimento sem início.</b> Gatilho: todo dia útil às 7h30. Condição: cartões com entrega em até 1 dia útil nas listas "Material chegou" ou "Aguardando produção". Ação: adicionar a etiqueta URGENTE e comentar mencionando o responsável. (Só cria a notificação dentro do Trello; nada é enviado para fora.)</li></ol>';
 }
 
+function confResumo() {
+  const C = RAW && RAW.conferencia; if (!C || C.erro || !Object.keys(C.boards).length) return null;
+  let cartoes = 0, problemas = 0;
+  for (const bk in C.boards) for (const l of C.boards[bk]) { if (l.lido) { cartoes += l.trello; problemas += l.faltando.length; } else if (!l.st && l.trello) problemas++; }
+  return { cartoes, problemas, ok: problemas === 0 };
+}
+function vConferencia(el) {
+  const C = RAW && RAW.conferencia; const m = MODEL;
+  if (!C) { el.innerHTML = '<h2>Conferência com o Trello</h2><p class="note">A conferência roda ao fim de cada leitura completa. Aguarde a próxima atualização.</p>'; return; }
+  const ign = (m.ignorados || []); const STN = s => s ? ((M.STAGES[s] || {}).n || s) : '';
+  let html = '<h2>Conferência com o Trello</h2><p class="note">A cada leitura, a Central lê de novo, direto do Trello e por outro caminho, todos os cartões abertos dos dois quadros e compara lista por lista com o que usou nas contas. Última conferência: <b>' + esc(fmtDY(C.at) + ' ' + fmtDT(C.at).split(' ')[1]) + '</b>.</p>';
+  if (C.erro) html += '<div class="banner">' + esc(C.erro) + '</div>';
+  const r = confResumo();
+  if (r) html += '<div class="banner ' + (r.ok ? 'info' : '') + '">' + (r.ok ? '<b>Tudo confere.</b> Os ' + r.cartoes + ' cartões abertos das listas de pedidos estão na Central, sem faltar nenhum.' : '<b>Atenção:</b> ' + r.problemas + ' diferença(s) entre o Trello e a Central. Veja abaixo.') + '</div>';
+  for (const bk of Object.keys(C.boards)) {
+    const ls = C.boards[bk]; const ped = id => m.cards.filter(c => c.open && c.bk === bk && c.listId === id).length; const ig = id => ign.filter(c => c.bk === bk && c.listId === id).length;
+    html += '<h3 style="margin-top:22px">' + esc(BOARDS[bk].nome) + '</h3><div class="scroll"><table><thead><tr><th>Lista no Trello</th><th>Etapa na Central</th><th class="n">Cartões no Trello</th><th class="n">Pedidos contados</th><th class="n">Avisos ignorados</th><th>Situação</th></tr></thead><tbody>' +
+      ls.map(l => { const p = ped(l.id), i = ig(l.id);
+        const sit = !l.st ? (l.trello ? '<span class="sev alto">Lista nova, não lida</span>' : '<span class="sev baixo">Lista nova (vazia)</span>') : !l.lido ? '<span class="sev baixo">Fora da contagem (' + esc(STN(l.st)) + ')</span>' : l.faltando.length ? '<span class="sev critico">Faltam ' + l.faltando.length + '</span>' : (p + i === l.trello ? '<span class="sev baixo" style="color:var(--ok)">✓ confere</span>' : '<span class="sev medio">' + (p + i) + ' de ' + l.trello + '</span>');
+        return '<tr><td>' + esc(l.nome) + (l.faltando.length ? '<br><span class="note">Não lidos: ' + l.faltando.map(f => esc(f.nome)).join('; ') + '</span>' : '') + '</td><td>' + esc(STN(l.st) || '—') + '</td><td class="n">' + l.trello + '</td><td class="n">' + (l.lido ? p : '—') + '</td><td class="n">' + (l.lido ? i : '—') + '</td><td>' + sit + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  html += '<h3 style="margin-top:22px">Cartões que não são pedidos (' + ign.length + ')</h3><p class="note">Cartões abertos sem número de pedido no título: avisos, instruções e divisórias das colunas. Eles não entram em nenhuma conta. Se algum for um pedido de verdade, coloque o número no título do cartão no Trello.</p>' +
+    (ign.length ? '<div class="scroll"><table><thead><tr><th>Quadro</th><th>Lista</th><th>Título do cartão</th></tr></thead><tbody>' + ign.map(c => '<tr><td>' + esc(BOARDS[c.bk].nome) + '</td><td>' + esc(c.lista) + '</td><td>' + (safeUrl(c.url) ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.nome) + '</a>' : esc(c.nome)) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="note">Nenhum.</p>');
+  const o = m.open.filter(c => M.OPEN_G.has(c.g)); const semEnt = o.filter(c => !c.stageSince);
+  html += '<h3 style="margin-top:22px">Tempo na etapa</h3><p class="note">' + (semEnt.length ? semEnt.length + ' pedido(s) sem data exata de entrada na etapa (o Trello não devolveu o histórico). Eles aparecem com “>”.' : 'Todos os pedidos têm a data exata de entrada na etapa atual, lida do histórico do próprio cartão.') + '</p>';
+  el.innerHTML = html;
+}
 function vQualidade(el) {
   const m = MODEL; const all = m.cards.filter(c => !F.quadro || c.bk === F.quadro); const o = all.filter(c => c.open && M.OPEN_G.has(c.g));
   const cov = (lab, n, d) => '<tr><td>' + esc(lab) + '</td><td class="n">' + n + ' de ' + d + '</td><td class="n">' + (d ? Math.round(100 * n / d) : 0) + '%</td></tr>';
@@ -950,11 +1623,12 @@ function vQualidade(el) {
   const evC = m.counts.events;
   el.innerHTML = '<h2>Qualidade dos dados</h2>' +
     '<div class="panel"><dl class="kv"><dt>Quadros consultados</dt><dd>FORTUNE GERAL e PRODUCAO EVOLUTE (escopo definido pelo Ronaldo em 09/12/2026). O quadro "Produção Setores Fortune" está visível, mas sem atividade desde 2024 e fora do escopo.</dd>' +
-    '<dt>Fonte</dt><dd>' + esc(m.fonte === 'cópia' ? 'Cópia salva da última leitura (esta visualização não tem conexão com o Trello).' : 'Conexão ao vivo com o Trello pela conta conectada no claude.ai de quem abre a página.') + '</dd>' +
+    '<dt>Fonte</dt><dd>' + esc(m.fonte === 'cópia' ? 'Cópia salva da última leitura (esta visualização não tem conexão com o Trello).' : 'Conexão ao vivo com o Trello pelo servidor da Central de Produção.') + '</dd>' +
     '<dt>Atualização</dt><dd>' + esc(fmtDY(m.now) + ' ' + fmtDT(m.now).split(' ')[1]) + ' (Brasília). Recarrega ao abrir, no botão "Atualizar agora" e a cada 10 minutos com a página aberta e visível.</dd>' +
     '<dt>Cartões ativos lidos</dt><dd>' + m.counts.open + ' cartões abertos nas listas de fluxo (todas as páginas). Listas de índice (Painel de controle, Gravações hoje/semana) foram ignoradas: seus cartões são títulos de setor, não pedidos.</dd>' +
     '<dt>Cartões arquivados lidos</dt><dd>' + m.counts.archivedRead + ' cartões concluídos ou arquivados no período, lidos um a um para obter etiquetas e setor (de ' + conc.length + ' identificados no histórico).</dd>' +
     '<dt>Histórico</dt><dd>' + evC + ' eventos (movimentações, prazos, criações, arquivamentos e comentários) de ' + esc(fmtDY(m.wStart)) + ' a ' + esc(fmtDY(m.now)) + ' (' + m.windowDays + ' dias). Pode ampliar para 90 ou 120 dias no topo.</dd>' +
+    '<dt>Comentários</dt><dd>Todos os comentários dos dois quadros no período, completos (sem cortar o texto), mais o histórico inteiro de comentários dos pedidos abertos criados antes do período' + (m.counts.comAntigos ? ' (' + m.counts.comAntigos + ' comentários antigos lidos cartão a cartão)' : '') + '.</dd>' +
     '<dt>Campos personalizados</dt><dd>' + m.counts.cfRead + ' de ' + m.counts.open + ' cartões abertos com campos lidos.</dd></dl></div>' +
     (m.errors.length ? '<div class="banner">' + m.errors.map(esc).join('<br>') + '</div>' : '') +
     '<h3>Cobertura de campos sensíveis (pedidos abertos com produção não concluída)</h3><div class="scroll"><table><thead><tr><th>Campo</th><th>Preenchido</th><th>%</th></tr></thead><tbody>' +
@@ -979,20 +1653,33 @@ function vComo(el) {
   const rows = bk => Object.entries(BOARDS[bk].lists).map(([id, s]) => { const ex = MODEL.cards.find(c => c.bk === bk && c.listId === id); return '<tr><td>' + esc(ex ? ex.lista : (MODEL.cards.flatMap(c => c.moves).find(x => x.toId === id) || {}).toN || id) + '</td><td>' + esc(STAGES[s].n) + '</td><td>' + esc(GROUPS[STAGES[s].g]) + '</td></tr>'; }).join('');
   el.innerHTML = '<div class="prose"><h2>Como ler o painel</h2>' +
     '<p>O painel lê os quadros <a href="' + BOARDS.FG.url + '" target="_blank" rel="noopener">FORTUNE GERAL</a> e <a href="' + BOARDS.EV.url + '" target="_blank" rel="noopener">PRODUCAO EVOLUTE</a> direto do Trello, com a conta conectada de quem abre a página. Nada é alterado no Trello.</p>' +
-    '<h3>Fluxo real, da entrada à entrega</h3><p>Pedido novo (e-mail) → aguardando pagamento → pedido confirmado → compras → material comprado → estoque aguardando chegar → <b>material chegou/separado</b> → <b>aguardando produção</b> → <b>em produção</b> → pronto aguardando embalar → pedido pronto → aguardando retorno do cliente / retirada / entrega / envio → finalizado (o cartão é arquivado logo depois). "Pendente" e "Pendência de mercadoria" são desvios do fluxo.</p>' +
+    '<h3>Fluxo real, da entrada à entrega</h3><p>Pedido novo (e-mail) → aguardando pagamento → pedido confirmado → compras → material comprado → estoque aguardando chegar → <b>material chegou/separado</b> → <b>aguardando produção</b> → <b>em produção</b> → <b>pedido pronto - aguardando embalar</b> (aqui conta como <b>pronto produção</b>: é o que mede os operadores, a meta do dia e o ranking) → <b>pedidos prontos</b> (aqui conta como <b>pronto total</b>: já embalado; a embalagem é medida à parte) → aguardando retorno do cliente / retirada / entrega / envio → finalizado (o cartão é arquivado logo depois). "Pendente" e "Pendência de mercadoria" são desvios do fluxo.</p>' +
     '<p>Não há listas separadas para arte, aprovação do cliente, acabamento ou conferência. A arte aparece no campo "Layout" (anexado, impresso, pendente, incorreto) e em etiquetas. Não há checklists nos cartões.</p>' +
     '<h3>Um pedido = um cartão</h3><p>Cada pedido tem um cartão com título "número - cliente - vendedor". Os setores (laser, silk screen, silk cilíndrico, DTF UV, DTF têxtil, digital UV, sublimação, transfer, resinado, adesivo, terceirizado) aparecem como etiquetas e, no FORTUNE GERAL, como caixas de seleção. Um pedido com dois setores conta como 1 pedido e 2 operações. Cartões com o mesmo número são listados em Qualidade dos dados.</p>' +
     '<h3>Empresa</h3><p>PRODUCAO EVOLUTE = Evolute. No FORTUNE GERAL, cartões com "RMB" no título ou campo Empresa = RMB são RMB; os demais são Fortune.</p>' +
     '<h3>Listas e etapas</h3><div class="scroll"><table><thead><tr><th>Lista no FORTUNE GERAL</th><th>Etapa no painel</th><th>Grupo</th></tr></thead><tbody>' + rows('FG') + '</tbody></table></div>' +
     '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Lista no PRODUCAO EVOLUTE</th><th>Etapa no painel</th><th>Grupo</th></tr></thead><tbody>' + rows('EV') + '</tbody></table></div>' +
-    '<h3>Definições</h3><ul><li><b>Em aberto</b>: produção não concluída (grupos antes do material, material na empresa, em produção e pendente).</li><li><b>Atrasado</b>: prazo do cartão já passou e não está marcado como concluído.</li><li><b>Material recebido</b>: o cartão passou pela lista "material chegou" ou está numa lista posterior, ou tem campo Material = Chegou/Estoque/Do cliente, ou etiqueta equivalente.</li><li><b>Liberado para produção</b>: entrada na lista "aguardando produção".</li><li><b>Produção iniciada</b>: entrada na lista "em produção". <b>Concluída</b>: entrada numa lista de pronto. <b>Entregue</b>: movido para Finalizados.</li><li><b>Dias úteis (du)</b>: segunda a sexta, sem descontar feriados.</li><li><b>Tempo na etapa</b>: desde a última entrada na lista atual; com "&gt;" quando a entrada foi antes do histórico lido.</li></ul>' +
-    '<h3>Atualização e acesso</h3><p>Cada pessoa que abre a página usa a própria conexão com o Trello no claude.ai. Quem não tiver o Trello conectado vê a última cópia salva por alguém que abriu com conexão, com a data dessa cópia no topo. As análises recalculam a cada leitura; não há notificações automáticas.</p></div>';
+    '<h3>Definições</h3><ul><li><b>Em aberto</b>: produção não concluída (grupos antes do material, material na empresa, em produção e pendente).</li><li><b>Atrasado</b>: prazo do cartão já passou e não está marcado como concluído.</li><li><b>Material recebido</b>: o cartão passou pela lista "material chegou" ou está numa lista posterior, ou tem campo Material = Chegou/Estoque/Do cliente, ou etiqueta equivalente.</li><li><b>Liberado para produção</b>: entrada na lista "aguardando produção".</li><li><b>Produção iniciada</b>: entrada na lista "em produção". <b>Concluída</b> (pronto produção): entrada em "Pedido pronto - aguardando embalar" ou lista posterior. <b>Embalado</b> (pronto total): entrada em "Pedidos prontos" ou lista posterior. <b>Entregue</b>: movido para Finalizados.</li><li><b>Dias úteis (du)</b>: segunda a sexta, sem descontar feriados.</li><li><b>Tempo na etapa</b>: desde a última entrada na lista atual; com "&gt;" quando a entrada foi antes do histórico lido.</li></ul>' +
+    '<h3>Atualização e acesso</h3><p>Cada pessoa entra com o próprio usuário e senha. O servidor lê o Trello com uma chave única e guarda a última leitura; se o Trello estiver fora do ar, o painel mostra essa cópia com a data no topo. As análises recalculam a cada leitura; não há notificações automáticas.</p></div>';
 }
 
 /* ---------------- início ---------------- */
 $('#dlgX').onclick = () => $('#dlg').close();
 $('#gq').addEventListener('input', e => { F.q = e.target.value; const fq = document.querySelector('[data-f=q]'); if (fq) fq.value = F.q; render(); });
 $('#btnRel').onclick = () => { if (MODEL) gerarRelatorio(); };
+// PDF da tela atual: o navegador salva em PDF ("Salvar como PDF"); o nome do arquivo vem do título
+function baixarPdfTela() {
+  if (!MODEL) return;
+  const tn = (TABS.find(t => t[0] === TAB) || TABS[0])[1]; const qn = F.quadro === 'FG' ? 'Fortune Geral' : F.quadro === 'EV' ? 'Produção Evolute' : 'Fortune, RMB e Evolute';
+  $('#phT').textContent = tn + ' · ' + qn;
+  $('#phS').textContent = 'Central de Produção · gerado em ' + fmtDY(Date.now()) + ' ' + fmtDT(Date.now()).split(' ')[1] + ' (Brasília) · período: ' + perRange().nome + ' · Trello lido em ' + fmtDT(RAW.fetchedAt);
+  const old = document.title; document.title = 'Central de Produção - ' + tn + ' - ' + fmtDY(Date.now()).replace(/\//g, '-');
+  const volta = () => { document.title = old; window.removeEventListener('afterprint', volta); };
+  window.addEventListener('afterprint', volta); setTimeout(() => window.print(), 50);
+}
+$('#btnPdf').onclick = baixarPdfTela;
+if (!pode('relatorio')) $('#btnPdf').hidden = true;
+if (!pode('relatorio')) $('#btnRel').hidden = true;
 $('#btnFiltros').onclick = () => { const on = $('#filters').classList.toggle('on'); $('#btnFiltros').setAttribute('aria-expanded', on); };
 $('#btnRefresh').onclick = () => { if (!mcp) { toast('Sem conexão com o Trello nesta visualização.'); return; } loadAll(false); };
 $('#selJanela').onchange = () => { if (mcp) loadAll(false); };
@@ -1007,9 +1694,12 @@ window.addEventListener('hashchange', () => { const h = location.hash.replace('#
   if (!mcp) {
     const snap = await loadSnapshot();
     if (snap) { RAW = snap; rebuild(''); showBanner('Sem conexão com o Trello nesta visualização: mostrando a cópia salva em ' + fmtDY(snap.fetchedAt) + ' ' + fmtDT(snap.fetchedAt).split(' ')[1] + '. Conecte o Trello no claude.ai para ver ao vivo.'); }
-    else if (!RAW) $('#main').innerHTML = '<div class="banner">Sem conexão com o Trello e sem cópia salva. Conecte o Trello em claude.ai, Configurações, Conectores, e abra a página de novo.</div>';
+    else if (!RAW) $('#main').innerHTML = '<div class="banner">Sem conexão com o servidor e sem cópia salva. Recarregue a página em alguns minutos.</div>';
     return;
   }
+  loadEquipe();
+  // limites dos alertas: definidos pelo administrador e iguais para todos
+  try { const d = await db.doc('metas/alertas').get(); if (d && d.exists) { const v = d.data(); for (const k of Object.keys(P)) if (Number.isFinite(v[k])) P[k] = v[k]; } } catch (e) { }
   await loadAll(false);
   setInterval(() => { if (document.visibilityState === 'visible' && !loading && Date.now() - lastFullAt > 9.5 * 60e3) loadAll(true); }, 60e3);
 })();
