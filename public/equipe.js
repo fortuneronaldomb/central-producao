@@ -81,23 +81,26 @@
        PRODUCAO: GUILHERME E DAVI - 300 ECOBAGS - SILK 1 COR
      e, ao terminar, FEITO: com as mesmas pessoas. O tempo de produção é do PRODUCAO: ao FEITO:.
      FEITO: sozinho continua valendo (sem início, sem tempo). */
-  const RE_INI = /^\W*(PRODUCAO|PRODUZINDO|INICIO|INICIEI|INICIADO|COMECOU|COMECEI|COMECAMOS)\s*[:\-]/;
+  const RE_INI = /^\W*(PRODUCAO|PRODUZINDO|INICIO|INICIEI|INICIADO|COMECOU|COMECEI|COMECAMOS)\s*[:\-]/; // checado antes do FEITO e do RETRABALHO
   function iniciosDe(eq, c) {
     const P = todasPessoas(eq); const out = [];
     (c.comments || []).forEach((x, ci) => String(x.txt || '').split(/\n+/).forEach((linha, li) => {
       const u = norm(linha).replace(/SILK\s*RYAN/g, ' SILKCIL ');
       if (!RE_INI.test(u)) return;
       const pessoas = []; for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u)) pessoas.push(p.nome);
-      if (pessoas.length) out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), pessoas });
+      const PM = G.PainelModel; const tec = PM ? PM.sectorsFrom([u.replace(/SILKCIL/g, 'SILK RYAN CILINDRICO')]) : [];
+      if (pessoas.length) out.push({ id: c.id + ':' + ci + ':' + li, t: x.t, por: x.by, txt: linha.trim(), pessoas, tec });
     }));
     return out.sort((a, b) => a.t - b.t);
   }
   // liga cada FEITO: ao PRODUCAO: mais recente (antes dele, no mesmo cartão) com alguém em comum
+  // mesma técnica, ou uma das duas linhas não diz a técnica (regra igual à do quadro Trello Grupo)
+  const mesmaTec = (s, r) => !(s.tec || []).length || r.tecFonte !== 'comentário' || s.tec.some(t => r.tec.includes(t));
   function ligarInicios(ini, regs) {
     const usado = new Set();
     for (const r of regs.slice().sort((a, b) => a.t - b.t)) {
       const nomes = new Set(r.pessoas.map(p => p.nome));
-      const s = ini.filter(x => x.t <= r.t && !usado.has(x.id) && x.pessoas.some(n => nomes.has(n))).pop();
+      const s = ini.filter(x => x.t <= r.t && !usado.has(x.id) && x.pessoas.some(n => nomes.has(n)) && mesmaTec(x, r)).pop();
       if (s) { usado.add(s.id); r.ini = s.t; r.iniTxt = s.txt; r.dur = r.t - s.t; }
     }
     return ini.filter(x => !usado.has(x.id)); // em produção agora (sem FEITO: depois)
@@ -141,7 +144,7 @@
     const P = todasPessoas(eq); const out = []; regs = regs || registrosDe(eq, c);
     (c.comments || []).forEach((x, ci) => String(x.txt || '').split(/\n+/).forEach((linha, li) => {
       const u = norm(linha).replace(/SILK\s*RYAN/g, ' ');
-      if (!RE_RET.test(u) || /\bSEM\s+(RETRABALHO|DEFEITO)|\bNAO\s+(TEM|HOUVE)\s+(RETRABALHO|DEFEITO)/.test(u)) return;
+      if (RE_INI.test(u) || !RE_RET.test(u) || /\bSEM\s+(RETRABALHO|DEFEITO)|\bNAO\s+(TEM|HOUVE)\s+(RETRABALHO|DEFEITO)/.test(u)) return;
       let pessoas = [];
       for (const [k, p] of P) if (new RegExp('(^|[^A-Z])' + esc(k) + '([^A-Z]|$)').test(u)) pessoas.push(p.nome);
       let fonte = 'nome no comentário';

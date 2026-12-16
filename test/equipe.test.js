@@ -50,3 +50,10 @@ test('PRODUÇÃO: marca o início e FEITO: o fim; tempo de produção', () => {
   assert.deepEqual(agora.map(x => x.pessoas), [['Ruan']], 'Ruan começou e ainda não registrou FEITO:');
   assert.ok(E.pessoasDe(eq, card(['LASER'], ['PRODUCAO: RUAN - 50 COPOS'])).fazendo.some(p => p.nome === 'Ruan'));
 });
+
+test('PRODUÇÃO: liga ao FEITO: da mesma técnica', () => {
+  require('../public/model.js');
+  const c = card(['SILK', 'LASER'], ['PRODUCAO: RUAN - 50 COPOS - LASER', 'FEITO: RUAN - 30 CANETAS - SILK', 'FEITO: RUAN - 50 COPOS - LASER']);
+  const r = E.registrosDe(eq, c);
+  assert.equal(r[0].ini, null, 'outra técnica não liga'); assert.equal(r[1].ini, 100);
+});
