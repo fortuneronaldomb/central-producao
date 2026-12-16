@@ -83,10 +83,18 @@ function createServer(cfg) {
   async function conferirCrm(d) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
     try {
-      const r = await fetch(String(cfg.crmUrl || 'https://www.grupormbcrm.com.br').replace(/\/$/, '') + '/api/sistemas/conferir', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-sistema-token': cfg.crmToken }, body: JSON.stringify({ sistema: 'producao', email: String(d.login || '').trim().toLowerCase(), senha: String(d.senha || ''), codigo: String(d.codigo || '') }) });
+      const r = await fetch(String(cfg.crmUrl || 'https://www.grupormbcrm.com.br').replace(/\/$/, '') + '/api/sistemas/conferir', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-sistema-token': cfg.crmToken }, body: JSON.stringify({ sistema: 'grupo', email: String(d.login || '').trim().toLowerCase(), senha: String(d.senha || ''), codigo: String(d.codigo || '') }) });
       if (!r.ok) return { ok: false, motivo: 'fora' };
       return await r.json();
     } finally { clearTimeout(t); }
+  }
+  const destinoDe = u => { const s = u.sistemas || { central: true }; return s.central && s.quadro ? '/entrar' : s.quadro ? '/ir/quadro' : '/'; };
+  // Passe para o Trello Grupo RMB (quadro próprio): vale 60 s, assinado com QUADRO_SSO_SECRET (o quadro confere)
+  function passeQuadro(u) {
+    const base = String(cfg.quadroUrl || 'https://quadro-producao-production.up.railway.app').replace(/\/$/, '');
+    if (!cfg.quadroSecret) return base + '/';
+    const body = Buffer.from(JSON.stringify({ l: u.login, n: u.nome, p: u.papel, o: u.origem || 'central', q: u.quadros, exp: Date.now() + 60e3, r: crypto.randomBytes(9).toString('base64url') })).toString('base64url');
+    return base + '/sso?t=' + body + '.' + crypto.createHmac('sha256', cfg.quadroSecret).update(body).digest('base64url');
   }
   return http.createServer(async (req, res) => {
     try {
@@ -131,7 +139,7 @@ function createServer(cfg) {
         if (!u) { failed(ip); return json(res, 401, { erro: 'Login ou senha incorretos' }); }
         tries.delete(ip);
         res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
-        return json(res, 200, { ok: true, nome: u.nome });
+        return json(res, 200, { ok: true, nome: u.nome, destino: destinoDe(u) });
       }
       if (p === '/sair') { res.setHeader('Set-Cookie', setCookie(req, '', 0)); return send(res, 302, '', { Location: '/login' }); }
 
@@ -141,6 +149,17 @@ function createServer(cfg) {
         return send(res, 302, '', { Location: '/login' });
       }
 
+      // Entrada do Grupo RMB: duas opções (Central de Produção e Trello Grupo), cada uma só com a chave ligada
+      const sis = user.sistemas || { central: true, quadro: false };
+      if (p === '/entrar' && req.method === 'GET') return serveFile(res, path.join(PUB, 'entrar.html'));
+      if (p === '/ir/quadro') {
+        if (!sis.quadro) return send(res, 302, '', { Location: '/entrar' });
+        return send(res, 302, '', { Location: passeQuadro(user) });
+      }
+      if (!sis.central && p !== '/api/eu') {
+        if (p.startsWith('/api/')) return json(res, 403, { erro: 'Seu acesso à Central de Produção está desligado.' });
+        return send(res, 302, '', { Location: '/entrar' });
+      }
       if (p === '/api/eu') return json(res, 200, Object.assign({}, user, { todosQuadros: todosQuadros(user) }));
       if (p === '/configuracoes' && req.method === 'GET') return serveFile(res, path.join(PUB, 'configuracoes.html'));
       if (p.startsWith('/api/') && req.method !== 'GET' && !String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use JSON' });
@@ -242,6 +261,7 @@ function configFromEnv() {
     publicUrl: env.PUBLIC_URL || '', // ex.: https://central.grupormbcrm.com.br (links de convite)
     // login pelo CRM (chave Central de Produção no cadastro do CRM); sem token, só usuários daqui
     crmUrl: env.CRM_URL || 'https://www.grupormbcrm.com.br', crmToken: env.SSO_PRODUCAO_TOKEN || '',
+    quadroUrl: env.QUADRO_URL || 'https://quadro-producao-production.up.railway.app', quadroSecret: env.QUADRO_SSO_SECRET || '',
     trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,
     // FORTUNE GERAL e PRODUCAO EVOLUTE
     boards: String(env.TRELLO_BOARDS || '5ce2b1f7f1bdde76a1695e79,5ce2ce6eaa53978d1a1b1366').split(',').map(s => s.trim()).filter(Boolean)

@@ -32,14 +32,18 @@ function createAuth(opts) {
   }
   // usuários antigos sem papel viram administradores; papel de perfil apagado cai para usuário
   const papelDe = x => x.papel == null ? 'admin' : papelOk(x.papel) ? x.papel : 'usuario';
+  // quais sistemas a pessoa abre: quem é do CRM segue as chaves do CRM (atualizadas a cada login);
+  // quem é da Central sempre abre a Central, e o Trello Grupo só com a chave ligada aqui (admin sempre)
+  const sistemasDe = x => x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true };
   // perfil público (sem senha)
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central' });
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', sistemas: sistemasDe(x) });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
     if (d.papel != null) { if (!papelOk(d.papel)) throw new Error('Perfil de acesso inválido'); o.papel = d.papel; }
     if (d.quadros != null) { if (!Array.isArray(d.quadros)) throw new Error('Quadros inválidos'); o.quadros = QUADROS.filter(q => d.quadros.includes(q)); if (!o.quadros.length) throw new Error('Marque pelo menos um quadro'); }
     if (d.ativo != null) o.ativo = !!d.ativo;
+    if (d.quadroGrupo != null) o.quadroGrupo = !!d.quadroGrupo; // chave Trello Grupo RMB (usuários daqui)
     if (d.telefone != null) { o.telefone = String(d.telefone).replace(/\D/g, '').slice(0, 15); if (o.telefone && o.telefone.length < 10) throw new Error('Telefone incompleto: use DDD + número'); }
     return o;
   }
@@ -58,7 +62,7 @@ function createAuth(opts) {
   function createUser(d) {
     const login = norm(d.login); const u = load();
     if (u[login]) throw new Error('Já existe um usuário com esse login');
-    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false, telefone: d.telefone || '' });
+    const x = limpa({ nome: d.nome || login, papel: d.papel || 'usuario', quadros: d.quadros || QUADROS, ativo: d.ativo !== false, telefone: d.telefone || '', quadroGrupo: !!d.quadroGrupo });
     if (d.senha) return setUser(login, d.senha, x.nome, x);
     // sem senha: a pessoa cria a própria pelo convite
     if (!/^[a-z0-9._-]{2,40}$/.test(login)) throw new Error('Login inválido (use letras, números, ponto, hífen)');
@@ -140,7 +144,7 @@ function createAuth(opts) {
     const all = load(); const x = all[login];
     if (x && !x.origem && x.hash) return null; // já existe usuário da Central com esse login: entra pela senha daqui
     const novo = !x;
-    all[login] = Object.assign(x || { papel: c.perfil === 'ADM' ? 'admin' : 'usuario', criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
+    all[login] = Object.assign(x || { papel: c.perfil === 'ADM' ? 'admin' : 'usuario', criadoEm: new Date().toISOString() }, { nome: String(c.nome || login).slice(0, 80), origem: 'crm', crmId: c.id || null, crmPerfil: c.perfil || '', sistemas: { central: !c.sistemas || !!c.sistemas.producao, quadro: !!(c.sistemas && c.sistemas.quadro) }, empresa: c.empresa || '', telefone: (x && x.telefone) || String(c.telefone || '') });
     save(all);
     const p = perfil(login, all[login]); p.novoDoCrm = novo; return p.ativo ? p : null;
   }

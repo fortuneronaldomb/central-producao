@@ -47,6 +47,7 @@
     f.login.disabled = !!u; f.login.value = u ? u.login : '';
     f.nome.value = u ? u.nome : ''; f.papel.value = u ? u.papel : 'usuario';
     f.querySelectorAll('[name=q]').forEach(c => { c.checked = u ? u.quadros.includes(c.value) : true; });
+    f.quadroGrupo.checked = !!(u && u.sistemas && u.sistemas.quadro); $('#lQuadro').hidden = !!(u && u.origem === 'crm');
     f.ativo.checked = u ? u.ativo : true; f.telefone.value = u ? fone(u.telefone) : '';
     $('#fsAcesso').hidden = !!u; f.acesso.value = 'convite'; modo();
     $('#lSenha').textContent = u ? 'Nova senha (deixe vazio para manter)' : 'Senha provisória (8+ caracteres)';
@@ -111,7 +112,7 @@
   $('#dlgX').onclick = () => $('#dlg').close();
   $('#fU').addEventListener('submit', async ev => {
     ev.preventDefault(); const f = ev.target, m = $('#mU'); m.textContent = '';
-    const d = { nome: f.nome.value, papel: f.papel.value, quadros: [...f.querySelectorAll('[name=q]:checked')].map(c => c.value), ativo: f.ativo.checked };
+    const d = { nome: f.nome.value, papel: f.papel.value, quadros: [...f.querySelectorAll('[name=q]:checked')].map(c => c.value), ativo: f.ativo.checked, quadroGrupo: f.quadroGrupo.checked };
     if (!d.quadros.length) { m.textContent = 'Marque pelo menos um quadro.'; return; }
     if (f.senha.value) d.senha = f.senha.value;
     d.telefone = f.telefone.value;

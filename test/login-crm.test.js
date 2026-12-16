@@ -6,7 +6,7 @@ const { createServer } = require('../server/index');
 const { createAuth } = require('../server/auth');
 
 test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código, bloqueado aqui não entra', async () => {
-  const usuarios = { 'op@x.com': { senha: 'certa', liga: true, totp: false }, 'des@x.com': { senha: 'certa', liga: false }, 'dois@x.com': { senha: 'certa', liga: true, totp: true } };
+  const usuarios = { 'op@x.com': { senha: 'certa', liga: true, totp: false }, 'des@x.com': { senha: 'certa', liga: false }, 'dois@x.com': { senha: 'certa', liga: true, totp: true, quadro: true }, 'sq@x.com': { senha: 'certa', liga: true, soQuadro: true } };
   const crm = http.createServer((req, res) => {
     let b = ''; req.on('data', c => { b += c; }); req.on('end', () => {
       if (req.headers['x-sistema-token'] !== 't'.repeat(40)) { res.writeHead(401); return res.end('{}'); }
@@ -14,13 +14,13 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
       if (!u || u.senha !== d.senha) return res.end(JSON.stringify({ ok: false, motivo: 'senha' }));
       if (!u.liga) return res.end(JSON.stringify({ ok: false, motivo: 'desligado' }));
       if (u.totp && d.codigo !== '123456') return res.end(JSON.stringify({ ok: false, motivo: 'codigo' }));
-      res.end(JSON.stringify({ ok: true, usuario: { id: 7, nome: 'Operador', email: d.email, perfil: 'Colaborador', empresa: 'fortune' } }));
+      res.end(JSON.stringify({ ok: true, usuario: { id: 7, nome: 'Operador', email: d.email, perfil: 'Colaborador', empresa: 'fortune', sistemas: { producao: !u.soQuadro, quadro: !!u.quadro || !!u.soQuadro } } }));
     });
   }).listen(0);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-crm-'));
   const secret = 's'.repeat(40);
   createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
-  const srv = createServer({ dataDir, sessionSecret: secret, trello: { callTool: async () => ({}) }, boards: [], crmUrl: 'http://127.0.0.1:' + crm.address().port, crmToken: 't'.repeat(40) }).listen(0);
+  const srv = createServer({ dataDir, sessionSecret: secret, quadroUrl: 'https://quadro.teste', quadroSecret: 'q'.repeat(40), trello: { callTool: async () => ({}) }, boards: [], crmUrl: 'http://127.0.0.1:' + crm.address().port, crmToken: 't'.repeat(40) }).listen(0);
   const base = 'http://127.0.0.1:' + srv.address().port;
   const login = d => fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
   try {
@@ -28,8 +28,18 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
     r = await login({ login: 'des@x.com', senha: 'certa' }); assert.equal(r.status, 403); assert.match(r.j.erro, /desligado/);
     r = await login({ login: 'op@x.com', senha: 'errada' }); assert.equal(r.status, 401);
     r = await login({ login: 'dois@x.com', senha: 'certa' }); assert.equal(r.status, 401); assert.equal(r.j.codigo, true);
-    r = await login({ login: 'dois@x.com', senha: 'certa', codigo: '123456' }); assert.equal(r.status, 200);
-    r = await login({ login: 'OP@x.com ', senha: 'certa' }); assert.equal(r.status, 200); assert.equal(r.j.nome, 'Operador');
+    r = await login({ login: 'dois@x.com', senha: 'certa', codigo: '123456' }); assert.equal(r.status, 200); assert.equal(r.j.destino, '/entrar', 'duas chaves: tela com as duas opções');
+    const ck2 = r.ck.split(';')[0];
+    let x = await fetch(base + '/ir/quadro', { headers: { cookie: ck2 }, redirect: 'manual' });
+    const loc = x.headers.get('location'); assert.match(loc, /^https:\/\/quadro\.teste\/sso\?t=/);
+    const [b64, sig] = new URL(loc).searchParams.get('t').split('.');
+    assert.equal(sig, require('crypto').createHmac('sha256', 'q'.repeat(40)).update(b64).digest('base64url'));
+    const passe = JSON.parse(Buffer.from(b64, 'base64url').toString()); assert.equal(passe.l, 'dois@x.com'); assert.ok(passe.exp > Date.now());
+    r = await login({ login: 'sq@x.com', senha: 'certa' }); assert.equal(r.j.destino, '/ir/quadro', 'só Trello Grupo: vai direto ao quadro');
+    const ck3 = r.ck.split(';')[0];
+    x = await fetch(base + '/', { headers: { cookie: ck3 }, redirect: 'manual' }); assert.equal(x.headers.get('location'), '/entrar', 'sem a chave da Central não abre a Central');
+    x = await fetch(base + '/api/mcp', { method: 'POST', headers: { cookie: ck3, 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(x.status, 403);
+    r = await login({ login: 'OP@x.com ', senha: 'certa' }); assert.equal(r.status, 200); assert.equal(r.j.nome, 'Operador'); assert.equal(r.j.destino, '/', 'só Central: vai direto');
     const ck = r.ck.split(';')[0];
     const eu = await fetch(base + '/api/eu', { headers: { cookie: ck } }).then(x => x.json());
     assert.equal(eu.papel, 'usuario', 'começa no perfil Usuário da Central'); assert.equal(eu.origem, 'crm');

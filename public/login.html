@@ -63,7 +63,7 @@ document.getElementById('f').addEventListener('submit', async ev => {
   try {
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value, codigo: f.codigo.value }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { location.href = '/'; return; }
+    if (r.ok) { location.href = j.destino || '/'; return; }
     if (j.codigo) { document.getElementById('lcod').hidden = false; f.codigo.focus(); }
     err.textContent = j.erro || 'Não foi possível entrar.';
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
