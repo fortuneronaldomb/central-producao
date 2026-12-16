@@ -146,3 +146,23 @@ h2[id^="mt-"] { scroll-margin-top: 90px; }
 .etp h3{margin:0 0 4px}
 .etp-v{font:400 34px/1.1 var(--serif,Georgia,serif);color:var(--acc,#c4673f);margin:4px 0}
 .etp p{margin:6px 0 0}
+
+/* PDF: imprime a tela atual com a marca, sem menu nem botões */
+.print-head{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body{background:#fff!important;color:#1c1917!important}
+  body{display:block!important}
+  .side,.topbar,.filters,#views,.gsearch,.seg,.toolbar,button[data-csv],#btnRel2,#btnRelDia,.banner.sys,dialog,.sidefoot,.chips{display:none!important}
+  .app{display:block!important;min-height:0}
+  main{padding:0!important}
+  .print-head{display:flex!important;align-items:center;gap:16px;border-bottom:2px solid #c4673f;padding:0 0 8px;margin:0 0 12px}
+  .print-head .lgs{display:flex;gap:10px;align-items:center}.print-head img{height:34px;width:auto}
+  .print-head b{display:block;font:400 22px/1.2 Georgia,serif}.print-head span{color:#6f6862;font-size:11px}
+  .scroll{overflow:visible!important;border:0!important}
+  table{font-size:10.5px!important}th,td{padding:4px 5px!important}
+  .panel,.kpi,.kpis,section,tr,.rk-pod{break-inside:avoid;box-shadow:none!important}
+  h2,h3{break-after:avoid}
+  a{color:inherit!important;text-decoration:none!important}
+  *{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

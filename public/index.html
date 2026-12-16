@@ -219,9 +219,11 @@ dialog::backdrop{background:rgba(28,25,23,.35)}
     <div class="ttl"><h1 id="titulo">Central de Produção</h1><p class="sub" id="manchete">Lendo os quadros FORTUNE GERAL e PRODUCAO EVOLUTE no Trello…</p></div>
     <div class="seg" id="views" role="group" aria-label="Visão por quadro"></div>
     <label class="gsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Buscar pedido ou cliente" aria-label="Buscar pedido ou cliente"></label>
+    <button type="button" id="btnPdf" title="Baixar esta tela em PDF">PDF</button>
     <button type="button" id="btnRel" class="pri">Relatório</button>
     <button type="button" id="btnFiltros" aria-expanded="false" aria-controls="filters">Filtros</button>
   </header>
+  <div class="print-head" id="printHead"><span class="lgs"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></span><div><b id="phT"></b><span id="phS"></span></div></div>
   <section class="filters" id="filters" aria-label="Filtros"></section>
   <main id="main"><p class="note">Carregando…</p></main>
 </div>

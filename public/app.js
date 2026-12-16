@@ -1036,8 +1036,8 @@ function relatorioHtml(per) {
   const acao = o.filter(c => c.sevN >= 3).sort((a, b) => b.urg - a.urg).slice(0, 20);
   const row = c => '<tr><td>' + esc(pedidoTxt(c)) + '</td><td>' + esc(c.cliente) + '</td><td>' + esc(c.vend || '') + '</td><td>' + esc(STAGES[c.stage].n) + '</td><td>' + esc(fmtD(c.due)) + (c.vencido ? ' (vencido)' : '') + '</td><td>' + esc((c.alertas || [])[0] ? c.alertas[0].txt : '') + '</td></tr>';
   const sec = Object.keys(SECTOR_N).map(s => ({ s, n: o.filter(c => c.setores.includes(s)).length, f: o.filter(c => c.setores.includes(s) && (c.fila === 'A' || c.fila === 'B')).length, p: all.filter(c => c.setores.includes(s) && inR(c.concl)).length })).filter(x => x.n || x.p);
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de produção ' + esc(fmtDY(m.now)) + '</title><style>body{font:13px/1.45 Inter,Arial,sans-serif;color:#1c1917;margin:28px;max-width:1000px}h1{font:400 28px Georgia,serif;margin:0}h2{font:400 20px Georgia,serif;margin:22px 0 6px;border-bottom:2px solid #c4673f;padding-bottom:3px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid #e5ded8;padding:5px 6px;text-align:left;vertical-align:top}th{font-size:10.5px;text-transform:uppercase;color:#6f6862}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.k div{border:1px solid #e5ded8;border-radius:8px;padding:8px}.k b{display:block;font:400 26px Georgia,serif}.n{color:#6f6862;font-size:11.5px}.al{border:1px solid #b45309;background:#fdf6ea;padding:8px 10px;border-radius:8px}@media print{body{margin:10mm}}</style></head><body>' +
-    '<h1>' + (dia ? 'Relatório do dia ' + esc(fmtDY(m.now)) : 'Relatório de produção') + ' · ' + esc(qn) + '</h1><p class="n">Gerado em ' + esc(fmtDT(Date.now())) + ' (Brasília) a partir da leitura do Trello de ' + esc(fmtDT(RAW.fetchedAt)) + '. Período dos eventos: ' + esc(R.nome) + '.</p>' +
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de produção ' + esc(fmtDY(m.now)) + '</title><style>body{font:13px/1.45 Inter,Arial,sans-serif;color:#1c1917;margin:28px;max-width:1000px}h1{font:400 28px Georgia,serif;margin:0}h2{font:400 20px Georgia,serif;margin:22px 0 6px;border-bottom:2px solid #c4673f;padding-bottom:3px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid #e5ded8;padding:5px 6px;text-align:left;vertical-align:top}th{font-size:10.5px;text-transform:uppercase;color:#6f6862}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.k div{border:1px solid #e5ded8;border-radius:8px;padding:8px}.k b{display:block;font:400 26px Georgia,serif}.n{color:#6f6862;font-size:11.5px}.al{border:1px solid #b45309;background:#fdf6ea;padding:8px 10px;border-radius:8px}@page{size:A4;margin:12mm}@media print{body{margin:0}h2{break-after:avoid}tr,.k div{break-inside:avoid}}.lg{display:flex;gap:14px;align-items:center;margin-bottom:10px}.lg img{height:36px;width:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
+    '<div class="lg"><img src="' + location.origin + '/img/logo-fortune-dia.png" alt="Fortune Brindes"><img src="' + location.origin + '/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>' + '<h1>' + (dia ? 'Relatório do dia ' + esc(fmtDY(m.now)) : 'Relatório de produção') + ' · ' + esc(qn) + '</h1><p class="n">Gerado em ' + esc(fmtDT(Date.now())) + ' (Brasília) a partir da leitura do Trello de ' + esc(fmtDT(RAW.fetchedAt)) + '. Período dos eventos: ' + esc(R.nome) + '.</p>' +
     '<div class="k"><div>Em aberto<b>' + o.length + '</b></div><div>Atrasados<b>' + o.filter(c => c.vencido).length + '</b></div><div>Entraram ' + esc(R.nome) + '<b>' + all.filter(c => inR(c.created)).length + '</b></div><div>Ficaram prontos ' + esc(R.nome) + '<b>' + all.filter(c => inR(c.concl)).length + '</b></div></div>' +
     (dia ? relatorioDiaHtml(all) : '') +
     ((P_.alertaHoje || P_.alertaAmanha) ? '<p class="al"><b>Alerta de carga:</b> hoje ' + P_.rows[0].carga + ' e amanhã ' + P_.rows[1].carga + ' pedidos vencem, para uma capacidade média de ' + P_.cap.med + ' por dia.</p>' : '') +
@@ -1053,11 +1053,11 @@ async function gerarRelatorio(per) {
   if (per) REL_PER = per; if (!METAS) await loadMetas();
   const html = relatorioHtml(REL_PER); const name = (REL_PER === 'hoje' ? 'relatorio-do-dia-' : 'relatorio-producao-') + fmtDY(Date.now()).replace(/\//g, '-') + '.html';
   $('#dlg').classList.remove('drawer'); $('#dlgT').textContent = REL_PER === 'hoje' ? 'Relatório do dia' : 'Relatório de produção'; $('#dlgCsv').style.display = 'none';
-  $('#dlgB').innerHTML = '<div class="toolbar"><div class="seg" role="group" aria-label="Relatório">' + [['hoje', 'Do dia (hoje)'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => '<button type="button" data-rel="' + k + '" aria-pressed="' + (REL_PER === k) + '">' + n + '</button>').join('') + '</div><button type="button" class="pri" id="relBaixar">Baixar relatório (abre no navegador e imprime em PDF)</button><button type="button" id="relImprimir">Imprimir</button></div><iframe id="relFrame" title="Relatório" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>';
+  $('#dlgB').innerHTML = '<div class="toolbar"><div class="seg" role="group" aria-label="Relatório">' + [['hoje', 'Do dia (hoje)'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => '<button type="button" data-rel="' + k + '" aria-pressed="' + (REL_PER === k) + '">' + n + '</button>').join('') + '</div><button type="button" class="pri" id="relBaixar">Baixar arquivo (HTML)</button><button type="button" id="relImprimir">Baixar PDF</button></div><iframe id="relFrame" title="Relatório" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>';
   $('#relFrame').srcdoc = html;
   $('#relBaixar').onclick = async () => { if (dl) { try { await dl.save({ filename: name, data: html }); return; } catch (e) { try { await dl.save({ filename: name, data: new Blob([html], { type: 'text/html' }) }); return; } catch (e2) { } } } toast('Não foi possível baixar nesta visualização.'); };
   $('#dlgB').querySelectorAll('[data-rel]').forEach(b => b.onclick = () => gerarRelatorio(b.dataset.rel));
-  $('#relImprimir').onclick = () => { try { $('#relFrame').contentWindow.print(); } catch (e) { toast('Use o botão Baixar e imprima pelo navegador.'); } };
+  $('#relImprimir').onclick = () => { try { const w = $('#relFrame').contentWindow; w.document.title = name.replace(/\.html$/, ''); w.print(); } catch (e) { toast('Use o botão Baixar e imprima pelo navegador.'); } };
   if (!$('#dlg').open) $('#dlg').showModal();
 }
 
@@ -1614,6 +1614,18 @@ function vComo(el) {
 $('#dlgX').onclick = () => $('#dlg').close();
 $('#gq').addEventListener('input', e => { F.q = e.target.value; const fq = document.querySelector('[data-f=q]'); if (fq) fq.value = F.q; render(); });
 $('#btnRel').onclick = () => { if (MODEL) gerarRelatorio(); };
+// PDF da tela atual: o navegador salva em PDF ("Salvar como PDF"); o nome do arquivo vem do título
+function baixarPdfTela() {
+  if (!MODEL) return;
+  const tn = (TABS.find(t => t[0] === TAB) || TABS[0])[1]; const qn = F.quadro === 'FG' ? 'Fortune Geral' : F.quadro === 'EV' ? 'Produção Evolute' : 'Fortune, RMB e Evolute';
+  $('#phT').textContent = tn + ' · ' + qn;
+  $('#phS').textContent = 'Central de Produção · gerado em ' + fmtDY(Date.now()) + ' ' + fmtDT(Date.now()).split(' ')[1] + ' (Brasília) · período: ' + perRange().nome + ' · Trello lido em ' + fmtDT(RAW.fetchedAt);
+  const old = document.title; document.title = 'Central de Produção - ' + tn + ' - ' + fmtDY(Date.now()).replace(/\//g, '-');
+  const volta = () => { document.title = old; window.removeEventListener('afterprint', volta); };
+  window.addEventListener('afterprint', volta); setTimeout(() => window.print(), 50);
+}
+$('#btnPdf').onclick = baixarPdfTela;
+if (!pode('relatorio')) $('#btnPdf').hidden = true;
 if (!pode('relatorio')) $('#btnRel').hidden = true;
 $('#btnFiltros').onclick = () => { const on = $('#filters').classList.toggle('on'); $('#btnFiltros').setAttribute('aria-expanded', on); };
 $('#btnRefresh').onclick = () => { if (!mcp) { toast('Sem conexão com o Trello nesta visualização.'); return; } loadAll(false); };
