@@ -28,9 +28,11 @@ function createAuth(opts) {
     logistica: { nome: 'Logística', abas: ['visao', 'prontos', 'pedidos', 'alertas', 'prazos'], acoes: [] },
     financeiro: { nome: 'Financeiro', abas: ['visao', 'prontos', 'carteira', 'pedidos', 'prazos', 'produtividade'], acoes: [] },
     // 17/12 (Ronaldo): quem atualiza o link da arte e anexa a arte no cartão (no quadro: p=artes)
-    artes: { nome: 'Artes', abas: ['visao', 'pedidos', 'alertas', 'prazos'], acoes: [] }
+    artes: { nome: 'Artes', abas: ['visao', 'pedidos', 'alertas', 'prazos'], acoes: [] },
+    // 17/12 (Ronaldo): estoque separado de Compras (recebe, conta e separa material; no quadro: p=estoque)
+    estoque: { nome: 'Estoque', abas: ['visao', 'material', 'pedidos', 'alertas', 'prazos'], acoes: [] }
   };
-  const VERSAO_CATEGORIAS = 3;
+  const VERSAO_CATEGORIAS = 4;
   const loadPerfis = () => {
     let p = null; try { p = JSON.parse(fs.readFileSync(pfile, 'utf8')); } catch (e) { }
     p = p && typeof p === 'object' ? p : JSON.parse(JSON.stringify(PADRAO));
@@ -170,7 +172,7 @@ function createAuth(opts) {
   function categoriaCrm(c) {
     if (c.perfil === 'ADM') return 'admin';
     const st = norm(c.setor).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const porSetor = [[/produ/, 'producao'], [/compra/, 'compras'], [/logist|entrega|expedi/, 'logistica'], [/financ/, 'financeiro'], [/arte|design|cria/, 'artes'], [/geren/, 'gerente'], [/vend|comercial/, 'vendedor']].find(([r]) => r.test(st));
+    const porSetor = [[/produ/, 'producao'], [/compra/, 'compras'], [/logist|entrega|expedi/, 'logistica'], [/financ/, 'financeiro'], [/arte|design|cria/, 'artes'], [/estoque|almox/, 'estoque'], [/geren/, 'gerente'], [/vend|comercial/, 'vendedor']].find(([r]) => r.test(st));
     const id = porSetor ? porSetor[1] : c.perfil === 'Vendedor' ? 'vendedor' : 'usuario';
     return papelOk(id) ? id : 'usuario';
   }

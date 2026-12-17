@@ -114,7 +114,7 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
   const A = await login('ronaldo', 'senha-forte-1');
 
   let r = await call(A, 'GET', '/api/perfis'); let j = await r.json();
-  assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente', 'producao', 'compras', 'vendedor', 'logistica', 'financeiro', 'artes']);
+  assert.deepEqual(j.perfis.map(p => p.id), ['admin', 'usuario', 'gerente', 'producao', 'compras', 'vendedor', 'logistica', 'financeiro', 'artes', 'estoque']);
   assert.equal(j.perfis.find(p => p.id === 'gerente').nome, 'Gerência');
   assert.deepEqual(j.perfis.find(p => p.id === 'gerente').acoes, ['meta']);
 
