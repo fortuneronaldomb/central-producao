@@ -58,7 +58,7 @@ function createAuth(opts) {
   const sistemasDe = x => !soAdminNaCentral ? sistemasAntigo(x) : papelDe(x) === 'admin' ? { central: true, quadro: true } : { central: false, quadro: true };
   function sistemasAntigo(x) { return  x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: papelDe(x) === 'admin' || x.semCentral !== true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true }; }
   // perfil público (sem senha)
-  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', cargo: x.cargo || '', fotoV: x.foto ? (x.fotoEm || 1) : 0, sistemas: sistemasDe(x) });
+  const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, pendente: !!x.pendente, origem: x.origem || 'central', cargo: x.cargo || '', fotoV: x.foto ? (x.fotoEm || 1) : 0, sistemas: sistemasDe(x) });
   function limpa(d) {
     const o = {};
     if (d.nome != null) { o.nome = String(d.nome).trim().slice(0, 60); if (!o.nome) throw new Error('Informe o nome'); }
@@ -193,6 +193,52 @@ function createAuth(opts) {
     Object.assign(x, o); save(u); return perfil(login, x);
   }
   function fotoDe(login) { const x = load()[norm(login)]; return x && x.foto ? x.foto : null; }
+  // Cadastro pela tela de login (Ronaldo, 17/12): a pessoa põe nome, e-mail e senha; fica aguardando até um
+  // administrador aprovar e escolher a categoria. Enquanto isso não entra em nada.
+  const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  // Links de cadastro por categoria (Ronaldo, 17/12): o ADM gera um link para cada categoria (ex.: Produção) e
+  // manda para a equipe; quem abre cria o próprio e-mail e senha e já entra nessa categoria, sem esperar aprovação.
+  // O ADM pode desligar o link a qualquer momento. Nunca existe link para a categoria Administrador.
+  const lfile = path.join(opts.dataDir, 'links-cadastro.json');
+  const loadL = () => { try { return JSON.parse(fs.readFileSync(lfile, 'utf8')); } catch (e) { return []; } };
+  const saveL = l => { fs.mkdirSync(path.dirname(lfile), { recursive: true }); fs.writeFileSync(lfile + '.tmp', JSON.stringify(l, null, 2)); fs.renameSync(lfile + '.tmp', lfile); };
+  function criarLink(papel, por) {
+    if (!papel || papel === 'admin' || !papelOk(papel)) throw new Error('Escolha uma categoria (Administrador não tem link)');
+    const l = loadL(); if (l.filter(x => x.ativo).length >= 30) throw new Error('Muitos links ligados. Desligue alguns antes.');
+    const x = { token: crypto.randomBytes(18).toString('base64url'), papel, por: por || '', criadoEm: new Date().toISOString(), ativo: true, usos: 0 };
+    l.push(x); saveL(l); return x;
+  }
+  const listLinks = () => loadL();
+  function desligarLink(token) { const l = loadL(); const x = l.find(y => y.token === token); if (!x) throw new Error('Link não encontrado'); x.ativo = false; saveL(l); return x; }
+  function linkInfo(token) {
+    if (!token || typeof token !== 'string') return null;
+    const x = loadL().find(y => y.ativo && y.token.length === token.length && crypto.timingSafeEqual(Buffer.from(y.token), Buffer.from(token)));
+    if (!x || !papelOk(x.papel) || x.papel === 'admin') return null;
+    const pf = listPerfis().find(p => p.id === x.papel); return { papel: x.papel, nome: pf ? pf.nome : x.papel };
+  }
+  function pedirAcesso(d) {
+    const viaLink = d.link ? linkInfo(d.link) : null; if (d.link && !viaLink) throw new Error('Este link de cadastro não vale mais. Peça um novo ao administrador.');
+    const login = norm(d.email); if (!EMAIL_RE.test(login) || login.length > 80) throw new Error('Digite um e-mail válido');
+    const nome = String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (nome.length < 2) throw new Error('Digite o seu nome');
+    senhaOk(d.senha);
+    const u = load(); if (u[login]) throw new Error('Já existe um cadastro com esse e-mail. Use Entrar ou fale com o administrador.');
+    if (!viaLink && Object.values(u).filter(x => x.pendente).length >= 30) throw new Error('Muitos cadastros aguardando aprovação. Fale com o administrador.');
+    const salt = crypto.randomBytes(16).toString('hex');
+    u[login] = Object.assign({ nome, salt, hash: hash(d.senha, salt), papel: viaLink ? viaLink.papel : 'usuario', quadros: QUADROS.slice(), ativo: !!viaLink, criadoEm: new Date().toISOString(), senhaEm: Date.now() }, viaLink ? { viaLink: viaLink.papel } : { pendente: true }, limpa({ telefone: d.telefone || '' }));
+    save(u);
+    if (viaLink) { const l = loadL(); const x = l.find(y => y.token === d.link); if (x) { x.usos = (x.usos || 0) + 1; x.ultimoUso = new Date().toISOString(); saveL(l); } }
+    return viaLink ? { login, ativo: true, categoria: viaLink.nome } : { login, ativo: false };
+  }
+  // senha certa de um cadastro que ainda espera aprovação (para avisar em vez de "senha incorreta")
+  function aguardando(login, senha) {
+    const x = load()[norm(login)]; if (!x || !x.pendente || !x.hash) return false;
+    const a = Buffer.from(hash(senha, x.salt), 'hex'), b = Buffer.from(x.hash, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  function aprovar(login, papel) {
+    login = norm(login); const u = load(); const x = u[login]; if (!x || !x.pendente) throw new Error('Cadastro não encontrado');
+    Object.assign(x, limpa({ papel: papel || 'usuario' }), { ativo: true }); delete x.pendente; save(u); return perfil(login, x);
+  }
   function getUser(login) { const x = load()[norm(login)]; return x ? perfil(norm(login), x) : null; }
   function check(login, senha) {
     const u = load()[norm(login)]; if (!u || !u.hash) { hash(senha, 'x'); return null; }
@@ -219,7 +265,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { updateOwn, fotoDe, ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { criarLink, listLinks, desligarLink, linkInfo, pedirAcesso, aguardando, aprovar, updateOwn, fotoDe, ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };

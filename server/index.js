@@ -122,6 +122,21 @@ function createServer(cfg) {
         res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
         return json(res, 200, { ok: true, nome: u.nome });
       }
+      if (p === '/api/cadastro' && req.method === 'POST') {
+        const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
+        let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        // pedido sem link conta como tentativa (no máximo 10 por IP a cada 15 min); com link só conta se der erro,
+        // porque a equipe toda se cadastra da mesma rede da fábrica
+        if (!d.link) failed(ip);
+        try {
+          const r = auth.pedirAcesso(d); console.log(r.ativo ? 'cadastro pelo link' : 'cadastro pedido', r.login, r.categoria || '');
+          if (r.ativo) { const u = auth.getUser(r.login); res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000))); return json(res, 200, { ok: true, ativo: true, categoria: r.categoria, destino: destinoDe(u) }); }
+          return json(res, 200, { ok: true });
+        } catch (e) { if (d.link) failed(ip); return json(res, 400, { erro: e.message }); }
+      }
+      if (p === '/api/cadastro/link' && req.method === 'GET') {
+        const i = auth.linkInfo(url.searchParams.get('t') || ''); return i ? json(res, 200, { categoria: i.nome }) : json(res, 404, { erro: 'Este link de cadastro não vale mais. Peça um novo ao administrador.' });
+      }
       if (p === '/api/login' && req.method === 'POST') {
         const ip = ipOf(req);
         if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
@@ -135,6 +150,7 @@ function createServer(cfg) {
           else if (r.motivo === 'desligado') { failed(ip); return json(res, 403, { erro: 'Seu acesso à Central de Produção está desligado. Peça ao administrador para ligar no cadastro do CRM.' }); }
           else if (r.motivo === 'fora') return json(res, 503, { erro: 'Não consegui falar com o CRM agora. Tente de novo em instantes.' });
         }
+        if (!u && auth.aguardando(d.login, d.senha)) return json(res, 403, { erro: 'Seu cadastro está aguardando a aprovação do administrador. Assim que ele aprovar, é só entrar com o mesmo e-mail e senha.' });
         if (u) auth.touch(u.login);
         if (!u) { failed(ip); return json(res, 401, { erro: 'Login ou senha incorretos' }); }
         tries.delete(ip);
@@ -214,6 +230,16 @@ function createServer(cfg) {
         } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
         return json(res, 405, { erro: 'Método não permitido' });
       }
+      if (p === '/api/links-cadastro' || p.startsWith('/api/links-cadastro/')) {
+        if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores geram links de cadastro' });
+        try {
+          const comLink = x => Object.assign({}, x, { link: baseUrl(req) + '/login?cadastro=' + x.token });
+          if (req.method === 'GET') return json(res, 200, { links: auth.listLinks().filter(x => x.ativo).map(comLink) });
+          if (req.method === 'POST') { const d = JSON.parse(await body(req, 5e3)); const x = auth.criarLink(d.papel, user.login); console.log('link de cadastro', x.papel, 'por', user.login); return json(res, 200, comLink(x)); }
+          if (req.method === 'DELETE') { auth.desligarLink(decodeURIComponent(p.slice('/api/links-cadastro/'.length))); return json(res, 200, { ok: true }); }
+        } catch (e) { return json(res, 400, { erro: e.message }); }
+        return json(res, 405, { erro: 'Método não permitido' });
+      }
       if (p === '/api/usuarios' || p.startsWith('/api/usuarios/')) {
         if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores gerenciam usuários' });
         const alvo = decodeURIComponent(p.slice('/api/usuarios/'.length));
@@ -226,6 +252,8 @@ function createServer(cfg) {
             out.site = baseUrl(req);
             return json(res, 200, out);
           }
+          const ma = /^([^/]+)\/aprovar$/.exec(alvo);
+          if (ma && req.method === 'POST') { const d = JSON.parse(await body(req, 10e3)); const u = auth.aprovar(ma[1], d.papel); console.log('cadastro aprovado', u.login, 'por', user.login); return json(res, 200, u); }
           const mc = /^([^/]+)\/convite$/.exec(alvo);
           if (mc && req.method === 'POST') {
             const l = mc[1]; const c = auth.invite(l); console.log('convite gerado', l, 'por', user.login);

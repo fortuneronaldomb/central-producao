@@ -20,7 +20,18 @@
     <label id="lcod" hidden>Código do autenticador<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
     <p class="err" id="err" role="alert"></p>
     <button type="submit">Entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    <p class="sub" style="font-size:13px;text-align:center">Sem acesso? Peça ao administrador para te mandar um convite.</p>
+    <p class="sub" style="font-size:13px;text-align:center">Ainda não tem acesso? <a href="#" id="lnkCriar">Criar minha conta</a></p>
+  </form>
+  <form id="fc" novalidate hidden>
+    <div><h1>Criar <em>conta</em></h1><p class="sub">Preencha os seus dados. O administrador aprova e escolhe a sua área; depois é só entrar com o e-mail e a senha.</p></div>
+    <label>Nome<input name="nome" autocomplete="name" maxlength="60" required></label>
+    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label>WhatsApp (opcional)<input name="telefone" inputmode="tel" maxlength="20" placeholder="(11) 98888-7777"></label>
+    <label>Senha (8 ou mais caracteres)<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="err" id="errC" role="alert"></p>
+    <button type="submit">Pedir acesso</button>
+    <p class="sub" style="font-size:13px;text-align:center"><a href="#" id="lnkVoltar">Já tenho conta: entrar</a></p>
   </form>
   <div class="ent-pe"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão segura</span><span>Central de Produção · Grupo RMB</span></div>
 </section>
@@ -56,6 +67,35 @@
     }
   }).catch(()=>{});
 })();
+const fE = document.getElementById('f'), fC = document.getElementById('fc');
+let LINK = null;
+const troca = criar => { fE.hidden = criar; fC.hidden = !criar; (criar ? fC.nome : fE.login).focus(); };
+document.getElementById('lnkCriar').onclick = e => { e.preventDefault(); troca(true); };
+document.getElementById('lnkVoltar').onclick = e => { e.preventDefault(); troca(false); };
+// link de cadastro da categoria (o ADM gera em Configurações → Usuários): já entra na categoria, sem esperar
+(async () => {
+  const t = new URLSearchParams(location.search).get('cadastro'); if (!t) return;
+  troca(true); const h = fC.querySelector('h1'), sub = fC.querySelector('.sub'), b = fC.querySelector('button[type=submit]');
+  try {
+    const r = await fetch('/api/cadastro/link?t=' + encodeURIComponent(t)); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { document.getElementById('errC').textContent = j.erro || 'Link inválido.'; sub.textContent = 'Você ainda pode pedir acesso: o administrador aprova e escolhe a sua área.'; return; }
+    LINK = t; h.innerHTML = 'Criar <em>conta</em>'; sub.textContent = 'Você vai entrar como ' + j.categoria + '. Crie o seu e-mail e senha; depois é só usar os mesmos para entrar.';
+    b.textContent = 'Criar conta e entrar';
+  } catch (e) {}
+})();
+fC.addEventListener('submit', async ev => {
+  ev.preventDefault(); const f = fC, err = document.getElementById('errC'), b = f.querySelector('button'); err.textContent = '';
+  if (f.senha.value !== f.senha2.value) { err.textContent = 'As duas senhas não conferem.'; return; }
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value, email: f.email.value, telefone: f.telefone.value, senha: f.senha.value, link: LINK || undefined }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ativo) { location.href = j.destino || '/'; return; }
+    if (r.ok) { f.innerHTML = '<div><h1>Pedido <em>enviado</em></h1><p class="sub">Assim que o administrador aprovar, entre com o e-mail ' + f.email.value.replace(/[<>&"]/g, '') + ' e a senha que você criou.</p></div><p class="sub"><a href="/login">Voltar para entrar</a></p>'; return; }
+    err.textContent = j.erro || 'Não foi possível enviar.';
+  } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
+  b.disabled = false;
+});
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');

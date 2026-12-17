@@ -99,3 +99,47 @@ test('17/12: só o administrador abre a Central; as outras categorias vão diret
     const x = await fetch(base + '/', { headers: { cookie: b.ck }, redirect: 'manual' }); assert.equal(x.headers.get('location'), '/entrar');
   } finally { srv.close(); }
 });
+
+test('criar conta na tela de login: fica aguardando até o administrador aprovar', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-cad-'));
+  createAuth({ dataDir, secret: 's' }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
+  const post = (u, d, h) => fetch(base + u, { method: 'POST', headers: Object.assign({}, J, h || {}), body: JSON.stringify(d) }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
+  try {
+    let r = await post('/api/cadastro', { nome: 'Kaique', email: 'Kaique@Fortune.com ', senha: 'senha-do-kaique' }); assert.equal(r.status, 200);
+    r = await post('/api/cadastro', { nome: 'Outro', email: 'kaique@fortune.com', senha: 'outra-senha-1' }); assert.equal(r.status, 400, 'e-mail repetido');
+    r = await post('/api/cadastro', { nome: 'X', email: 'sem-arroba', senha: 'senha-1234' }); assert.equal(r.status, 400);
+    r = await post('/api/login', { login: 'kaique@fortune.com', senha: 'senha-do-kaique' }); assert.equal(r.status, 403); assert.match(r.j.erro, /aguardando/);
+    r = await post('/api/login', { login: 'kaique@fortune.com', senha: 'errada-123' }); assert.equal(r.status, 401);
+    const A = { cookie: (await post('/api/login', { login: 'ronaldo', senha: 'senha-forte-1' })).ck.split(';')[0] };
+    const lista = await fetch(base + '/api/usuarios', { headers: A }).then(x => x.json());
+    assert.equal(lista.usuarios.find(u => u.login === 'kaique@fortune.com').pendente, true);
+    r = await post('/api/usuarios/kaique%40fortune.com/aprovar', { papel: 'producao' }, A); assert.equal(r.status, 200); assert.equal(r.j.papel, 'producao'); assert.equal(r.j.ativo, true);
+    r = await post('/api/login', { login: 'kaique@fortune.com', senha: 'senha-do-kaique' }); assert.equal(r.status, 200); assert.equal(r.j.destino, '/ir/quadro');
+    r = await post('/api/usuarios/kaique%40fortune.com/aprovar', { papel: 'producao' }); assert.notEqual(r.status, 200, 'só admin aprova');
+  } finally { srv.close(); }
+});
+
+test('link de cadastro por categoria: quem abre cria e-mail e senha e já entra na categoria', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-lk-'));
+  createAuth({ dataDir, secret: 's' }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
+  const req = (m, u, d, h) => fetch(base + u, { method: m, headers: Object.assign({}, J, h || {}), body: d ? JSON.stringify(d) : undefined }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
+  try {
+    const A = { cookie: (await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1' })).ck.split(';')[0] };
+    assert.equal((await req('POST', '/api/links-cadastro', { papel: 'admin' }, A)).status, 400, 'sem link de ADM');
+    assert.equal((await req('POST', '/api/links-cadastro', { papel: 'producao' })).status, 401);
+    const lk = (await req('POST', '/api/links-cadastro', { papel: 'producao' }, A)).j; assert.match(lk.link, /\/login\?cadastro=/);
+    assert.equal((await req('GET', '/api/cadastro/link?t=' + lk.token)).j.categoria, 'Produção');
+    let r = await req('POST', '/api/cadastro', { nome: 'Ruan', email: 'ruan@x.com', senha: 'senha-do-ruan', link: lk.token });
+    assert.equal(r.status, 200); assert.equal(r.j.ativo, true); assert.equal(r.j.destino, '/ir/quadro'); assert.ok(r.ck);
+    r = await req('POST', '/api/login', { login: 'ruan@x.com', senha: 'senha-do-ruan' }); assert.equal(r.status, 200);
+    const u = (await req('GET', '/api/usuarios', null, A)).j.usuarios.find(x => x.login === 'ruan@x.com'); assert.equal(u.papel, 'producao'); assert.equal(u.pendente, false);
+    assert.equal((await req('GET', '/api/links-cadastro', null, A)).j.links[0].usos, 1);
+    await req('DELETE', '/api/links-cadastro/' + lk.token, null, A);
+    r = await req('POST', '/api/cadastro', { nome: 'Outro', email: 'outro@x.com', senha: 'senha-outro-1', link: lk.token }); assert.equal(r.status, 400, 'link desligado');
+    assert.equal((await req('GET', '/api/cadastro/link?t=' + lk.token)).status, 404);
+  } finally { srv.close(); }
+});

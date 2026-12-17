@@ -53,15 +53,26 @@
     return '<tr><td><b>' + esc(u.nome) + '</b>' + (eu ? ' <span class="note">(você)</span>' : '') + '</td><td>' + esc(u.login) + '</td>' +
       '<td>' + (u.papel === 'admin' ? '<span class="pill adm">Administrador</span>' : '<span class="pill' + (u.papel !== 'usuario' ? ' ger' : '') + '">' + esc(pnome(u.papel)) + '</span>') + '</td>' +
       '<td>' + u.quadros.map(q => '<span class="pill">' + esc(QN[q] || q) + '</span>').join('') + '</td>' +
-      '<td>' + (!u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.origem === 'crm' ? '<span class="pill ok" title="Entra com o e-mail e a senha do CRM">Ativo · login do CRM</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
-      '<td class="acao"><button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
-      (u.ativo && !eu && u.origem !== 'crm' ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>';
+      '<td>' + (u.pendente ? '<span class="pill warn">Aguardando aprovação</span>' : !u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.origem === 'crm' ? '<span class="pill ok" title="Entra com o e-mail e a senha do CRM">Ativo · login do CRM</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
+      '<td class="acao">' + (u.pendente ? '<select data-ap-papel="' + esc(u.login) + '" aria-label="Categoria de ' + esc(u.nome) + '">' + PERFIS.filter(p => p.id !== 'admin').map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>').join('') + '</select> <button type="button" class="pri" data-ap="' + esc(u.login) + '">Aprovar</button> <button type="button" data-rc="' + esc(u.login) + '">Recusar</button></td></tr>' : '<button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
+      (u.ativo && !eu && u.origem !== 'crm' ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>');
+  }
+  async function carregarLinks() {
+    $('#lkPapel').innerHTML = PERFIS.filter(p => p.id !== 'admin').map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>').join('');
+    let L = []; try { L = (await api('GET', '/api/links-cadastro')).links; } catch (e) {}
+    $('#tbL').innerHTML = L.length ? L.map(x => '<tr><td><b>' + esc(pnome(x.papel)) + '</b></td><td><code style="font-size:12px;word-break:break-all">' + esc(x.link) + '</code></td><td>' + (x.usos || 0) + '</td><td class="acao">' +
+      '<button type="button" data-lc="' + esc(x.link) + '">Copiar</button> <a class="btn-arq" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="' + esc(waLink('', 'Olá! Para entrar no sistema de produção do Grupo RMB, abra este link e crie o seu e-mail e senha: ' + x.link)) + '">WhatsApp</a> <button type="button" data-ld="' + esc(x.token) + '">Desligar</button></td></tr>').join('')
+      : '<tr><td colspan="4" class="note">Nenhum link ligado.</td></tr>';
+    $('#tbL').querySelectorAll('[data-lc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.lc); b.textContent = 'Copiado'; } catch (e) { prompt('Copie o link:', b.dataset.lc); } });
+    $('#tbL').querySelectorAll('[data-ld]').forEach(b => b.onclick = async () => { if (!confirm('Desligar este link? Quem já se cadastrou continua com acesso; o link para de funcionar.')) return; try { await api('DELETE', '/api/links-cadastro/' + encodeURIComponent(b.dataset.ld)); carregarLinks(); } catch (e) { alert(e.message); } });
   }
   async function carregar() {
     try {
-      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios; if (j.perfis) { PERFIS = j.perfis; opcoesPerfil(); desenhaPerfis(); }
+      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios.sort((a, b) => (b.pendente ? 1 : 0) - (a.pendente ? 1 : 0)); if (j.perfis) { PERFIS = j.perfis; opcoesPerfil(); desenhaPerfis(); carregarLinks(); }
       $('#tbU').innerHTML = LISTA.map(linha).join('') || '<tr><td colspan="6" class="note">Nenhum usuário.</td></tr>';
       $('#tbU').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => abrir(LISTA.find(u => u.login === b.dataset.ed)));
+      $('#tbU').querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => { try { await api('POST', '/api/usuarios/' + encodeURIComponent(b.dataset.ap) + '/aprovar', { papel: $('#tbU').querySelector('[data-ap-papel="' + b.dataset.ap + '"]').value }); carregar(); } catch (e) { alert(e.message); } });
+      $('#tbU').querySelectorAll('[data-rc]').forEach(b => b.onclick = async () => { if (!confirm('Recusar o cadastro de ' + b.dataset.rc + '? O pedido é apagado.')) return; try { await api('DELETE', '/api/usuarios/' + encodeURIComponent(b.dataset.rc)); carregar(); } catch (e) { alert(e.message); } });
       $('#tbU').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => acesso(LISTA.find(u => u.login === b.dataset.cv)));
     } catch (e) { $('#tbU').innerHTML = '<tr><td colspan="6" class="note">' + esc(e.message) + '</td></tr>'; }
   }
@@ -79,6 +90,7 @@
     $('#dlg').showModal(); (u ? f.nome : f.nome).focus();
   }
   $('#btnNovo').onclick = () => abrir(null);
+  $('#btnLink').onclick = async () => { try { const x = await api('POST', '/api/links-cadastro', { papel: $('#lkPapel').value }); await carregarLinks(); try { await navigator.clipboard.writeText(x.link); } catch (e) {} } catch (e) { alert(e.message); } };
   function opcoesPerfil() {
     const sel = $('#fU').papel, v = sel.value;
     sel.innerHTML = PERFIS.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + (p.id === 'admin' ? ' (vê e edita tudo)' : '') + '</option>').join('');
