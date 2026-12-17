@@ -17,6 +17,8 @@
     <div><h1>Crie a sua <em>senha</em></h1><p class="sub" id="quem">Conferindo o convite…</p></div>
     <label>Nova senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
     <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="robo"><input type="checkbox" id="rbV"><span>Não sou robô</span><i aria-hidden="true"></i></label>
+    <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">
     <p class="err" id="err" role="alert"></p>
     <button type="submit" disabled>Criar minha senha e entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </form>
@@ -27,8 +29,10 @@
   <p class="ent-frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
 </aside>
 </div>
+<script src="/robo.js"></script>
 <script>
 (function(){const f=()=>{const d=new Date();document.getElementById('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('dia').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');};f();setInterval(f,20000);})();
+const rbV = Robo(document.getElementById('rbV'));
 const t = new URLSearchParams(location.search).get('t') || '';
 history.replaceState(null, '', '/convite');
 const f = document.getElementById('f'), err = document.getElementById('err'), quem = document.getElementById('quem'), b = f.querySelector('button');
@@ -43,10 +47,10 @@ f.addEventListener('submit', async ev => {
   if (f.senha.value !== f.senha2.value) { err.textContent = 'As senhas não conferem.'; return; }
   b.disabled = true;
   try {
-    const r = await fetch('/api/convite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t, senha: f.senha.value }) });
+    const r = await fetch('/api/convite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t, senha: f.senha.value, robo: Object.assign({ site: f.site.value }, await rbV.pegar()) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { location.href = '/'; return; }
-    err.textContent = j.erro || 'Não foi possível criar a senha.';
+    if (r.ok) { location.href = j.destino || '/'; return; }
+    err.textContent = j.erro || 'Não foi possível criar a senha.'; rbV.limpar();
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
   b.disabled = false;
 });

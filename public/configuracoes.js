@@ -55,20 +55,20 @@
       '<td>' + u.quadros.map(q => '<span class="pill">' + esc(QN[q] || q) + '</span>').join('') + '</td>' +
       '<td>' + (u.pendente ? '<span class="pill warn">Aguardando aprovação</span>' : !u.ativo ? '<span class="pill off">Bloqueado</span>' : u.convitePendente ? '<span class="pill warn" title="Ainda não criou a senha pelo convite">Convite pendente</span>' : u.origem === 'crm' ? '<span class="pill ok" title="Entra com o e-mail e a senha do CRM">Ativo · login do CRM</span>' : u.semSenha ? '<span class="pill warn">Sem senha</span>' : '<span class="pill ok">Ativo</span>') + '</td>' +
       '<td class="acao">' + (u.pendente ? '<select data-ap-papel="' + esc(u.login) + '" aria-label="Categoria de ' + esc(u.nome) + '">' + PERFIS.filter(p => p.id !== 'admin').map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>').join('') + '</select> <button type="button" class="pri" data-ap="' + esc(u.login) + '">Aprovar</button> <button type="button" data-rc="' + esc(u.login) + '">Recusar</button></td></tr>' : '<button type="button" data-ed="' + esc(u.login) + '">Editar</button>' +
-      (u.ativo && !eu && u.origem !== 'crm' ? ' <button type="button" data-cv="' + esc(u.login) + '">' + (u.convitePendente || u.semSenha ? 'Reenviar convite' : 'Mandar acesso') + '</button>' : '') + '</td></tr>');
+      (u.ativo && !eu && u.origem !== 'crm' ? ' <button type="button" data-cv="' + esc(u.login) + '">' + 'Mandar link de senha' + '</button>' : '') + '</td></tr>');
   }
-  async function carregarLinks() {
+  async function carregarLinks() { if (!$('#tbL')) return;
     $('#lkPapel').innerHTML = PERFIS.filter(p => p.id !== 'admin').map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>').join('');
     let L = []; try { L = (await api('GET', '/api/links-cadastro')).links; } catch (e) {}
     $('#tbL').innerHTML = L.length ? L.map(x => '<tr><td><b>' + esc(pnome(x.papel)) + '</b></td><td><code style="font-size:12px;word-break:break-all">' + esc(x.link) + '</code></td><td>' + (x.usos || 0) + '</td><td class="acao">' +
       '<button type="button" data-lc="' + esc(x.link) + '">Copiar</button> <a class="btn-arq" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="' + esc(waLink('', 'Olá! Para entrar no sistema de produção do Grupo RMB, abra este link e crie o seu e-mail e senha: ' + x.link)) + '">WhatsApp</a> <button type="button" data-ld="' + esc(x.token) + '">Desligar</button></td></tr>').join('')
       : '<tr><td colspan="4" class="note">Nenhum link ligado.</td></tr>';
     $('#tbL').querySelectorAll('[data-lc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.lc); b.textContent = 'Copiado'; } catch (e) { prompt('Copie o link:', b.dataset.lc); } });
-    $('#tbL').querySelectorAll('[data-ld]').forEach(b => b.onclick = async () => { if (!confirm('Desligar este link? Quem já se cadastrou continua com acesso; o link para de funcionar.')) return; try { await api('DELETE', '/api/links-cadastro/' + encodeURIComponent(b.dataset.ld)); carregarLinks(); } catch (e) { alert(e.message); } });
+    $('#tbL').querySelectorAll('[data-ld]').forEach(b => b.onclick = async () => { if (!confirm('Desligar este link? Quem já se cadastrou continua com acesso; o link para de funcionar.')) return; try { await api('DELETE', '/api/links-cadastro/' + encodeURIComponent(b.dataset.ld)); } catch (e) { alert(e.message); } });
   }
   async function carregar() {
     try {
-      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios.sort((a, b) => (b.pendente ? 1 : 0) - (a.pendente ? 1 : 0)); if (j.perfis) { PERFIS = j.perfis; opcoesPerfil(); desenhaPerfis(); carregarLinks(); }
+      const j = await api('GET', '/api/usuarios'); LISTA = j.usuarios.sort((a, b) => (b.pendente ? 1 : 0) - (a.pendente ? 1 : 0)); if (j.perfis) { PERFIS = j.perfis; opcoesPerfil(); desenhaPerfis(); }
       $('#tbU').innerHTML = LISTA.map(linha).join('') || '<tr><td colspan="6" class="note">Nenhum usuário.</td></tr>';
       $('#tbU').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => abrir(LISTA.find(u => u.login === b.dataset.ed)));
       $('#tbU').querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => { try { await api('POST', '/api/usuarios/' + encodeURIComponent(b.dataset.ap) + '/aprovar', { papel: $('#tbU').querySelector('[data-ap-papel="' + b.dataset.ap + '"]').value }); carregar(); } catch (e) { alert(e.message); } });
@@ -90,7 +90,6 @@
     $('#dlg').showModal(); (u ? f.nome : f.nome).focus();
   }
   $('#btnNovo').onclick = () => abrir(null);
-  $('#btnLink').onclick = async () => { try { const x = await api('POST', '/api/links-cadastro', { papel: $('#lkPapel').value }); await carregarLinks(); try { await navigator.clipboard.writeText(x.link); } catch (e) {} } catch (e) { alert(e.message); } };
   function opcoesPerfil() {
     const sel = $('#fU').papel, v = sel.value;
     sel.innerHTML = PERFIS.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + (p.id === 'admin' ? ' (vê e edita tudo)' : '') + '</option>').join('');
@@ -176,11 +175,11 @@
     const nome = String(u.nome || u.login).split(' ')[0];
     const link = u.convite ? u.convite.link : u.site + '/login';
     const recado = u.convite
-      ? 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Abra o link, crie a sua senha e entre com o usuário ' + u.login + ': ' + link
+      ? 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Abra o link e crie a sua senha. Depois é só entrar com o usuário ' + u.login + ' e essa senha: ' + link
       : 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Entre em ' + link + ' com o usuário ' + u.login + (comSenha ? ' e a senha provisória que eu te passar.' : '.');
     const c = $('#convite');
     c.innerHTML = '<h2>' + (u.convite ? 'Convite de ' : 'Acesso de ') + esc(u.nome) + '</h2>' +
-      '<p class="note">' + (u.convite ? 'Mande o link para a pessoa pelo WhatsApp. Ela abre, cria a própria senha e já entra. O link vale ' + u.convite.dias + ' dias e funciona uma vez. Ele não aparece de novo: se perder, use “Reenviar convite”.' : 'Mande o endereço e o usuário pela WhatsApp. A senha provisória, passe separado.') + '</p>' +
+      '<p class="note">' + (u.convite ? 'Mande o link para a pessoa pelo WhatsApp. Ela abre, cria a própria senha e já entra. O link vale ' + u.convite.dias + ' dias e funciona uma vez. Ele não aparece de novo: se perder, toque de novo em “Mandar link de senha”.' : 'Mande o endereço e o usuário pela WhatsApp. A senha provisória, passe separado.') + '</p>' +
       '<div class="convite-link"><input readonly id="conviteLink" aria-label="Link"><button type="button" id="btnCopiar">Copiar link</button><a class="btn-wa" target="_blank" rel="noopener" id="btnWa">' +
       '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>' +
       (u.telefone ? 'Mandar para ' + esc(fone(u.telefone)) : 'Mandar pelo WhatsApp') + '</a></div>';
@@ -191,8 +190,9 @@
   }
   async function acesso(u) {
     try {
-      if (u.convitePendente || u.semSenha) cartao(await api('POST', '/api/usuarios/' + encodeURIComponent(u.login) + '/convite', {}));
-      else cartao(Object.assign({}, u, { site: location.origin }), false);
+      // 17/12 (Ronaldo): sempre um link para a pessoa criar a senha do usuário que JÁ EXISTE (não cria outro);
+      // a senha antiga continua valendo até o link ser usado
+      cartao(await api('POST', '/api/usuarios/' + encodeURIComponent(u.login) + '/convite', {}));
       await carregar();
     } catch (e) { alert(e.message); }
   }

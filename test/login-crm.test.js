@@ -124,7 +124,7 @@ test('criar conta na tela de login: fica aguardando até o administrador aprovar
 test('link de cadastro por categoria: quem abre cria e-mail e senha e já entra na categoria', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-lk-'));
   createAuth({ dataDir, secret: 's' }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
-  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const srv = createServer({ dataDir, sessionSecret: 's', linksCategoria: true, trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
   const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
   const req = (m, u, d, h) => fetch(base + u, { method: m, headers: Object.assign({}, J, h || {}), body: d ? JSON.stringify(d) : undefined }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
   try {
@@ -141,5 +141,30 @@ test('link de cadastro por categoria: quem abre cria e-mail e senha e já entra 
     await req('DELETE', '/api/links-cadastro/' + lk.token, null, A);
     r = await req('POST', '/api/cadastro', { nome: 'Outro', email: 'outro@x.com', senha: 'senha-outro-1', link: lk.token }); assert.equal(r.status, 400, 'link desligado');
     assert.equal((await req('GET', '/api/cadastro/link?t=' + lk.token)).status, 404);
+  } finally { srv.close(); }
+});
+
+test('não sou robô e link de senha do usuário que já existe', async () => {
+  const { createRobo } = require('../server/robo');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-rb-'));
+  const a = createAuth({ dataDir, secret: 's' }); a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo'); a.createUser({ login: 'operador', nome: 'Operador', papel: 'producao', senha: 'senha-velha-1' });
+  const srv = createServer({ dataDir, sessionSecret: 's', robo: true, trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' }; const rb = createRobo('s');
+  const req = (m, u, d, h) => fetch(base + u, { method: m, headers: Object.assign({}, J, h || {}), body: d ? JSON.stringify(d) : undefined }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
+  const prova = async () => { const d = (await req('GET', '/api/robo')).j; return { c: d.c, n: rb.resolve(d.c, d.bits) }; };
+  try {
+    let r = await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1' }); assert.equal(r.status, 400); assert.equal(r.j.robo, true);
+    const p1 = await prova();
+    r = await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1', robo: Object.assign({ site: 'x' }, p1) }); assert.equal(r.status, 400, 'isca preenchida');
+    r = await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1', robo: { c: p1.c, n: '0' } }); assert.equal(r.status, 400, 'prova errada');
+    const p2 = await prova();
+    r = await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1', robo: p2 }); assert.equal(r.status, 200);
+    const A = { cookie: r.ck.split(';')[0] };
+    assert.equal((await req('POST', '/api/login', { login: 'ronaldo', senha: 'senha-forte-1', robo: p2 })).status, 400, 'prova usada não vale de novo');
+    // link de senha para o "operador" que já existe: não cria outro usuário
+    const c = (await req('POST', '/api/usuarios/operador/convite', {}, A)).j; const t = new URL(c.convite.link).searchParams.get('t');
+    r = await req('POST', '/api/convite', { t, senha: 'senha-nova-123', robo: await prova() }); assert.equal(r.status, 200); assert.equal(r.j.destino, '/ir/quadro');
+    r = await req('POST', '/api/login', { login: 'operador', senha: 'senha-nova-123', robo: await prova() }); assert.equal(r.status, 200);
+    const us = (await req('GET', '/api/usuarios', null, A)).j.usuarios; assert.equal(us.length, 2); assert.equal(us.find(u => u.login === 'operador').papel, 'producao');
   } finally { srv.close(); }
 });

@@ -211,7 +211,7 @@ function createAuth(opts) {
   const listLinks = () => loadL();
   function desligarLink(token) { const l = loadL(); const x = l.find(y => y.token === token); if (!x) throw new Error('Link não encontrado'); x.ativo = false; saveL(l); return x; }
   function linkInfo(token) {
-    if (!token || typeof token !== 'string') return null;
+    if (!opts.linksCategoria || !token || typeof token !== 'string') return null; // desligado em 17/12: o link agora é do usuário que já existe
     const x = loadL().find(y => y.ativo && y.token.length === token.length && crypto.timingSafeEqual(Buffer.from(y.token), Buffer.from(token)));
     if (!x || !papelOk(x.papel) || x.papel === 'admin') return null;
     const pf = listPerfis().find(p => p.id === x.papel); return { papel: x.papel, nome: pf ? pf.nome : x.papel };

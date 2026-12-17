@@ -18,6 +18,8 @@
     <label>Usuário ou e-mail do CRM<input name="login" autocomplete="username" required autofocus></label>
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
     <label id="lcod" hidden>Código do autenticador<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+    <label class="robo"><input type="checkbox" id="rbE"><span>Não sou robô</span><i aria-hidden="true"></i></label>
+    <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">
     <p class="err" id="err" role="alert"></p>
     <button type="submit">Entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <p class="sub" style="font-size:13px;text-align:center">Ainda não tem acesso? <a href="#" id="lnkCriar">Criar minha conta</a></p>
@@ -29,6 +31,8 @@
     <label>WhatsApp (opcional)<input name="telefone" inputmode="tel" maxlength="20" placeholder="(11) 98888-7777"></label>
     <label>Senha (8 ou mais caracteres)<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
     <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="robo"><input type="checkbox" id="rbC"><span>Não sou robô</span><i aria-hidden="true"></i></label>
+    <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">
     <p class="err" id="errC" role="alert"></p>
     <button type="submit">Pedir acesso</button>
     <p class="sub" style="font-size:13px;text-align:center"><a href="#" id="lnkVoltar">Já tenho conta: entrar</a></p>
@@ -44,6 +48,7 @@
   <p class="ent-frase" id="frase">Cada pedido no ponto certo, todo dia.<small>Os quadros FORTUNE GERAL e PRODUCAO EVOLUTE do Trello, lidos ao vivo.</small></p>
 </aside>
 </div>
+<script src="/robo.js"></script>
 <script>
 (function(){const f=()=>{const d=new Date();document.getElementById('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('dia').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');};f();setInterval(f,20000);})();
 (function(){
@@ -68,6 +73,7 @@
   }).catch(()=>{});
 })();
 const fE = document.getElementById('f'), fC = document.getElementById('fc');
+const rbE = Robo(document.getElementById('rbE')), rbC = Robo(document.getElementById('rbC'));
 let LINK = null;
 const troca = criar => { fE.hidden = criar; fC.hidden = !criar; (criar ? fC.nome : fE.login).focus(); };
 document.getElementById('lnkCriar').onclick = e => { e.preventDefault(); troca(true); };
@@ -88,11 +94,11 @@ fC.addEventListener('submit', async ev => {
   if (f.senha.value !== f.senha2.value) { err.textContent = 'As duas senhas não conferem.'; return; }
   b.disabled = true;
   try {
-    const r = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value, email: f.email.value, telefone: f.telefone.value, senha: f.senha.value, link: LINK || undefined }) });
+    const r = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value, email: f.email.value, telefone: f.telefone.value, senha: f.senha.value, link: LINK || undefined, robo: Object.assign({ site: f.site.value }, await rbC.pegar()) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ativo) { location.href = j.destino || '/'; return; }
     if (r.ok) { f.innerHTML = '<div><h1>Pedido <em>enviado</em></h1><p class="sub">Assim que o administrador aprovar, entre com o e-mail ' + f.email.value.replace(/[<>&"]/g, '') + ' e a senha que você criou.</p></div><p class="sub"><a href="/login">Voltar para entrar</a></p>'; return; }
-    err.textContent = j.erro || 'Não foi possível enviar.';
+    err.textContent = j.erro || 'Não foi possível enviar.'; rbC.limpar();
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
   b.disabled = false;
 });
@@ -101,11 +107,11 @@ document.getElementById('f').addEventListener('submit', async ev => {
   const f = ev.target, err = document.getElementById('err'), b = f.querySelector('button');
   err.textContent = ''; b.disabled = true;
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value, codigo: f.codigo.value }) });
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.login.value, senha: f.senha.value, codigo: f.codigo.value, robo: Object.assign({ site: f.site.value }, await rbE.pegar()) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { location.href = j.destino || '/'; return; }
     if (j.codigo) { document.getElementById('lcod').hidden = false; f.codigo.focus(); }
-    err.textContent = j.erro || 'Não foi possível entrar.';
+    err.textContent = j.erro || 'Não foi possível entrar.'; rbE.limpar();
   } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
   b.disabled = false;
 });

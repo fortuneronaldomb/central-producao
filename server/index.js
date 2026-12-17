@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { createTrello } = require('./trello');
 const { createAuth } = require('./auth');
+const { createRobo } = require('./robo');
 const { createStore } = require('./store');
 
 function loadEnvFile(f) {
@@ -20,7 +21,8 @@ function loadEnvFile(f) {
 
 function createServer(cfg) {
   const PUB = path.join(__dirname, '..', 'public');
-  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays, centralSoAdmin: cfg.centralSoAdmin });
+  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays, centralSoAdmin: cfg.centralSoAdmin, linksCategoria: cfg.linksCategoria });
+  const robo = createRobo(cfg.sessionSecret);
   const store = createStore(cfg.dataDir);
   const trello = cfg.trello || createTrello({ key: cfg.trelloKey, token: cfg.trelloToken, boards: cfg.boards });
   // chave do quadro no painel -> id no Trello (FG = 1º de TRELLO_BOARDS, EV = 2º)
@@ -104,7 +106,8 @@ function createServer(cfg) {
       if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'img', 'favicon.png'), { 'Content-Type': 'image/png' });
       if (/^\/img\/[a-z0-9-]+\.png$/.test(p)) return serveFile(res, path.join(PUB, p));
       if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
-      if (p === '/login.css' || p === '/tema-crm.css') return serveFile(res, path.join(PUB, p));
+      if (p === '/login.css' || p === '/tema-crm.css' || p === '/robo.js') return serveFile(res, path.join(PUB, p));
+      if (p === '/api/robo' && req.method === 'GET') return json(res, 200, robo.desafio());
       if (/^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return serveFile(res, path.join(PUB, p), { 'Cache-Control': 'public, max-age=604800' });
       if (p === '/api/entrada' && req.method === 'GET') return json(res, 200, entrada());
       if (p === '/convite' && req.method === 'GET') return serveFile(res, path.join(PUB, 'convite.html'));
@@ -117,16 +120,18 @@ function createServer(cfg) {
       if (p === '/api/convite' && req.method === 'POST') {
         const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
         let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        if (cfg.robo && !robo.confere(d.robo)) return json(res, 400, { erro: 'Marque “Não sou robô” antes de continuar.', robo: true });
         let u; try { u = auth.acceptInvite(d.t, d.senha); } catch (e) { failed(ip); return json(res, 400, { erro: e.message }); }
         console.log('convite aceito', u.login);
         res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000)));
-        return json(res, 200, { ok: true, nome: u.nome });
+        return json(res, 200, { ok: true, nome: u.nome, destino: destinoDe(u) });
       }
       if (p === '/api/cadastro' && req.method === 'POST') {
         const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
         let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
         // pedido sem link conta como tentativa (no máximo 10 por IP a cada 15 min); com link só conta se der erro,
         // porque a equipe toda se cadastra da mesma rede da fábrica
+        if (cfg.robo && !robo.confere(d.robo)) return json(res, 400, { erro: 'Marque “Não sou robô” antes de continuar.', robo: true });
         if (!d.link) failed(ip);
         try {
           const r = auth.pedirAcesso(d); console.log(r.ativo ? 'cadastro pelo link' : 'cadastro pedido', r.login, r.categoria || '');
@@ -141,6 +146,7 @@ function createServer(cfg) {
         const ip = ipOf(req);
         if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
         let d = {}; try { d = JSON.parse(await body(req, 10e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        if (cfg.robo && !robo.confere(d.robo)) return json(res, 400, { erro: 'Marque “Não sou robô” antes de entrar.', robo: true });
         let u = auth.check(d.login, d.senha);
         if (!u && cfg.crmToken && String(d.login || '').includes('@')) {
           // usuário do CRM com a chave "Central de Produção" ligada entra com o mesmo e-mail e senha
@@ -295,6 +301,7 @@ function configFromEnv() {
     dataDir: path.resolve(env.DATA_DIR || path.join(__dirname, '..', 'data')),
     sessionSecret: secret, sessionDays: parseInt(env.SESSION_DAYS, 10) || 14,
     cookieSecure: env.COOKIE_SECURE === '1',
+    robo: env.ROBO !== '0', // "Não sou robô" no login, cadastro e convite (ROBO=0 desliga)
     publicUrl: env.PUBLIC_URL || '', // ex.: https://central.grupormbcrm.com.br (links de convite)
     // login pelo CRM (chave Central de Produção no cadastro do CRM); sem token, só usuários daqui
     // 17/12: só o administrador abre a Central; os demais vão direto ao Trello Grupo (CENTRAL_SO_ADMIN=0 volta ao modo antigo)
