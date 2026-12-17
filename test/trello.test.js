@@ -99,3 +99,15 @@ test('list_comments lê todos os comentários do cartão, sem corte', async () =
   const p = await t.callTool('trelloReadCard', { action: 'list_comments', cardIdOrUrl: 'C1', limit: 1000 });
   assert.equal(p.comments.length, 2); assert.equal(p.comments[0].text.length, 900); assert.equal(p.comments[1].creator.fullName, 'Beto'); assert.equal(p.pageInfo.hasNextPage, false);
 });
+
+test('list_by_list já traz os campos personalizados (sem uma leitura por cartão)', async () => {
+  const log = [];
+  const t = mk([
+    [/^\/1\/boards\/[a-f0-9]+\/customFields$/, () => [{ id: 'F1', name: 'Material', type: 'list', options: [{ id: 'O1', value: { text: 'Chegou' } }] }]],
+    [/^\/1\/lists\/L1$/, () => ({ id: 'L1', idBoard: FG, name: 'Em produção' })],
+    [/^\/1\/lists\/L1\/cards$/, () => [{ id: 'C1', name: '1 X', idBoard: FG, customFieldItems: [{ idCustomField: 'F1', idValue: 'O1' }] }]]
+  ], log);
+  const p = await t.callTool('trelloReadCard', { action: 'list_by_list', listId: 'L1', limit: 50 });
+  assert.deepEqual(p.cards.nodes[0].customFieldItems.map(x => [x.customField.name, x.value.text]), [['Material', 'Chegou']]);
+  assert.ok(log.some(l => l.includes('customFieldItems=true')));
+});

@@ -64,7 +64,8 @@ async function call(tool, input, opt) {
 }
 async function pool(items, n, fn) { let i = 0; const ws = []; for (let k = 0; k < n; k++) ws.push((async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })()); await Promise.all(ws); }
 function slimCard(c) {
-  return { id: M.oid(c.id), name: c.name, url: c.url || c.webUrl, desc: String(c.desc || '').slice(0, 900), labels: (c.labels || []).map(l => ({ name: l.name })), due: c.due, dueComplete: c.dueComplete, startedAt: c.startedAt, lastActivityAt: c.lastActivityAt, list: c.list ? { id: M.oid(c.list.id), name: c.list.name } : null, closed: c.closed, members: (c.members || []).map(m => ({ fullName: m.fullName })) };
+  const cf = Array.isArray(c.customFieldItems) ? Object.assign(cfToObj(c.customFieldItems), { __k: M.oid(c.id) + '|' + c.lastActivityAt }) : null;
+  return { _cf: cf, id: M.oid(c.id), name: c.name, url: c.url || c.webUrl, desc: String(c.desc || '').slice(0, 900), labels: (c.labels || []).map(l => ({ name: l.name })), due: c.due, dueComplete: c.dueComplete, startedAt: c.startedAt, lastActivityAt: c.lastActivityAt, list: c.list ? { id: M.oid(c.list.id), name: c.list.name } : null, closed: c.closed, members: (c.members || []).map(m => ({ fullName: m.fullName })) };
 }
 function slimEv(e) {
   const o = { id: M.oid(e.id), date: e.date, creator: { fullName: e.creator && e.creator.fullName }, card: e.card ? { id: M.oid(e.card.id), name: e.card.name, url: e.card.url } : null };
@@ -111,7 +112,7 @@ function cfToObj(items) {
 }
 async function readCF(bk, cards, prevCF) {
   const res = {}; const todo = [];
-  for (const c of cards) { const k = c.id + '|' + c.lastActivityAt; if (prevCF && prevCF[c.id] && prevCF[c.id].__k === k) res[c.id] = prevCF[c.id]; else todo.push(c); }
+  for (const c of cards) { const k = c.id + '|' + c.lastActivityAt; if (c._cf) { res[c.id] = c._cf; delete c._cf; continue; } if (prevCF && prevCF[c.id] && prevCF[c.id].__k === k) res[c.id] = prevCF[c.id]; else todo.push(c); }
   stepsTotal += todo.length; let done = 0;
   await pool(todo, 3, async c => {
     try { const p = await call('trelloReadCard', { action: 'list_custom_field_items', cardIdOrUrl: cardAri(bk, c.id), limit: 50 }, { cache: false }); const o = cfToObj(p && p.customFieldItems); o.__k = c.id + '|' + c.lastActivityAt; res[c.id] = o; }
@@ -1700,7 +1701,11 @@ window.addEventListener('hashchange', () => { const h = location.hash.replace('#
   loadEquipe();
   // limites dos alertas: definidos pelo administrador e iguais para todos
   try { const d = await db.doc('metas/alertas').get(); if (d && d.exists) { const v = d.data(); for (const k of Object.keys(P)) if (Number.isFinite(v[k])) P[k] = v[k]; } } catch (e) { }
-  await loadAll(false);
+  // abre rápido: sem cópia neste navegador, mostra a última leitura salva no servidor enquanto lê o Trello
+  if (!RAW) { const snap = await loadSnapshot().catch(() => null); if (snap && snap.boards) { RAW = snap; RAW.fonte = 'cópia do servidor'; $('#selJanela').value = String(RAW.windowDays || 60); rebuild('Mostrando a última leitura salva enquanto atualiza…'); } }
+  // leitura recente (menos de 30 min): só busca o que mudou desde então, em vez de reler tudo
+  const recente = RAW && RAW.boards && RAW.fetchedAt && Date.now() - RAW.fetchedAt < 30 * 60e3 && String(RAW.windowDays) === $('#selJanela').value;
+  await loadAll(!!recente);
   setInterval(() => { if (document.visibilityState === 'visible' && !loading && Date.now() - lastFullAt > 9.5 * 60e3) loadAll(true); }, 60e3);
 })();
 }

@@ -90,7 +90,9 @@ function createTrello(opts) {
       id: c.id, name: c.name, url: c.url || (c.shortLink ? 'https://trello.com/c/' + c.shortLink : undefined), desc: c.desc || '',
       labels: (c.labels || []).map(l => ({ name: l.name, color: l.color })), due: c.due || null, dueComplete: !!c.dueComplete,
       startedAt: c.start || null, lastActivityAt: c.dateLastActivity || null, list: list || (c.idList ? { id: c.idList, name: '' } : null),
-      closed: !!c.closed, members: (c.members || []).map(m => ({ fullName: m.fullName }))
+      closed: !!c.closed, members: (c.members || []).map(m => ({ fullName: m.fullName })),
+      // campos personalizados já vêm junto quando pedidos (evita uma leitura por cartão)
+      customFieldItems: Array.isArray(c.customFieldItems) ? c.customFieldItems.map(cfItem).filter(Boolean) : undefined
     };
   }
   const CARD_FIELDS = 'id,name,url,shortLink,desc,labels,due,dueComplete,start,dateLastActivity,idList,idBoard,closed';
@@ -146,7 +148,8 @@ function createTrello(opts) {
       const listId = oid(input.listId); await listBoard(listId);
       if (!userOk(ctx, boardOfList.get(listId))) return { cards: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } };
       const name = await listName(listId);
-      const cs = await get('/lists/' + listId + '/cards', { fields: CARD_FIELDS, members: 'true', member_fields: 'fullName' });
+      let comCf = true; try { await loadCfDefs(); } catch (e) { comCf = false; } // sem as definições, o painel lê os campos cartão a cartão
+      const cs = await get('/lists/' + listId + '/cards', Object.assign({ fields: CARD_FIELDS, members: 'true', member_fields: 'fullName' }, comCf ? { customFieldItems: 'true' } : {}));
       for (const c of cs) boardOfCard.set(c.id, c.idBoard);
       return { cards: { nodes: cs.map(c => card(c, { id: listId, name })), pageInfo: { hasNextPage: false, endCursor: null } } };
     }
