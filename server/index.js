@@ -20,7 +20,7 @@ function loadEnvFile(f) {
 
 function createServer(cfg) {
   const PUB = path.join(__dirname, '..', 'public');
-  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays });
+  const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays, centralSoAdmin: cfg.centralSoAdmin });
   const store = createStore(cfg.dataDir);
   const trello = cfg.trello || createTrello({ key: cfg.trelloKey, token: cfg.trelloToken, boards: cfg.boards });
   // chave do quadro no painel -> id no Trello (FG = 1º de TRELLO_BOARDS, EV = 2º)
@@ -151,7 +151,7 @@ function createServer(cfg) {
 
       // Entrada do Grupo RMB: duas opções (Central de Produção e Trello Grupo), cada uma só com a chave ligada
       const sis = user.sistemas || { central: true, quadro: false };
-      if (p === '/entrar' && req.method === 'GET') return serveFile(res, path.join(PUB, 'entrar.html'));
+      if (p === '/entrar' && req.method === 'GET') return sis.central ? serveFile(res, path.join(PUB, 'entrar.html')) : send(res, 302, '', { Location: sis.quadro ? '/ir/quadro' : '/sair' });
       if (p === '/ir/quadro') {
         if (!sis.quadro) return send(res, 302, '', { Location: '/entrar' });
         return send(res, 302, '', { Location: passeQuadro(user) });
@@ -269,6 +269,8 @@ function configFromEnv() {
     cookieSecure: env.COOKIE_SECURE === '1',
     publicUrl: env.PUBLIC_URL || '', // ex.: https://central.grupormbcrm.com.br (links de convite)
     // login pelo CRM (chave Central de Produção no cadastro do CRM); sem token, só usuários daqui
+    // 17/12: só o administrador abre a Central; os demais vão direto ao Trello Grupo (CENTRAL_SO_ADMIN=0 volta ao modo antigo)
+    centralSoAdmin: env.CENTRAL_SO_ADMIN !== '0',
     crmUrl: env.CRM_URL || 'https://www.grupormbcrm.com.br', crmToken: env.SSO_PRODUCAO_TOKEN || '',
     quadroUrl: env.QUADRO_URL || 'https://quadro-producao-production.up.railway.app', quadroSecret: env.QUADRO_SSO_SECRET || '',
     trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,

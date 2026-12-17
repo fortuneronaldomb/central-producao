@@ -20,7 +20,7 @@ test('login pelo CRM: chave ligada entra, desligada não, 2 etapas pede código,
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-crm-'));
   const secret = 's'.repeat(40);
   createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
-  const srv = createServer({ dataDir, sessionSecret: secret, quadroUrl: 'https://quadro.teste', quadroSecret: 'q'.repeat(40), trello: { callTool: async () => ({}) }, boards: [], crmUrl: 'http://127.0.0.1:' + crm.address().port, crmToken: 't'.repeat(40) }).listen(0);
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: secret, quadroUrl: 'https://quadro.teste', quadroSecret: 'q'.repeat(40), trello: { callTool: async () => ({}) }, boards: [], crmUrl: 'http://127.0.0.1:' + crm.address().port, crmToken: 't'.repeat(40) }).listen(0);
   const base = 'http://127.0.0.1:' + srv.address().port;
   const login = d => fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(async r => ({ status: r.status, j: await r.json(), ck: r.headers.get('set-cookie') }));
   try {
@@ -70,17 +70,32 @@ test('Minha conta: muda nome, cargo, WhatsApp e foto, mas não o próprio perfil
 
 test('usuário da Central: chaves Central e Trello Grupo; só o Trello vai direto ao quadro', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-sis-'));
-  const a = createAuth({ dataDir, secret: 's' });
+  const a = createAuth({ dataDir, secret: 's', centralSoAdmin: false });
   a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
   assert.throws(() => a.createUser({ login: 'x', nome: 'X', senha: 'senha-forte-9', centralGrupo: false, quadroGrupo: false }), /pelo menos um sistema/);
   a.createUser({ login: 'op', nome: 'Op', senha: 'senha-forte-2', centralGrupo: false, quadroGrupo: true });
   assert.deepEqual(a.getUser('op').sistemas, { central: false, quadro: true });
   assert.deepEqual(a.updateUser('op', { centralGrupo: true }).sistemas, { central: true, quadro: true });
   assert.deepEqual(a.getUser('ronaldo').sistemas, { central: true, quadro: true }, 'admin sempre os dois');
-  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
   try {
     a.updateUser('op', { centralGrupo: false });
     const r = await fetch('http://127.0.0.1:' + srv.address().port + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'op', senha: 'senha-forte-2' }) });
     assert.equal((await r.json()).destino, '/ir/quadro');
+  } finally { srv.close(); }
+});
+
+test('17/12: só o administrador abre a Central; as outras categorias vão direto ao Trello Grupo', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-so-'));
+  const a = createAuth({ dataDir, secret: 's' });
+  a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
+  a.createUser({ login: 'beto', nome: 'Beto', senha: 'senha-forte-3', papel: 'gerente' });
+  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) }, boards: [] }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const login = (l, s) => fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, senha: s }) }).then(async r => ({ j: await r.json(), ck: r.headers.get('set-cookie').split(';')[0] }));
+  try {
+    assert.equal((await login('ronaldo', 'senha-forte-1')).j.destino, '/entrar', 'admin escolhe');
+    const b = await login('beto', 'senha-forte-3'); assert.equal(b.j.destino, '/ir/quadro', 'gerência vai direto ao quadro');
+    const x = await fetch(base + '/', { headers: { cookie: b.ck }, redirect: 'manual' }); assert.equal(x.headers.get('location'), '/entrar');
   } finally { srv.close(); }
 });

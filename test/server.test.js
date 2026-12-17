@@ -13,7 +13,7 @@ test('login, painel protegido, api do Trello e cópia compartilhada', async t =>
   createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
   const calls = [];
   const trello = { callTool: async (tool, input) => { calls.push([tool, input]); if (input.action === 'falha') throw Object.assign(new Error('429'), { code: 'rate_limited', retryable: true }); return { ok: tool }; } };
-  const srv = createServer({ dataDir, sessionSecret: secret, trello });
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: secret, trello });
   await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
   const base = 'http://127.0.0.1:' + srv.address().port;
   const J = { 'Content-Type': 'application/json' };

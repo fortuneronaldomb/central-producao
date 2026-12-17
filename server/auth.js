@@ -52,7 +52,11 @@ function createAuth(opts) {
   const papelDe = x => x.papel == null ? 'admin' : papelOk(x.papel) ? x.papel : 'usuario';
   // quais sistemas a pessoa abre: quem é do CRM segue as chaves do CRM (atualizadas a cada login);
   // quem é da Central sempre abre a Central, e o Trello Grupo só com a chave ligada aqui (admin sempre)
-  const sistemasDe = x => x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: papelDe(x) === 'admin' || x.semCentral !== true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true };
+  // 17/12 (Ronaldo): Trello Grupo separado da Central. Só o administrador abre os dois; as outras categorias
+  // entram direto no quadro e não veem a Central.
+  const soAdminNaCentral = opts.centralSoAdmin !== false;
+  const sistemasDe = x => !soAdminNaCentral ? sistemasAntigo(x) : papelDe(x) === 'admin' ? { central: true, quadro: true } : { central: false, quadro: true };
+  function sistemasAntigo(x) { return  x.origem === 'crm' && x.sistemas ? { central: !!x.sistemas.central, quadro: !!x.sistemas.quadro } : { central: papelDe(x) === 'admin' || x.semCentral !== true, quadro: papelDe(x) === 'admin' || x.quadroGrupo === true }; }
   // perfil público (sem senha)
   const perfil = (login, x) => ({ login, nome: x.nome, papel: papelDe(x), perm: permDe(papelDe(x)), quadros: Array.isArray(x.quadros) ? x.quadros.filter(q => QUADROS.includes(q)) : QUADROS.slice(), ativo: x.ativo !== false, criadoEm: x.criadoEm, telefone: x.telefone || '', convitePendente: !!x.conviteHash, semSenha: !x.hash, ultimoAcesso: x.ultimoAcesso || null, origem: x.origem || 'central', cargo: x.cargo || '', fotoV: x.foto ? (x.fotoEm || 1) : 0, sistemas: sistemasDe(x) });
   function limpa(d) {

@@ -31,7 +31,7 @@ test('configurações: usuários, papéis, quadros e senha', async t => {
   createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo'); // usuário antigo, sem papel: vira admin
   const calls = [];
   const trello = { callTool: async (tool, input, ctx) => { calls.push(ctx); return {}; } };
-  const srv = createServer({ dataDir, sessionSecret: secret, trello, boards: [FG, EV] });
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: secret, trello, boards: [FG, EV] });
   await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
   const base = 'http://127.0.0.1:' + srv.address().port;
   const J = { 'Content-Type': 'application/json' };
@@ -88,7 +88,7 @@ test('configurações: usuários, papéis, quadros e senha', async t => {
 test('equipe e metas: só administrador grava', async t => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
   const a = createAuth({ dataDir, secret: 's' }); a.setUser('ronaldo', 'senha-forte-1', 'Ronaldo'); a.createUser({ login: 'leo', nome: 'Leo', senha: 'senha-do-leo' });
-  const srv = createServer({ dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) } });
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: 's', trello: { callTool: async () => ({}) } });
   await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
   const base = 'http://127.0.0.1:' + srv.address().port; const J = { 'Content-Type': 'application/json' };
   const login = async (l, s) => { const r = await fetch(base + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ login: l, senha: s }) }); return Object.assign({ Cookie: r.headers.get('set-cookie').split(';')[0] }, J); };
@@ -105,7 +105,7 @@ test('perfis de acesso: gerente ajusta a meta do dia, usuário não; abas e aç�
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
   const secret = 's';
   createAuth({ dataDir, secret }).setUser('ronaldo', 'senha-forte-1', 'Ronaldo');
-  const srv = createServer({ dataDir, sessionSecret: secret, trello: { callTool: async () => ({}) }, boards: [FG, EV] });
+  const srv = createServer({ centralSoAdmin: false, dataDir, sessionSecret: secret, trello: { callTool: async () => ({}) }, boards: [FG, EV] });
   await new Promise(r => srv.listen(0, r)); t.after(() => srv.close());
   const base = 'http://127.0.0.1:' + srv.address().port;
   const J = { 'Content-Type': 'application/json' };
