@@ -318,6 +318,13 @@ if (require.main === module) {
   const cfg = configFromEnv();
   const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret });
   if (!auth.hasUsers() && process.env.ADMIN_LOGIN && process.env.ADMIN_SENHA) { auth.setUser(process.env.ADMIN_LOGIN, process.env.ADMIN_SENHA, process.env.ADMIN_NOME); console.log('Usuário inicial criado:', process.env.ADMIN_LOGIN); }
+  // ajuste de categoria pelo painel do Railway, sem precisar entrar (ex.: PAPEL_AJUSTE="email@x.com:producao").
+  // Só troca usuário que existe e nunca para/de administrador.
+  for (const par of String(process.env.PAPEL_AJUSTE || '').split(',').map(x => x.trim()).filter(Boolean)) {
+    const i = par.lastIndexOf(':'); const l = par.slice(0, i), papel = par.slice(i + 1); const u = auth.getUser(l);
+    if (!u || u.papel === 'admin' || papel === 'admin' || u.papel === papel) continue;
+    try { auth.updateUser(l, { papel }, 'sistema'); console.log('categoria ajustada', l, u.papel, '→', papel); } catch (e) { console.warn('ajuste de categoria', l, e.message); }
+  }
   if (!auth.hasUsers()) console.warn('Nenhum usuário cadastrado. Rode: npm run usuario -- adicionar <login> "<Nome>"');
   if (!cfg.trelloKey || !cfg.trelloToken) console.warn('TRELLO_KEY/TRELLO_TOKEN não definidos: o painel vai mostrar só a última cópia salva.');
   createServer(cfg).listen(cfg.port, () => console.log('Central de Produção em http://localhost:' + cfg.port));
