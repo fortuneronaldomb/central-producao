@@ -2,8 +2,11 @@
 (function () {
   'use strict';
   const T = 'cp_tema';
-  const aplica = t => { document.documentElement.dataset.tema = t === 'noite' ? 'noite' : 'dia'; };
+  // sem escolha salva, segue o aparelho (celular/PC no modo escuro abre no modo noite)
+  const escuro = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const aplica = t => { document.documentElement.dataset.tema = (t || (escuro() ? 'noite' : 'dia')) === 'noite' ? 'noite' : 'dia'; document.querySelectorAll('.tema-item .tema-nome').forEach(x => { x.textContent = document.documentElement.dataset.tema === 'noite' ? 'Modo dia' : 'Modo noite'; }); };
   aplica(localStorage.getItem(T));
+  const trocar = () => { const t = document.documentElement.dataset.tema === 'noite' ? 'dia' : 'noite'; localStorage.setItem(T, t); aplica(t); };
   const ic = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + d + '</svg>';
   const I = {
     config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -27,8 +30,16 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'topo-ic'; b.id = 'temaBt';
     b.title = b.ariaLabel = 'Trocar entre modo dia e modo noite';
     b.innerHTML = '<span class="ic-noite">' + ic(I.lua) + '</span><span class="ic-dia">' + ic(I.sol) + '</span>';
-    b.onclick = () => { const t = document.documentElement.dataset.tema === 'noite' ? 'dia' : 'noite'; localStorage.setItem(T, t); aplica(t); };
+    b.onclick = trocar;
     return b;
   }
-  window.Casca = { me, temaBtn, ic, I, esc };
+  // item com nome no menu lateral ("Modo noite" / "Modo dia"), mais fácil de achar que o ícone do topo
+  function temaItem() {
+    const a = document.createElement('a'); a.href = '#'; a.className = 'tema-item'; a.setAttribute('role', 'button');
+    a.innerHTML = '<span class="ic-noite">' + ic(I.lua) + '</span><span class="ic-dia">' + ic(I.sol) + '</span><span class="tema-nome"></span>';
+    a.onclick = e => { e.preventDefault(); trocar(); };
+    setTimeout(() => aplica(localStorage.getItem(T)), 0);
+    return a;
+  }
+  window.Casca = { me, temaBtn, temaItem, ic, I, esc };
 })();

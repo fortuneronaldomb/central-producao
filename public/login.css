@@ -59,3 +59,14 @@ body{margin:0;background:#1D1F22;color:var(--ink)}
 @keyframes rb{to{transform:rotate(360deg)}}
 .isca{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
 .ent-form [hidden]{display:none!important}
+
+/* modo noite nas telas de entrada */
+:root[data-tema=noite] .ent-form{background:#16181C;color:#E8E9EB}
+:root[data-tema=noite] .ent-form .sub,:root[data-tema=noite] .ent-pe{color:#8A8E97}
+:root[data-tema=noite] .ent-pe{border-top-color:#23262B}
+:root[data-tema=noite] .ent-form .logos i{background:#2A2D33}
+:root[data-tema=noite] .ent-form input{background:#1F2226;border-color:#2A2D33;color:#E8E9EB}
+:root[data-tema=noite] .ent-form input:focus{box-shadow:0 0 0 3px color-mix(in srgb,#D46D3E 25%,transparent)}
+:root[data-tema=noite] .ent-form label.robo{background:#1F2226;border-color:#2A2D33}
+:root[data-tema=noite] .err{color:#F87171}:root[data-tema=noite] .ok{color:#4ADE80}
+.ent-form .logos .ln{display:none}:root[data-tema=noite] .ent-form .logos .ld{display:none}:root[data-tema=noite] .ent-form .logos .ln{display:block}

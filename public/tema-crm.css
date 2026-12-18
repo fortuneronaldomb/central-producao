@@ -166,3 +166,8 @@ h2[id^="mt-"] { scroll-margin-top: 90px; }
   a{color:inherit!important;text-decoration:none!important}
   *{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* item "Modo noite / Modo dia" no menu lateral */
+.tema-item{display:flex;align-items:center;gap:10px;cursor:pointer}
+.tema-item .ic-noite,.tema-item .ic-dia{display:inline-flex}.tema-item .ic-dia{display:none}
+:root[data-tema=noite] .tema-item .ic-dia{display:inline-flex}:root[data-tema=noite] .tema-item .ic-noite{display:none}

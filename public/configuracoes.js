@@ -264,7 +264,7 @@
     try { EU = await api('GET', '/api/eu'); } catch (e) { return; }
     const C = window.Casca;
     $('#meBox').replaceWith(C.me(EU, false)); document.querySelector('.side .me').style.marginTop = 'auto';
-    $('#topoAcoes').appendChild(C.temaBtn());
+    $('#topoAcoes').appendChild(C.temaBtn()); $('#navCfg').appendChild(C.temaItem());
     $('#navPainel').innerHTML = C.ic(C.I.painel) + '<span>Painel da produção</span>';
     $('#navUsuarios').innerHTML = C.ic(C.I.usuarios) + '<span>Usuários</span>';
     $('#navEquipe').innerHTML = C.ic(C.I.equipe) + '<span>Equipe da produção</span>';

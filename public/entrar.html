@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Entrar · Grupo RMB</title>
+<script src="/tema.js"></script>
 <link rel="stylesheet" href="/tema-crm.css">
 <link rel="icon" type="image/png" href="/img/favicon.png">
 <style>
@@ -19,11 +20,15 @@ h1{font:400 34px/1.1 var(--serif,Georgia);margin:0 0 6px;letter-spacing:-.02em}h
 .op svg{width:34px;height:34px;color:var(--acc,#D46D3E)}
 .op b{font-size:20px}.op span{color:#62656A;font-size:14px}
 .pe{display:flex;justify-content:space-between;margin-top:22px;font-size:13px;color:#62656A}.pe a{color:inherit}
+:root[data-tema=noite] .cx{background:#16181C;color:#E8E9EB}
+:root[data-tema=noite] .sub,:root[data-tema=noite] .op span,:root[data-tema=noite] .pe{color:#8A8E97}
+:root[data-tema=noite] .op a{border-color:#2A2D33}:root[data-tema=noite] .logos i{background:#2A2D33}
+.logos .ln{display:none}:root[data-tema=noite] .logos .ld{display:none}:root[data-tema=noite] .logos .ln{display:block}
 </style>
 </head>
 <body>
 <main class="cx">
-  <div class="logos"><img src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><i></i><img src="/img/logo-evolute-dia.png" alt="Evolute Brindes"></div>
+  <div class="logos"><img class="ld" src="/img/logo-fortune-dia.png" alt="Fortune Brindes"><img class="ln" src="/img/logo-fortune-noite.png" alt="Fortune Brindes"><i></i><img class="ld" src="/img/logo-evolute-dia.png" alt="Evolute Brindes"><img class="ln" src="/img/logo-evolute-noite.png" alt="Evolute Brindes"></div>
   <h1>Olá<span id="nm"></span>. Para onde <em>vamos</em>?</h1>
   <p class="sub">Escolha o sistema do Grupo RMB.</p>
   <nav class="op">

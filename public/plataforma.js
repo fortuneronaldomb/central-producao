@@ -70,6 +70,7 @@
       : ((EU.perm && EU.perm.acoes.includes('equipe')) ? '<a href="/configuracoes#equipe">' + C.ic(C.I.equipe) + '<span>Equipe da produção</span></a>' : '') +
         ((EU.perm && EU.perm.acoes.includes('recados')) ? '<a href="/configuracoes#entrada">' + C.ic('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/>') + '<span>Recados do login</span></a>' : '') +
         '<a href="/configuracoes#conta">' + C.ic(C.I.conta) + '<span>Minha conta</span></a>';
+    nav.appendChild(C.temaItem());
     if (tabs) { tabs.after(g); g.after(nav); }
     // caminho fixo para o Trello Grupo (quadro próprio), no topo do menu, para quem tem a chave ligada
     if (tabs && EU.sistemas && EU.sistemas.quadro) {

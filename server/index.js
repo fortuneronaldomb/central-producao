@@ -106,7 +106,7 @@ function createServer(cfg) {
       if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'img', 'favicon.png'), { 'Content-Type': 'image/png' });
       if (/^\/img\/[a-z0-9-]+\.png$/.test(p)) return serveFile(res, path.join(PUB, p));
       if (p === '/login' && req.method === 'GET') return serveFile(res, path.join(PUB, 'login.html'));
-      if (p === '/login.css' || p === '/tema-crm.css' || p === '/robo.js') return serveFile(res, path.join(PUB, p));
+      if (p === '/login.css' || p === '/tema-crm.css' || p === '/robo.js' || p === '/tema.js') return serveFile(res, path.join(PUB, p));
       if (p === '/api/robo' && req.method === 'GET') return json(res, 200, robo.desafio());
       if (/^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) return serveFile(res, path.join(PUB, p), { 'Cache-Control': 'public, max-age=604800' });
       if (p === '/api/entrada' && req.method === 'GET') return json(res, 200, entrada());
