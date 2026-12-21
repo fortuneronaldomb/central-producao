@@ -179,6 +179,7 @@
       : 'Olá, ' + nome + '! Seu acesso à Central de Produção do Grupo RMB está pronto. Entre em ' + link + ' com o usuário ' + u.login + (comSenha ? ' e a senha provisória que eu te passar.' : '.');
     const c = $('#convite');
     c.innerHTML = '<h2>' + (u.convite ? 'Convite de ' : 'Acesso de ') + esc(u.nome) + '</h2>' +
+      (u.convite && u.convite.email === 'enviado' ? '<p class="note"><b>O link também foi por e-mail para ' + esc(u.login) + '.</b></p>' : u.convite && u.convite.email === 'falhou' ? '<p class="note">Não consegui mandar o link por e-mail. Mande pelo WhatsApp.</p>' : '') +
       '<p class="note">' + (u.convite ? 'Mande o link para a pessoa pelo WhatsApp. Ela abre, cria a própria senha e já entra. O link vale ' + u.convite.dias + ' dias e funciona uma vez. Ele não aparece de novo: se perder, toque de novo em “Mandar link de senha”.' : 'Mande o endereço e o usuário pela WhatsApp. A senha provisória, passe separado.') + '</p>' +
       '<div class="convite-link"><input readonly id="conviteLink" aria-label="Link"><button type="button" id="btnCopiar">Copiar link</button><a class="btn-wa" target="_blank" rel="noopener" id="btnWa">' +
       '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>' +
@@ -196,6 +197,29 @@
       await carregar();
     } catch (e) { alert(e.message); }
   }
+
+  /* ----- e-mail (Resend): avisos e teste ----- */
+  const fE = $('#fEmail');
+  for (let h = 5; h <= 20; h++) fE.hora.insertAdjacentHTML('beforeend', '<option value="' + h + '">' + h + 'h</option>');
+  function preencheEmail(j) {
+    $('#emStatus').textContent = j.ligado ? 'Envio ligado. Os e-mails saem de ' + j.remetente + '.' : 'Envio desligado: falta a chave do Resend (RESEND_API_KEY) no Railway. Você pode deixar tudo configurado aqui.';
+    fE.para.value = (j.config.para || []).join(', '); fE.resumo.checked = !!j.config.resumo; fE.hora.value = String(j.config.hora || 7); fE.cadastro.checked = j.config.cadastro !== false;
+  }
+  async function carregaEmail() { try { preencheEmail(await api('GET', '/api/email')); } catch (e) { $('#emStatus').textContent = e.message; } }
+  const aviso = (el, txt, erro) => { el.className = 'msg' + (erro ? ' err' : ''); el.textContent = txt; };
+  fE.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    try { preencheEmail(await api('PUT', '/api/email', { para: fE.para.value, resumo: fE.resumo.checked, hora: fE.hora.value, cadastro: fE.cadastro.checked })); aviso($('#mEmail'), 'Salvo.'); }
+    catch (e) { aviso($('#mEmail'), e.message, true); }
+  });
+  $('#btnResumoAgora').onclick = async () => {
+    aviso($('#mEmail'), 'Enviando…');
+    try { await api('POST', '/api/email/resumo', {}); aviso($('#mEmail'), 'Resumo enviado para a lista.'); } catch (e) { aviso($('#mEmail'), e.message, true); }
+  };
+  $('#fTeste').addEventListener('submit', async ev => {
+    ev.preventDefault(); aviso($('#mTeste'), 'Enviando…');
+    try { await api('POST', '/api/email/teste', { para: ev.target.para.value }); aviso($('#mTeste'), 'Enviado. Confira a caixa de entrada (e o spam).'); } catch (e) { aviso($('#mTeste'), e.message, true); }
+  });
 
   /* ----- tela de entrada: recados ----- */
   let REC = [];
@@ -284,6 +308,8 @@
     $('#navPerfis').innerHTML = C.ic('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/>') + '<span>Perfis de acesso</span>';
     preencheConta();
     $('#contaInfo').textContent = 'Logado como ' + EU.nome + ' (' + EU.login + ') · Perfil: ' + (EU.papel === 'admin' ? 'Administrador' : (EU.perm && EU.perm.nome) || 'Usuário') + ' · Quadros: ' + EU.quadros.map(q => QN[q] || q).join(', ');
+    $('#navEmail').innerHTML = C.ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>') + '<span>E-mail</span>';
+    if (EU.papel === 'admin') { $('#email').hidden = false; $('#navEmail').hidden = false; carregaEmail(); }
     if (EU.papel === 'admin') { $('#usuarios').hidden = false; $('#navUsuarios').hidden = false; $('#perfis').hidden = false; $('#navPerfis').hidden = false; carregar(); }
     if (podeEu('equipe')) { $('#equipe').hidden = false; $('#navEquipe').hidden = false; carregaEquipe(); }
     if (podeEu('recados')) { $('#entrada').hidden = false; $('#navEntrada').hidden = false; carregaRec(); }

@@ -122,11 +122,18 @@ function createAuth(opts) {
   // convite: link de uso único para a pessoa criar a própria senha
   const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
   const CONVITE_DIAS = opts.conviteDias || 7;
-  function invite(login) {
+  // horas: link mais curto para "Esqueci minha senha" (o convite normal vale CONVITE_DIAS dias)
+  function invite(login, horas) {
     login = norm(login); const u = load(); if (!u[login]) throw new Error('Usuário não encontrado');
     const token = crypto.randomBytes(24).toString('base64url');
-    u[login].conviteHash = sha(token); u[login].conviteAte = Date.now() + CONVITE_DIAS * 864e5; save(u);
-    return { token, dias: CONVITE_DIAS };
+    u[login].conviteHash = sha(token); u[login].conviteAte = Date.now() + (horas ? horas * 3600e3 : CONVITE_DIAS * 864e5); save(u);
+    return { token, dias: CONVITE_DIAS, horas: horas || null };
+  }
+  // quem pode receber o link de "Esqueci minha senha": login é e-mail, ativo, aprovado e com senha daqui
+  // (quem entra com a senha do CRM troca a senha no CRM)
+  function podeRedefinir(login) {
+    const x = load()[norm(login)];
+    return !!(x && norm(login).includes('@') && x.ativo !== false && !x.pendente && x.origem !== 'crm');
   }
   function findInvite(token) {
     if (!token || typeof token !== 'string' || token.length > 100) return null;
@@ -269,7 +276,7 @@ function createAuth(opts) {
     } catch (e) { return null; }
   }
 
-  return { criarLink, listLinks, desligarLink, linkInfo, pedirAcesso, aguardando, aprovar, updateOwn, fotoDe, ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
+  return { podeRedefinir, criarLink, listLinks, desligarLink, linkInfo, pedirAcesso, aguardando, aprovar, updateOwn, fotoDe, ligarCrm, ACOES, listPerfis, savePerfil, removePerfil, permDe, invite, inviteInfo, acceptInvite, touch, setUser, createUser, updateUser, changeOwnPassword, removeUser, listUsers, getUser, check, issue, verify, ttlMs, QUADROS, hasUsers: () => Object.keys(load()).length > 0 };
 }
 
 module.exports = { createAuth };
