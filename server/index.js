@@ -14,6 +14,8 @@ const { createTrello } = require('./trello');
 const { createAuth } = require('./auth');
 const { createRobo } = require('./robo');
 const { createStore } = require('./store');
+const { createEmail, EMAIL_RE, esc } = require('./email');
+const { createAvisos } = require('./avisos');
 
 function loadEnvFile(f) {
   try { for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && process.env[m[1]] == null) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); } } catch (e) { }
@@ -24,6 +26,19 @@ function createServer(cfg) {
   const auth = createAuth({ dataDir: cfg.dataDir, secret: cfg.sessionSecret, sessionDays: cfg.sessionDays, centralSoAdmin: cfg.centralSoAdmin, linksCategoria: cfg.linksCategoria });
   const robo = createRobo(cfg.sessionSecret);
   const store = createStore(cfg.dataDir);
+  const email = cfg.email || createEmail({ key: cfg.resendKey, from: cfg.emailFrom });
+  const siteUrl = () => String(cfg.publicUrl || 'https://central.grupormbcrm.com.br').replace(/\/+$/, '');
+  const avisos = createAvisos({ store, email, baseUrl: siteUrl, agora: cfg.agora });
+  // manda o link de senha por e-mail quando o login é um e-mail (o WhatsApp continua como antes)
+  async function mandarLinkSenha(login, nome, link, prazo, redefinir) {
+    if (!String(login).includes('@') || !email.ligado()) return null;
+    const titulo = redefinir ? 'Criar uma senha nova' : 'Seu acesso à Central de Produção';
+    const h = '<p>Olá, ' + esc(nome || login) + '!</p><p>' + (redefinir ? 'Recebemos um pedido para trocar a sua senha da Central de Produção. Se não foi você, ignore este e-mail: a senha atual continua valendo.' : 'Você recebeu acesso à Central de Produção. Clique no botão para criar a sua senha e entrar.') + '</p>' +
+      '<p><a href="' + esc(link) + '" style="background:#1f1d1a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">' + (redefinir ? 'Criar senha nova' : 'Criar minha senha') + '</a></p>' +
+      '<p style="color:#6b645b;font-size:12px">O link vale ' + esc(prazo) + ' e funciona uma vez. Seu usuário é ' + esc(login) + '.</p>';
+    const r = await email.enviar({ para: login, assunto: titulo, html: email.modelo(titulo, h), texto: titulo + ': ' + link + ' (vale ' + prazo + ')' });
+    return r.ok ? 'enviado' : 'falhou';
+  }
   const trello = cfg.trello || createTrello({ key: cfg.trelloKey, token: cfg.trelloToken, boards: cfg.boards });
   // chave do quadro no painel -> id no Trello (FG = 1º de TRELLO_BOARDS, EV = 2º)
   const BOARD_KEYS = cfg.boardKeys || { FG: (cfg.boards || [])[0] || '5ce2b1f7f1bdde76a1695e79', EV: (cfg.boards || [])[1] || '5ce2ce6eaa53978d1a1b1366' };
@@ -98,7 +113,7 @@ function createServer(cfg) {
     const body = Buffer.from(JSON.stringify({ l: u.login, n: u.nome, p: u.papel, o: u.origem || 'central', q: u.quadros, exp: Date.now() + 60e3, r: crypto.randomBytes(9).toString('base64url') })).toString('base64url');
     return base + '/sso?t=' + body + '.' + crypto.createHmac('sha256', cfg.quadroSecret).update(body).digest('base64url');
   }
-  return http.createServer(async (req, res) => {
+  const srv = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
       const p = url.pathname;
@@ -136,8 +151,25 @@ function createServer(cfg) {
         try {
           const r = auth.pedirAcesso(d); console.log(r.ativo ? 'cadastro pelo link' : 'cadastro pedido', r.login, r.categoria || '');
           if (r.ativo) { const u = auth.getUser(r.login); res.setHeader('Set-Cookie', setCookie(req, auth.issue(u), Math.floor(auth.ttlMs / 1000))); return json(res, 200, { ok: true, ativo: true, categoria: r.categoria, destino: destinoDe(u) }); }
+          avisos.avisarCadastro({ login: r.login, nome: String(d.nome || '').trim() }).catch(e => console.error('aviso de cadastro:', e.message));
           return json(res, 200, { ok: true });
         } catch (e) { if (d.link) failed(ip); return json(res, 400, { erro: e.message }); }
+      }
+      if (p === '/api/senha/esqueci' && req.method === 'POST') {
+        // sempre a mesma resposta, para ninguém descobrir quais e-mails têm cadastro
+        const ip = ipOf(req); if (tooMany(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 15 minutos.' });
+        let d = {}; try { d = JSON.parse(await body(req, 5e3)); } catch (e) { return json(res, 400, { erro: 'Pedido inválido' }); }
+        if (cfg.robo && !robo.confere(d.robo)) return json(res, 400, { erro: 'Marque “Não sou robô” antes de continuar.', robo: true });
+        const login = String(d.email || '').trim().toLowerCase();
+        if (!EMAIL_RE.test(login)) return json(res, 400, { erro: 'Digite o seu e-mail.' });
+        failed(ip); // conta como tentativa: no máximo 10 pedidos por IP a cada 15 minutos
+        if (!email.ligado()) return json(res, 503, { erro: 'O envio de e-mail ainda não está ligado. Peça um link novo ao administrador.' });
+        if (auth.podeRedefinir(login)) {
+          const u = auth.getUser(login); const c = auth.invite(login, 2);
+          const r = await mandarLinkSenha(login, u.nome, baseUrl(req) + '/convite?t=' + c.token, '2 horas', true);
+          console.log('esqueci a senha', login, r);
+        }
+        return json(res, 200, { ok: true });
       }
       if (p === '/api/cadastro/link' && req.method === 'GET') {
         const i = auth.linkInfo(url.searchParams.get('t') || ''); return i ? json(res, 200, { categoria: i.nome }) : json(res, 404, { erro: 'Este link de cadastro não vale mais. Peça um novo ao administrador.' });
@@ -255,6 +287,7 @@ function createServer(cfg) {
             const d = JSON.parse(await body(req, 10e3)); const l = auth.createUser(d); console.log('usuário criado', l, 'por', user.login);
             const c = d.senha ? null : auth.invite(l); const out = auth.getUser(l);
             if (c) out.convite = { link: baseUrl(req) + '/convite?t=' + c.token, dias: c.dias };
+            if (c) out.convite.email = await mandarLinkSenha(l, out.nome, out.convite.link, c.dias + ' dias');
             out.site = baseUrl(req);
             return json(res, 200, out);
           }
@@ -263,11 +296,43 @@ function createServer(cfg) {
           const mc = /^([^/]+)\/convite$/.exec(alvo);
           if (mc && req.method === 'POST') {
             const l = mc[1]; const c = auth.invite(l); console.log('convite gerado', l, 'por', user.login);
-            return json(res, 200, Object.assign(auth.getUser(l), { convite: { link: baseUrl(req) + '/convite?t=' + c.token, dias: c.dias }, site: baseUrl(req) }));
+            const u = auth.getUser(l); const link = baseUrl(req) + '/convite?t=' + c.token;
+            return json(res, 200, Object.assign(u, { convite: { link, dias: c.dias, email: await mandarLinkSenha(u.login, u.nome, link, c.dias + ' dias') }, site: baseUrl(req) }));
           }
           if (alvo && req.method === 'PUT') { const d = JSON.parse(await body(req, 10e3)); const u = auth.updateUser(alvo, d, user.login); console.log('usuário alterado', alvo, 'por', user.login); return json(res, 200, u); }
           if (alvo && req.method === 'DELETE') { if (!auth.removeUser(alvo, user.login)) return json(res, 404, { erro: 'Usuário não encontrado' }); console.log('usuário removido', alvo, 'por', user.login); return json(res, 200, { ok: true }); }
         } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
+        return json(res, 405, { erro: 'Método não permitido' });
+      }
+      if (p === '/api/email' || p.startsWith('/api/email/')) {
+        if (!isAdmin(user)) return json(res, 403, { erro: 'Só administradores mexem no e-mail' });
+        try {
+          if (p === '/api/email' && req.method === 'GET') return json(res, 200, { ligado: email.ligado(), remetente: email.remetente, config: avisos.cfg() });
+          if (p === '/api/email' && req.method === 'PUT') {
+            const d = JSON.parse(await body(req, 10e3));
+            const para = [...new Set(String(Array.isArray(d.para) ? d.para.join(',') : d.para || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean))];
+            const ruim = para.find(x => !EMAIL_RE.test(x)); if (ruim) throw new Error('E-mail inválido: ' + ruim);
+            if (para.length > 20) throw new Error('No máximo 20 e-mails');
+            const hora = Math.min(20, Math.max(5, parseInt(d.hora, 10) || 7));
+            const c = { para, resumo: !!d.resumo, hora, cadastro: d.cadastro !== false };
+            store.set('email/config', c); console.log('e-mail configurado por', user.login, para.length, 'destinatários');
+            return json(res, 200, { ligado: email.ligado(), remetente: email.remetente, config: avisos.cfg() });
+          }
+          if (p === '/api/email/teste' && req.method === 'POST') {
+            const d = JSON.parse(await body(req, 5e3)); const para = String(d.para || '').trim().toLowerCase();
+            if (!EMAIL_RE.test(para)) throw new Error('Digite um e-mail válido');
+            if (!email.ligado()) throw new Error('Falta a chave do Resend (RESEND_API_KEY) no Railway.');
+            const r = await email.enviar({ para, assunto: 'Teste de e-mail da Central de Produção', html: email.modelo('Teste de e-mail', '<p>Se você está lendo isto, o envio de e-mail da Central de Produção está funcionando.</p><p style="color:#6b645b;font-size:12px">Pedido por ' + esc(user.nome) + '.</p>'), texto: 'Teste de e-mail da Central de Produção: funcionando.' });
+            if (!r.ok) throw new Error('O Resend recusou: ' + r.motivo);
+            return json(res, 200, { ok: true });
+          }
+          if (p === '/api/email/resumo' && req.method === 'POST') {
+            if (!email.ligado()) throw new Error('Falta a chave do Resend (RESEND_API_KEY) no Railway.');
+            const c = avisos.cfg(); if (!c.para.length) throw new Error('Salve pelo menos um e-mail na lista antes.');
+            const r = await avisos.enviarResumo(c.para); if (!r.ok) throw new Error(r.motivo);
+            return json(res, 200, { ok: true });
+          }
+        } catch (e) { return json(res, 400, { erro: e.message }); }
         return json(res, 405, { erro: 'Método não permitido' });
       }
       if (p.startsWith('/api/')) return json(res, 404, { erro: 'Não encontrado' });
@@ -289,6 +354,8 @@ function createServer(cfg) {
       console.error(e); if (!res.headersSent) json(res, 500, { erro: 'Erro interno' });
     }
   });
+  srv.avisos = avisos;
+  return srv;
 }
 
 function configFromEnv() {
@@ -308,6 +375,8 @@ function configFromEnv() {
     centralSoAdmin: env.CENTRAL_SO_ADMIN !== '0',
     crmUrl: env.CRM_URL || 'https://www.grupormbcrm.com.br', crmToken: env.SSO_PRODUCAO_TOKEN || '',
     quadroUrl: env.QUADRO_URL || 'https://quadro-producao-production.up.railway.app', quadroSecret: env.QUADRO_SSO_SECRET || '',
+    // e-mail pelo Resend (mesma conta do CRM); sem a chave a Central só não manda e-mail
+    resendKey: env.RESEND_API_KEY || '', emailFrom: env.EMAIL_REMETENTE || 'Central de Produção <producao@grupormbcrm.com.br>',
     trelloKey: env.TRELLO_KEY, trelloToken: env.TRELLO_TOKEN,
     // FORTUNE GERAL e PRODUCAO EVOLUTE
     boards: String(env.TRELLO_BOARDS || '5ce2b1f7f1bdde76a1695e79,5ce2ce6eaa53978d1a1b1366').split(',').map(s => s.trim()).filter(Boolean)
@@ -327,7 +396,12 @@ if (require.main === module) {
   }
   if (!auth.hasUsers()) console.warn('Nenhum usuário cadastrado. Rode: npm run usuario -- adicionar <login> "<Nome>"');
   if (!cfg.trelloKey || !cfg.trelloToken) console.warn('TRELLO_KEY/TRELLO_TOKEN não definidos: o painel vai mostrar só a última cópia salva.');
-  createServer(cfg).listen(cfg.port, () => console.log('Central de Produção em http://localhost:' + cfg.port));
+  const srv = createServer(cfg);
+  srv.listen(cfg.port, () => console.log('Central de Produção em http://localhost:' + cfg.port));
+  // resumo diário por e-mail: confere a cada 10 minutos se já passou da hora escolhida
+  const tique = () => srv.avisos.tique().catch(e => console.error('resumo por e-mail:', e.message));
+  setTimeout(tique, 60e3); setInterval(tique, 10 * 60e3);
+  if (!cfg.resendKey) console.warn('RESEND_API_KEY não definido: a Central não manda e-mail.');
 }
 
 module.exports = { createServer, configFromEnv };

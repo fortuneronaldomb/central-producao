@@ -23,7 +23,16 @@
     <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">
     <p class="err" id="err" role="alert"></p>
     <button type="submit">Entrar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    <p class="sub" style="font-size:13px;text-align:center">Ainda não tem acesso? <a href="#" id="lnkCriar">Criar minha conta</a></p>
+    <p class="sub" style="font-size:13px;text-align:center"><a href="#" id="lnkEsqueci">Esqueci minha senha</a> · Ainda não tem acesso? <a href="#" id="lnkCriar">Criar minha conta</a></p>
+  </form>
+  <form id="fs" novalidate hidden>
+    <div><h1>Esqueci a <em>senha</em></h1><p class="sub">Digite o e-mail do seu cadastro. Mandamos um link para você criar uma senha nova (vale 2 horas). Se você entra com a senha do CRM, troque a senha no CRM.</p></div>
+    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label class="robo"><input type="checkbox" id="rbS"><span>Não sou robô</span><i aria-hidden="true"></i></label>
+    <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="isca">
+    <p class="err" id="errS" role="alert"></p>
+    <button type="submit">Mandar o link</button>
+    <p class="sub" style="font-size:13px;text-align:center"><a href="#" id="lnkVoltar2">Voltar para entrar</a></p>
   </form>
   <form id="fc" novalidate hidden>
     <div><h1>Criar <em>conta</em></h1><p class="sub">Preencha os seus dados. O administrador aprova e escolhe a sua área; depois é só entrar com o e-mail e a senha.</p></div>
@@ -74,9 +83,22 @@
   }).catch(()=>{});
 })();
 const fE = document.getElementById('f'), fC = document.getElementById('fc');
-const rbE = Robo(document.getElementById('rbE')), rbC = Robo(document.getElementById('rbC'));
+const rbE = Robo(document.getElementById('rbE')), rbC = Robo(document.getElementById('rbC')), rbS = Robo(document.getElementById('rbS'));
+const fS = document.getElementById('fs');
 let LINK = null;
-const troca = criar => { fE.hidden = criar; fC.hidden = !criar; (criar ? fC.nome : fE.login).focus(); };
+const troca = criar => { fS.hidden = true; fE.hidden = criar; fC.hidden = !criar; (criar ? fC.nome : fE.login).focus(); };
+document.getElementById('lnkEsqueci').onclick = e => { e.preventDefault(); fE.hidden = true; fC.hidden = true; fS.hidden = false; if (fE.login.value.includes('@')) fS.email.value = fE.login.value; fS.email.focus(); };
+document.getElementById('lnkVoltar2').onclick = e => { e.preventDefault(); troca(false); };
+fS.addEventListener('submit', async ev => {
+  ev.preventDefault(); const err = document.getElementById('errS'), b = fS.querySelector('button'); err.textContent = ''; b.disabled = true;
+  try {
+    const r = await fetch('/api/senha/esqueci', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: fS.email.value, robo: Object.assign({ site: fS.site.value }, await rbS.pegar()) }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { fS.innerHTML = '<div><h1>Confira o seu <em>e-mail</em></h1><p class="sub">Se ' + fS.email.value.replace(/[<>&"]/g, '') + ' tiver cadastro na Central, o link para criar a senha nova chega em alguns minutos. Olhe também o spam.</p></div><p class="sub"><a href="/login">Voltar para entrar</a></p>'; return; }
+    err.textContent = j.erro || 'Não foi possível enviar.'; rbS.limpar();
+  } catch (e) { err.textContent = 'Sem conexão com o servidor.'; }
+  b.disabled = false;
+});
 document.getElementById('lnkCriar').onclick = e => { e.preventDefault(); troca(true); };
 document.getElementById('lnkVoltar').onclick = e => { e.preventDefault(); troca(false); };
 // link de cadastro da categoria (o ADM gera em Configurações → Usuários): já entra na categoria, sem esperar

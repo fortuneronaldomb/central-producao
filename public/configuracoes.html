@@ -20,6 +20,7 @@
     <a href="#perfis" id="navPerfis" hidden></a>
     <a href="#equipe" id="navEquipe" hidden></a>
     <a href="#entrada" id="navEntrada" hidden></a>
+    <a href="#email" id="navEmail" hidden></a>
     <a href="#conta" id="navConta"></a>
   </nav>
   <div id="meBox" style="margin-top:auto"></div>
@@ -83,6 +84,21 @@
       <div class="acts"><button class="pri" type="submit">Publicar recado</button><span class="msg" id="mRec" role="status"></span></div>
     </form>
     <div class="scroll"><table><thead><tr><th>Recado</th><th>Período</th><th>Situação</th><th></th></tr></thead><tbody id="tbRec"><tr><td colspan="4" class="note">Carregando…</td></tr></tbody></table></div>
+  </section>
+  <section class="panel" id="email" hidden>
+    <div class="head"><div><h2>E-mail</h2><p class="note" id="emStatus">Carregando…</p></div></div>
+    <form id="fEmail" class="grid">
+      <label style="grid-column:1/-1">Quem recebe os avisos (separe por vírgula)<textarea name="para" rows="2" placeholder="ronaldo@..., gerencia@..."></textarea></label>
+      <label class="ck" style="grid-column:1/-1"><input type="checkbox" name="resumo"> Resumo diário da produção (atrasados, vencem hoje e o que pede ação), de segunda a sábado</label>
+      <label>Hora do resumo<select name="hora"></select></label>
+      <label class="ck" style="grid-column:1/-1"><input type="checkbox" name="cadastro"> Avisar quando alguém pedir acesso pela tela de login</label>
+      <div class="acts"><button class="pri" type="submit">Salvar</button><button type="button" id="btnResumoAgora">Mandar o resumo agora</button><span class="msg" id="mEmail" role="status"></span></div>
+    </form>
+    <form id="fTeste" class="grid" style="margin-top:14px">
+      <label style="grid-column:span 2">Mandar um e-mail de teste para<input name="para" type="email" placeholder="seu@email.com"></label>
+      <div class="acts"><button type="submit">Enviar teste</button><span class="msg" id="mTeste" role="status"></span></div>
+    </form>
+    <p class="note" style="margin-top:12px">Convites e “Esqueci minha senha” também vão por e-mail quando o usuário é um e-mail.</p>
   </section>
   <section class="panel" id="equipe" hidden>
     <div class="head">
